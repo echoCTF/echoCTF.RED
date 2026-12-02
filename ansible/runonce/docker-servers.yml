@@ -496,7 +496,6 @@
       group: root
       mode: '0644'
       content: |
-        # {{ ansible_managed }}
         [Unit]
         Description=rsync daemon (ctf-audit share)
         Documentation=man:rsyncd.conf(5)

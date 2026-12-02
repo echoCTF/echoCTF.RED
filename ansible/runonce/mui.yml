@@ -333,6 +333,24 @@
     tags:
       - conf
 
+  - name: "Update websocket endpoint in backend/config/params.php"
+    when: platform_WSdomain is defined
+    ansible.builtin.replace:
+      path: "/home/moderatorUI/{{ domain_name }}/backend/config/params.php"
+      regexp: 'ws://localhost:8888/ws'
+      replace: '{{platform_WSdomain}}'
+    tags:
+      - conf
+
+  - name: "Update backend/config/params.php"
+    ansible.builtin.replace:
+      path: "/home/moderatorUI/{{ domain_name }}/backend/config/params.php"
+      regexp: 'localhost:8888'
+      replace: '10.7.0.200:8888'
+    tags:
+      - conf
+
+
   - name: Create validation key for moderatorUI
     copy:
       content: "<?php return '{{validation_key}}';"
@@ -424,7 +442,7 @@
       - "install -d -o moderatorUI /home/moderatorUI/{{domain_name}}/backend/web/identificationFiles"
       - "mkdir -p /var/log/cron"
       - "ln -sf /home/moderatorUI/{{domain_name}}/backend/yii /usr/local/bin/backend"
-      - "install -m 0500 /etc/examples/rc.local /etc/rc.local"
+      - "install -m 0644 /etc/examples/rc.local /etc/rc.local"
 
   - name: configure moderator rc.d
     command: rcctl {{item}}
@@ -564,6 +582,7 @@
       - { name: "Fetch identificationFiles", minute: "*/5", job: "-ns /usr/local/bin/backend player/fetch-identification inactive https 0 >> /var/log/cron/identification.log" }
       - { name: "Update admin IP's", minute: "*/5", job: "-ns nstables {{admins_domain}}" }
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
+      - { name: "Audit worker", minute: "*", job: "-ns /usr/local/bin/backend audit/work >> /var/log/cron/audit.log 2>&1" }
 
   - name: Execute syspatch
     command: syspatch

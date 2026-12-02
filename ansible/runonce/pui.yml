@@ -188,7 +188,7 @@
     ansible.builtin.copy:
       src: /etc/examples/rc.local
       dest: /etc/rc.local
-      mode: "0500"
+      mode: "0644"
       owner: "root"
       group: "wheel"
       remote_src: yes
@@ -485,6 +485,21 @@
         # only the CRS blocking evaluation rules are removed for these routes.
         SecRule REQUEST_FILENAME "@rx ^/(?:claim|api/target/claim|login|register|reset-password|profile/settings)/?$" \
             "id:10001,phase:1,pass,nolog,ctl:ruleRemoveById=949110,ctl:ruleRemoveById=949111,ctl:ruleRemoveById=959100,ctl:ruleRemoveById=959101"
+        # Writeups, target and challenge pages legitimately contain shell commands, exploits and PHP.
+        SecRule REQUEST_FILENAME "@rx ^/(?:target/[0-9]+(?:/|$)|challenges?(?:/|$))" \
+            "id:10002,phase:1,pass,nolog,\
+            ctl:ruleRemoveById=930120,\
+            ctl:ruleRemoveById=932130,\
+            ctl:ruleRemoveById=932160,\
+            ctl:ruleRemoveById=932235,\
+            ctl:ruleRemoveById=932260,\
+            ctl:ruleRemoveById=932370,\
+            ctl:ruleRemoveById=933100,\
+            ctl:ruleRemoveById=933130,\
+            ctl:ruleRemoveById=933150,\
+            ctl:ruleRemoveById=933160,\
+            ctl:ruleRemoveById=949110,\
+            ctl:ruleRemoveById=949111"
     tags:
       - nginx
 
