@@ -1,0 +1,113 @@
+<?php
+
+namespace app\commands;
+
+use Yii;
+use yii\console\Controller;
+use yii\console\ExitCode;
+use yii\db\Query;
+use app\components\AuditBundle;
+use app\modules\moderation\models\AuditSession;
+
+/**
+ * ctf-audit session bundles.
+ *
+ * The bundles are synced onto the moderator server by rsync. audit/import adds the
+ * ones that have no audit_session row yet, analyzes them and converts them for the
+ * replay in the moderator interface. Meant to run from cron.
+ */
+class AuditController extends Controller
+{
+  /** @var string only import this bundle */
+  public $bundle = '';
+  /** @var int redo the analysis and the conversion of bundles that are already imported */
+  public $force = 0;
+
+  public function options($actionID)
+  {
+    $options = parent::options($actionID);
+    if ($actionID === 'import') {
+      $options[] = 'bundle';
+      $options[] = 'force';
+    }
+    return $options;
+  }
+
+  /**
+   * Import, analyze and convert the bundles that have not been imported yet.
+   * A bundle without meta.json is still being recorded and is left for the next run.
+   */
+  public function actionImport()
+  {
+    if (AuditBundle::toolsPath() === '') {
+      $this->stderr("audit_tools_path is not set, set it on the configure page\n");
+      return ExitCode::CONFIG;
+    }
+    if ($this->bundle !== '' && !AuditBundle::validBundleName($this->bundle)) {
+      $this->stderr("invalid bundle name\n");
+      return ExitCode::USAGE;
+    }
+
+    $stats = ['imported' => 0, 'skipped' => 0, 'live' => 0, 'failed' => 0];
+    foreach (AuditBundle::bundles() as $name) {
+      if ($this->bundle !== '' && $name !== $this->bundle) {
+        continue;
+      }
+      $session = AuditSession::findOne(['bundle' => $name]);
+      if ($session !== null && $session->analyzed_at !== null && !$this->force) {
+        $stats['skipped']++;
+        continue;
+      }
+      $dir = AuditBundle::path() . '/' . $name;
+      $meta = AuditBundle::meta($dir);
+      if ($meta === null) {
+        $this->stdout("$name: no meta.json yet, still recording\n");
+        $stats['live']++;
+        continue;
+      }
+
+      if ($session === null) {
+        $session = new AuditSession(['bundle' => $name]);
+      }
+      $session->player_id = $this->existingId('player', $meta['player_id'] ?? null);
+      $session->target_id = $this->existingId('target', $meta['target_id'] ?? null);
+      list($from, $to) = AuditBundle::timeRange($dir);
+      $session->started_at = $from === null ? null : date('Y-m-d H:i:s', (int)$from);
+      $session->ended_at = $to === null ? null : date('Y-m-d H:i:s', (int)$to);
+
+      $result = AuditBundle::analyze($name, $error);
+      if ($result === null) {
+        $this->stderr("$name: analysis failed: $error\n");
+        $stats['failed']++;
+      } else {
+        $session->score = (int)$result['score'];
+        $session->verdict = (string)$result['verdict'];
+        $session->evidence = json_encode(array_values($result['evidence'] ?? []));
+        $session->features = json_encode($result['features'] ?? new \stdClass());
+        $session->analyzed_at = date('Y-m-d H:i:s');
+      }
+      $session->save(false);
+
+      if (!AuditBundle::convert($name, $output)) {
+        $this->stderr("$name: conversion failed: " . strtok($output, "\n") . "\n");
+      }
+      if ($result !== null) {
+        $stats['imported']++;
+        $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
+      }
+    }
+    $this->stdout(sprintf("imported=%d skipped=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['live'], $stats['failed']));
+    return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
+  }
+
+  /**
+   * @return int|null the id when it is numeric and the row exists in the table
+   */
+  private function existingId($table, $value)
+  {
+    if ($value === null || !ctype_digit((string)$value)) {
+      return null;
+    }
+    return (new Query())->from($table)->where(['id' => (int)$value])->exists() ? (int)$value : null;
+  }
+}
