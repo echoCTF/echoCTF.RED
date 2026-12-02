@@ -6,7 +6,6 @@ GITHUB_REPO_BRANCH: main # change to your desired branch
 admins_domain: admin.example.com
 #interconnect_mtu: 1500
 
-ansible_python_interpreter: "/usr/local/bin/python3"
 
 db_ip: "10.7.0.253"
 pui_ip: "10.7.0.200"
@@ -14,15 +13,8 @@ mui_ip: "10.7.0.201"
 vpn_ip: "10.7.0.254"
 pui_ext_ip: "1.2.3.4"
 mui_ext_ip: "1.2.3.4"
-interconnect_interface: "vio1"
 
 discord_webhook: ""
 
-backups:
-  - { tgz: "/tmp/altroot.tgz", src: '/altroot' }
-  - { tgz: "/altroot/root.tgz", src: '/root' }
-  - { tgz: "/altroot/etc.tgz", src: '/etc'  }
-  - { tgz: "/altroot/var.tgz", src: '/var'  }
-  - { tgz: "/altroot/varcron.tgz", src: '/var/cron'  }
-  - { tgz: "/altroot/varlog.tgz", src: '/var/log'  }
-  - { tgz: "/altroot/home.tgz", src: '/home'  }
+platform_domain: example.com
+platform_WSdomain: wss://example.com/ws

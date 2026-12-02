@@ -1,0 +1,11 @@
+ansible_python_interpreter: "/usr/local/bin/python3"
+interconnect_interface: "vio1"
+
+backups:
+  - { tgz: "/tmp/altroot.tgz", src: '/altroot' }
+  - { tgz: "/altroot/root.tgz", src: '/root' }
+  - { tgz: "/altroot/etc.tgz", src: '/etc'  }
+  - { tgz: "/altroot/var.tgz", src: '/var'  }
+  - { tgz: "/altroot/varcron.tgz", src: '/var/cron'  }
+  - { tgz: "/altroot/varlog.tgz", src: '/var/log'  }
+  - { tgz: "/altroot/home.tgz", src: '/home'  }

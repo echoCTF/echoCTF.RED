@@ -6,6 +6,7 @@ db
 registry
 conductor
 visuals
+docker100
 
 [vpn]
 vpn
@@ -32,3 +33,15 @@ visuals
 
 [conductor]
 conductor
+
+[dockers]
+docker100
+
+[openbsd]
+vpn
+mui
+pui
+db
+registry
+conductor
+visuals
