@@ -582,7 +582,7 @@
       - { name: "Fetch identificationFiles", minute: "*/5", job: "-ns /usr/local/bin/backend player/fetch-identification inactive https 0 >> /var/log/cron/identification.log" }
       - { name: "Update admin IP's", minute: "*/5", job: "-ns nstables {{admins_domain}}" }
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
-      - { name: "Audit worker", minute: "*", job: "-ns /usr/local/bin/backend audit/work >> /var/log/cron/audit.log 2>&1" }
+      - { name: "Import ctf-audit sessions", minute: "*/5", job: "-ns /usr/local/bin/backend audit/import >> /var/log/cron/audit.log" }
 
   - name: Execute syspatch
     command: syspatch
