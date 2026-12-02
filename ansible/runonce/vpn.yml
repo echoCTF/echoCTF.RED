@@ -601,7 +601,7 @@
     with_items:
     - { cmd: "{{APP_DIR}}/backend/yii cron/pf" }
     - { cmd: "mkdir -p /var/log/cron" }
-    - { cmd: "install -m 0500 /etc/examples/rc.local /etc/rc.local", creates: "/etc/rc.local" }
+    - { cmd: "install -m 0644 /etc/examples/rc.local /etc/rc.local", creates: "/etc/rc.local" }
 
   - name: "Create configuration files with contents"
     copy:

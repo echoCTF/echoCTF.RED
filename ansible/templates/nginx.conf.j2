@@ -49,6 +49,7 @@ http {
     proxy_temp_path /cache/proxy_temp 1 2;
 
     client_max_body_size 32M;
+    client_body_buffer_size 1m;
     include /etc/nginx/limit_zones.conf;
 
     #access_log  syslog:server=unix:/dev/log,severity=notice mainsyslog;
