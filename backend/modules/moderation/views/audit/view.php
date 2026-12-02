@@ -1,0 +1,110 @@
+<?php
+
+use yii\helpers\Html;
+use yii\helpers\Url;
+use app\widgets\ProfileLink;
+use app\modules\moderation\models\AuditSession;
+
+/* @var $this yii\web\View */
+/* @var $model app\modules\moderation\models\AuditSession */
+/* @var $commands array */
+/* @var $casts string[] */
+/* @var $others string[] */
+/* @var $timeline string|null */
+
+$this->title = 'Audit Session ' . $model->bundle;
+$this->params['breadcrumbs'][] = ['label' => 'Moderation'];
+$this->params['breadcrumbs'][] = ['label' => 'Audit Sessions', 'url' => ['index']];
+$this->params['breadcrumbs'][] = $model->bundle;
+
+if ($casts) {
+  \app\assets\AuditAsset::register($this);
+}
+$badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'REVIEW' ? 'warning text-dark' : 'success');
+?>
+<div class="audit-view">
+  <h1><?= Html::encode($this->title) ?>
+    <?php if ($model->verdict !== null) : ?>
+      <span class="badge bg-<?= $badge ?>"><?= Html::encode($model->verdict) ?></span>
+      <span class="badge bg-secondary">score <?= (int)$model->score ?></span>
+    <?php endif; ?>
+  </h1>
+
+  <p>
+    Player: <?= $model->player_id === null ? '-' : ProfileLink::widget(['player_id' => $model->player_id, 'actions' => false]) ?>
+    &middot; Target: <?= $model->target === null ? '-' : Html::a(Html::encode($model->target->name), ['/infrastructure/target/view', 'id' => $model->target_id]) ?>
+    &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
+    &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
+  </p>
+
+  <?= Html::beginForm(['review', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
+    <div class="col-auto"><?= Html::dropDownList('review_status', $model->review_status, AuditSession::REVIEW_STATUSES, ['class' => 'form-select']) ?></div>
+    <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
+  <?= Html::endForm() ?>
+
+  <h4>Evidence</h4>
+  <?php if ($model->evidenceList) : ?>
+    <ul>
+      <?php foreach ($model->evidenceList as $line) : ?>
+        <li><?= Html::encode($line) ?></li>
+      <?php endforeach; ?>
+    </ul>
+  <?php else : ?>
+    <p class="text-muted">No evidence lines.</p>
+  <?php endif; ?>
+
+  <h4>Replay</h4>
+  <?php if (!$casts) : ?>
+    <p class="text-muted">Not converted yet.</p>
+  <?php endif; ?>
+  <?php foreach ($casts as $cast) : ?>
+    <div class="mb-3">
+      <div><?= Html::encode($cast) ?> <?= Html::a('download', ['artifact', 'id' => $model->id, 'name' => $cast], ['class' => 'small']) ?></div>
+      <div class="audit-player" data-cast="<?= Html::encode(Url::to(['artifact', 'id' => $model->id, 'name' => $cast])) ?>"></div>
+    </div>
+  <?php endforeach; ?>
+  <?php if ($others) : ?>
+    <p>For <code>scriptreplay</code>:
+      <?php foreach ($others as $n) : ?>
+        <?= Html::a(Html::encode($n), ['artifact', 'id' => $model->id, 'name' => $n], ['class' => 'me-2']) ?>
+      <?php endforeach; ?>
+    </p>
+  <?php endif; ?>
+
+  <h4>Attach to player</h4>
+  <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
+    <div class="mb-2"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
+    <div class="mb-2"><?= Html::textInput('title', 'Audit session ' . $model->bundle, ['class' => 'form-control']) ?></div>
+    <div class="mb-2"><?= Html::textarea('body', implode("\n", $model->evidenceList), ['class' => 'form-control', 'rows' => 5]) ?></div>
+    <?= Html::submitButton('Add abuser entry', ['class' => 'btn btn-warning']) ?>
+  <?= Html::endForm() ?>
+
+  <h4>Commands (<?= count($commands) ?>)</h4>
+  <?php if (!$commands) : ?>
+    <p class="text-muted">No exec records readable for this session.</p>
+  <?php else : ?>
+    <table class="table table-sm table-striped font-monospace">
+      <thead><tr><th>#</th><th>Offset</th><th>Gap</th><th>uid</th><th>pid</th><th>comm</th><th>Command</th></tr></thead>
+      <tbody>
+      <?php foreach ($commands as $i => $c) : ?>
+        <tr>
+          <td><?= $i + 1 ?></td>
+          <td>+<?= number_format($c['offset'], 3) ?></td>
+          <td><?= $c['gap'] === null ? '' : number_format($c['gap'], 3) ?></td>
+          <td><?= Html::encode((string)$c['uid']) ?></td>
+          <td><?= Html::encode((string)$c['pid']) ?></td>
+          <td><?= Html::encode($c['comm']) ?></td>
+          <td><?= Html::encode($c['cmd']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  <?php endif; ?>
+
+  <?php if ($timeline !== null) : ?>
+    <details class="mb-3"><summary>Timeline</summary><pre><?= Html::encode($timeline) ?></pre></details>
+  <?php endif; ?>
+  <?php if ($model->featureData) : ?>
+    <details class="mb-3"><summary>Analyzer features</summary><pre><?= Html::encode(json_encode($model->featureData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></pre></details>
+  <?php endif; ?>
+</div>

@@ -1,0 +1,76 @@
+<?php
+
+namespace app\modules\moderation\models;
+
+use Yii;
+
+/**
+ * A ctf-audit session bundle and its analysis.
+ *
+ * @property int $id
+ * @property string $bundle
+ * @property int|null $player_id
+ * @property int|null $target_id
+ * @property string|null $started_at
+ * @property string|null $ended_at
+ * @property int|null $score
+ * @property string|null $verdict
+ * @property string|null $evidence JSON list of strings
+ * @property string|null $features JSON
+ * @property string $review_status
+ * @property string|null $analyzed_at
+ *
+ * @property \app\modules\frontend\models\Player $player
+ * @property \app\modules\gameplay\models\Target $target
+ */
+class AuditSession extends \yii\db\ActiveRecord
+{
+  const REVIEW_STATUSES = [
+    'unreviewed' => 'Unreviewed',
+    'agent' => 'Confirmed agent',
+    'human' => 'Confirmed human',
+    'inconclusive' => 'Inconclusive',
+  ];
+
+  public static function tableName()
+  {
+    return 'audit_session';
+  }
+
+  public function rules()
+  {
+    return [
+      [['bundle'], 'required'],
+      [['player_id', 'target_id', 'score'], 'integer'],
+      [['review_status'], 'in', 'range' => array_keys(self::REVIEW_STATUSES)],
+    ];
+  }
+
+  public function getPlayer()
+  {
+    return $this->hasOne(\app\modules\frontend\models\Player::class, ['id' => 'player_id']);
+  }
+
+  public function getTarget()
+  {
+    return $this->hasOne(\app\modules\gameplay\models\Target::class, ['id' => 'target_id']);
+  }
+
+  /**
+   * @return string[] analyzer evidence lines
+   */
+  public function getEvidenceList()
+  {
+    $j = json_decode((string)$this->evidence, true);
+    return is_array($j) ? $j : [];
+  }
+
+  /**
+   * @return array analyzer features
+   */
+  public function getFeatureData()
+  {
+    $j = json_decode((string)$this->features, true);
+    return is_array($j) ? $j : [];
+  }
+}
