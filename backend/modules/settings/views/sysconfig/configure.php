@@ -225,6 +225,15 @@ $this->params['breadcrumbs'][] = $this->title;
     </div>
     <hr />
 
+    <h4>Audit Settings</h4>
+    <div class="row form-group">
+      <div class="col-sm-3"><?= $form->field($model, 'audit_path')->textInput(['maxlength' => true])->hint('Directory with the synced ctf-audit bundles, as seen by the console (default <code>/home/moderatorUI/ctf-audit</code>)') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'audit_chroot_path')->textInput(['maxlength' => true])->hint('The same directory as seen from inside the chroot (default <code>/ctf-audit</code>)') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'audit_tools_path')->textInput(['maxlength' => true])->hint('Directory with the audit tools used by <code>audit/import</code>') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'audit_python')->textInput(['maxlength' => true])->hint('Python command (default <code>python3</code>)') ?></div>
+    </div>
+    <hr />
+
     <h4>API Settings</h4>
     <div class="row form-group">
       <div class="col-sm-2"><?= $form->field($model, 'api_bearer_enable')->checkbox()->hint(false) ?></div>
