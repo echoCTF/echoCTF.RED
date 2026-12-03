@@ -584,6 +584,15 @@
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
       - { name: "Import ctf-audit sessions", minute: "*/5", job: "-ns /usr/local/bin/backend audit/import >> /var/log/cron/audit.log" }
 
+  - name: Install rsync from dockers
+    when: docker_servers is defined
+    cron:
+      name: "Fetch ctf-audit sessions from {{item}}"
+      user: "root"
+      minute: "*/5"
+      job: "-ns rsync -a --delete --delay-updates --timeout=120 -i --exclude=/.cache --chown=moderatorUI:moderatorUI rsync://{{item}}/ctf-audit/ /home/moderatorUI/ctf-audit/{{item}} >> /var/log/rsync-ctf-audit.log 2>&1"
+    with_items: "{{docker_servers}}"
+
   - name: Execute syspatch
     command: syspatch
     failed_when: result.rc not in [0,2]
