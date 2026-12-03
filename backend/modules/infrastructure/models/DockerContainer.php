@@ -39,6 +39,10 @@ class DockerContainer extends Model
   public $imageparams;
   public $timeout = 2000;
   public $labels = [];
+  public $category;
+  public $rootable;
+  public $difficulty;
+  public $player_type;
   private $container;
   private $client;
   private $docker;
@@ -123,8 +127,9 @@ class DockerContainer extends Model
     $containerConfig->setEnv($targetVariables);
     $containerConfig->setHostConfig($hostConfig);
 
-    if (!empty($this->labels) && is_array($this->labels)) {
-      $containerConfig->setLabels($this->labels);
+    $labels = $this->getMergedLabels();
+    if (!empty($labels)) {
+      $containerConfig->setLabels($labels);
     }
 
     $healthConfig = $this->getHealthConfig();
@@ -253,6 +258,68 @@ class DockerContainer extends Model
       $config->setStartInterval(intval($hc->StartInterval));
     }
     return $config;
+  }
+
+  /**
+   * Labels from the target `parameters` json, eg.
+   * {"Labels":{"traefik.enable":"true","env":"prod"}}
+   * Values are cast to strings as docker requires.
+   *
+   * @return array
+   */
+  public function getParameterLabels()
+  {
+    if (empty($this->parameters)) {
+      return [];
+    }
+    try {
+      $decoded = \yii\helpers\Json::decode($this->parameters, true);
+    } catch (\Throwable $e) {
+      return [];
+    }
+    if (!is_array($decoded) || !isset($decoded['Labels']) || !is_array($decoded['Labels'])) {
+      return [];
+    }
+    $labels = [];
+    foreach ($decoded['Labels'] as $key => $val) {
+      if (is_scalar($val) || $val === null) {
+        $labels[(string)$key] = is_bool($val) ? ($val ? 'true' : 'false') : (string)$val;
+      }
+    }
+    return $labels;
+  }
+
+  /**
+   * Labels built from the target properties (category, rootable, difficulty, player_type).
+   * Empty values are skipped.
+   *
+   * @return array
+   */
+  public function getTargetLabels()
+  {
+    $labels = [];
+    foreach (['category', 'rootable', 'difficulty', 'player_type'] as $attr) {
+      if ($this->$attr !== null && $this->$attr !== '') {
+        $labels[$attr] = (string)$this->$attr;
+      }
+    }
+    return $labels;
+  }
+
+  /**
+   * Merge target property labels, `parameters` Labels and the explicitly set
+   * labels (player_id, target_id, dynamic_treasures, treasures_N). Later ones win,
+   * so the explicitly set labels can't be overridden by the `parameters`.
+   *
+   * @return array
+   */
+  public function getMergedLabels()
+  {
+    return array_merge(
+      $this->getTargetLabels(),
+      $this->getParameterLabels(),
+      is_array($this->labels) ? $this->labels : []
+    );
   }
 
   public function getMemory()
