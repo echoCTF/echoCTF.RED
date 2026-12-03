@@ -22,6 +22,11 @@ class AuditBundle
   /** @var string directory next to the bundles that holds the converted replay files */
   const CACHE_DIR = '.cache';
   const NS = 1000000000;
+  /** @var string[] artifact kinds a moderator can replay in the browser: the
+   * interactive ttys and the network streams. The remaining kinds (pipe,
+   * misc) are only summarized as counts in the UI; their data stays in
+   * timeline.txt and in the downloadable bundle. */
+  const PLAYABLE_KINDS = ['pts', 'sock', 'unix', 'udp'];
 
   private static function setting($key, $default)
   {
@@ -88,6 +93,26 @@ class AuditBundle
   }
 
   /**
+   * Stream kind of a converter artifact name ('pts', 'sock', 'pipe', 'unix',
+   * 'udp', 'misc'), null for anything else (e.g. timeline.txt).
+   */
+  public static function artifactKind($name)
+  {
+    if (!self::validArtifactName($name) || $name === 'timeline.txt') {
+      return null;
+    }
+    return rtrim(substr($name, 0, strcspn($name, '0123456789')), '-');
+  }
+
+  /**
+   * True when the artifact can be replayed in the browser.
+   */
+  public static function playableArtifact($name)
+  {
+    return in_array(self::artifactKind($name), self::PLAYABLE_KINDS, true);
+  }
+
+  /**
    * @return string[] bundle directory names under the console path
    */
   public static function bundles()
@@ -127,12 +152,20 @@ class AuditBundle
     $base = rtrim($dir, '/') . '/' . $name;
     if (is_file($base)) {
       $fh = fopen($base, 'rb');
-      $read = function () use ($fh) { return fgets($fh); };
-      $close = function () use ($fh) { fclose($fh); };
+      $read = function () use ($fh) {
+        return fgets($fh);
+      };
+      $close = function () use ($fh) {
+        fclose($fh);
+      };
     } elseif (is_file($base . '.gz')) {
       $fh = gzopen($base . '.gz', 'rb');
-      $read = function () use ($fh) { return gzgets($fh); };
-      $close = function () use ($fh) { gzclose($fh); };
+      $read = function () use ($fh) {
+        return gzgets($fh);
+      };
+      $close = function () use ($fh) {
+        gzclose($fh);
+      };
     } else {
       return;
     }
@@ -190,7 +223,9 @@ class AuditBundle
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
       ];
     }
-    usort($rows, function ($a, $b) { return $a['t'] <=> $b['t']; });
+    usort($rows, function ($a, $b) {
+      return $a['t'] <=> $b['t'];
+    });
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
     foreach ($rows as $i => $row) {
@@ -290,7 +325,7 @@ class AuditBundle
       $output = "cannot create $dir";
       return false;
     }
-    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers'], $out, $err);
+    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
     $output = trim($out . "\n" . $err);
     return $rc === 0;
   }
