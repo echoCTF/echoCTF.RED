@@ -135,7 +135,15 @@ class BaseController extends \yii\web\Controller
 
   public function beforeAction($action)
   {
-    if (parent::beforeAction($action)) {
+    $enableCsrfValidation = $this->enableCsrfValidation;
+    $this->enableCsrfValidation = false;
+    try {
+      $parentResult = parent::beforeAction($action);
+    } finally {
+      $this->enableCsrfValidation = $enableCsrfValidation;
+    }
+
+    if ($parentResult) {
       if ($this->enableCsrfValidation && Yii::$app->getErrorHandler()->exception === null && !$this->request->validateCsrfToken()) {
         Yii::$app->session->setFlash('error',  \Yii::t('app', 'Unable to verify your CSRF token, please try again.'));
         Yii::$app->response->redirect(Yii::$app->request->referrer ?: [Yii::$app->sys->default_homepage])->send();
