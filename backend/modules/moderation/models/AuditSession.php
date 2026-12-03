@@ -32,6 +32,12 @@ class AuditSession extends \yii\db\ActiveRecord
     'inconclusive' => 'Inconclusive',
   ];
 
+  const VERDICTS = [
+    'OK' => 'OK',
+    'REVIEW' => 'REVIEW',
+    'LIKELY-AGENT' => 'LIKELY-AGENT',
+  ];
+
   public static function tableName()
   {
     return 'audit_session';

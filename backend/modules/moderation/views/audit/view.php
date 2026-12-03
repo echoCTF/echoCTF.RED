@@ -45,6 +45,11 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
   <?= Html::endForm() ?>
 
+  <?= Html::beginForm(['verdict', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
+    <div class="col-auto"><?= Html::dropDownList('verdict', $model->verdict, AuditSession::VERDICTS, ['class' => 'form-select', 'prompt' => '-']) ?></div>
+    <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
+  <?= Html::endForm() ?>
+
   <h4>Evidence</h4>
   <?php if ($model->evidenceList) : ?>
     <ul>

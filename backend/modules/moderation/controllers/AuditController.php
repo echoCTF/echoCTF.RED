@@ -33,6 +33,7 @@ class AuditController extends \app\components\BaseController
           'attach' => ['POST'],
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
+          'verdict' => ['POST'],
         ],
       ],
     ]);
@@ -219,6 +220,22 @@ class AuditController extends \app\components\BaseController
       $model->save(false);
       Yii::$app->session->setFlash('success', 'Session attached to player ' . $player->username . '.');
     }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Change the verdict of the session.
+   */
+  public function actionVerdict($id)
+  {
+    $model = $this->findModel($id);
+    $verdict = (string)Yii::$app->request->post('verdict');
+    if (!isset(AuditSession::VERDICTS[$verdict])) {
+      throw new \yii\web\BadRequestHttpException('Invalid verdict.');
+    }
+    $model->verdict = $verdict;
+    $model->save(false);
+    Yii::$app->session->setFlash('success', 'Verdict saved.');
     return $this->redirect(['view', 'id' => $model->id]);
   }
 }
