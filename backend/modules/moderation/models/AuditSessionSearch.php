@@ -36,13 +36,21 @@ class AuditSessionSearch extends AuditSession
       'sort' => [
         'defaultOrder' => ['id' => SORT_DESC],
         'attributes' => [
-          'id', 'bundle', 'score', 'verdict', 'review_status', 'started_at', 'ended_at', 'analyzed_at',
+          'id',
+          'bundle',
+          'score',
+          'verdict',
+          'review_status',
+          'started_at',
+          'ended_at',
+          'analyzed_at',
           'username' => ['asc' => ['p.username' => SORT_ASC], 'desc' => ['p.username' => SORT_DESC]],
           'target_name' => ['asc' => ['t.name' => SORT_ASC], 'desc' => ['t.name' => SORT_DESC]],
         ],
       ],
     ]);
 
+    $this->review_status = 'unreviewed';
     $this->load($params);
     if (!$this->validate()) {
       $query->where('0=1');
