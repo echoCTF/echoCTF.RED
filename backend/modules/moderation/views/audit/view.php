@@ -40,15 +40,39 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
   </p>
 
-  <?= Html::beginForm(['review', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
-    <div class="col-auto"><?= Html::dropDownList('review_status', $model->review_status, AuditSession::REVIEW_STATUSES, ['class' => 'form-select']) ?></div>
-    <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
-  <?= Html::endForm() ?>
+  <div class="row">
+    <div class="col-auto">
+      <?= Html::beginForm(['review', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
+      <div class="col-auto"><?= Html::dropDownList('review_status', $model->review_status, AuditSession::REVIEW_STATUSES, ['class' => 'form-select']) ?></div>
+      <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
+      <?= Html::endForm() ?>
+    </div>
+    <div class="col-auto">
+      <?= Html::beginForm(['verdict', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
+      <div class="col-auto"><?= Html::dropDownList('verdict', $model->verdict, AuditSession::VERDICTS, ['class' => 'form-select', 'prompt' => '-']) ?></div>
+      <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
+      <?= Html::endForm() ?>
+    </div>
+  </div>
+  <h4>Attach to target</h4>
+  <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
+  <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+    'multiple' => false,
+    'url' => ['/infrastructure/target/ajax-search'],
+    'options' => ['placeholder' => 'Find target by name or ip.'],
+  ])->label(false) ?>
+  <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary mb-3']) ?>
+  <?php ActiveForm::end(); ?>
 
-  <?= Html::beginForm(['verdict', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
-    <div class="col-auto"><?= Html::dropDownList('verdict', $model->verdict, AuditSession::VERDICTS, ['class' => 'form-select', 'prompt' => '-']) ?></div>
-    <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
-  <?= Html::endForm() ?>
+  <h4>Attach session to player</h4>
+  <?php $form = ActiveForm::begin(['action' => ['attach-player', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
+  <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
+    'multiple' => false,
+    'url' => ['/frontend/player/ajax-search'],
+    'options' => ['placeholder' => 'Find player by email, username, id or profile.'],
+  ])->label(false) ?>
+  <?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary mb-3']) ?>
+  <?php ActiveForm::end(); ?>
 
   <h4>Evidence</h4>
   <?php if ($model->evidenceList) : ?>
@@ -69,17 +93,17 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     <p class="text-muted small"><?= count($casts) ?> playable capture(s). A capture is only loaded when you press Play.</p>
     <table class="table table-sm table-striped w-auto">
       <tbody>
-      <?php foreach ($casts as $cast) : ?>
-        <tr>
-          <td class="font-monospace"><?= Html::encode($cast) ?></td>
-          <td>
-            <button type="button" class="btn btn-sm btn-primary audit-play"
-              data-cast="<?= Html::encode(Url::to(['artifact', 'id' => $model->id, 'name' => $cast])) ?>"
-              data-title="<?= Html::encode($cast) ?>"><i class="bi bi-play-fill"></i> Play</button>
-            <?= Html::a('download', ['artifact', 'id' => $model->id, 'name' => $cast], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
-          </td>
-        </tr>
-      <?php endforeach; ?>
+        <?php foreach ($casts as $cast) : ?>
+          <tr>
+            <td class="font-monospace"><?= Html::encode($cast) ?></td>
+            <td>
+              <button type="button" class="btn btn-sm btn-primary audit-play"
+                data-cast="<?= Html::encode(Url::to(['artifact', 'id' => $model->id, 'name' => $cast])) ?>"
+                data-title="<?= Html::encode($cast) ?>"><i class="bi bi-play-fill"></i> Play</button>
+              <?= Html::a('download', ['artifact', 'id' => $model->id, 'name' => $cast], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
     <div class="modal fade" id="audit-player-modal" tabindex="-1" aria-hidden="true">
@@ -89,19 +113,23 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
             <h5 class="modal-title font-monospace" id="audit-player-title"></h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div class="modal-body"><div id="audit-player"></div></div>
+          <div class="modal-body">
+            <div id="audit-player"></div>
+          </div>
         </div>
       </div>
     </div>
   <?php endif; ?>
   <?php if ($hidden) : ?>
-    <p class="text-muted small"><?php
+    <p class="text-muted small">
+      <?php
       $parts = [];
       foreach ($hidden as $kind => $n) {
         $parts[] = Html::encode($n . ' ' . $kind . ' cast' . ($n === 1 ? '' : 's'));
       }
       echo 'Not listed: ' . implode(', ', $parts) . '. Their content is in the timeline below and the bundle download.';
-    ?></p>
+      ?>
+    </p>
   <?php endif; ?>
   <?php if ($others) : ?>
     <p>For <code>scriptreplay</code>:
@@ -111,32 +139,12 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     </p>
   <?php endif; ?>
 
-  <h4>Attach to target</h4>
-  <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
-    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
-      'multiple' => false,
-      'url' => ['/infrastructure/target/ajax-search'],
-      'options' => ['placeholder' => 'Find target by name or ip.'],
-    ])->label(false) ?>
-    <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary mb-3']) ?>
-  <?php ActiveForm::end(); ?>
-
-  <h4>Attach session to player</h4>
-  <?php $form = ActiveForm::begin(['action' => ['attach-player', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
-    <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
-      'multiple' => false,
-      'url' => ['/frontend/player/ajax-search'],
-      'options' => ['placeholder' => 'Find player by email, username, id or profile.'],
-    ])->label(false) ?>
-    <?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary mb-3']) ?>
-  <?php ActiveForm::end(); ?>
-
   <h4>Add abuser entry</h4>
   <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
-    <div class="mb-2"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
-    <div class="mb-2"><?= Html::textInput('title', 'Audit session ' . $model->bundle, ['class' => 'form-control']) ?></div>
-    <div class="mb-2"><?= Html::textarea('body', implode("\n", $model->evidenceList), ['class' => 'form-control', 'rows' => 5]) ?></div>
-    <?= Html::submitButton('Add abuser entry', ['class' => 'btn btn-warning']) ?>
+  <div class="mb-2"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
+  <div class="mb-2"><?= Html::textInput('title', 'Audit session ' . $model->bundle, ['class' => 'form-control']) ?></div>
+  <div class="mb-2"><?= Html::textarea('body', implode("\n", $model->evidenceList), ['class' => 'form-control', 'rows' => 5]) ?></div>
+  <?= Html::submitButton('Add abuser entry', ['class' => 'btn btn-warning']) ?>
   <?= Html::endForm() ?>
 
   <h4>Commands (<?= count($commands) ?>)</h4>
@@ -144,27 +152,43 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     <p class="text-muted">No exec records readable for this session.</p>
   <?php else : ?>
     <table class="table table-sm table-striped font-monospace">
-      <thead><tr><th>#</th><th>Offset</th><th>Gap</th><th>uid</th><th>pid</th><th>comm</th><th>Command</th></tr></thead>
-      <tbody>
-      <?php foreach ($commands as $i => $c) : ?>
+      <thead>
         <tr>
-          <td><?= $i + 1 ?></td>
-          <td>+<?= number_format($c['offset'], 3) ?></td>
-          <td><?= $c['gap'] === null ? '' : number_format($c['gap'], 3) ?></td>
-          <td><?= Html::encode((string)$c['uid']) ?></td>
-          <td><?= Html::encode((string)$c['pid']) ?></td>
-          <td><?= Html::encode($c['comm']) ?></td>
-          <td><?= Html::encode($c['cmd']) ?></td>
+          <th>#</th>
+          <th>Offset</th>
+          <th>Gap</th>
+          <th>uid</th>
+          <th>pid</th>
+          <th>comm</th>
+          <th>Command</th>
         </tr>
-      <?php endforeach; ?>
+      </thead>
+      <tbody>
+        <?php foreach ($commands as $i => $c) : ?>
+          <tr>
+            <td><?= $i + 1 ?></td>
+            <td>+<?= number_format($c['offset'], 3) ?></td>
+            <td><?= $c['gap'] === null ? '' : number_format($c['gap'], 3) ?></td>
+            <td><?= Html::encode((string)$c['uid']) ?></td>
+            <td><?= Html::encode((string)$c['pid']) ?></td>
+            <td><?= Html::encode($c['comm']) ?></td>
+            <td><?= Html::encode($c['cmd']) ?></td>
+          </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
   <?php endif; ?>
 
   <?php if ($timeline !== null) : ?>
-    <details class="mb-3"><summary>Timeline</summary><pre><?= Html::encode($timeline) ?></pre></details>
+    <details class="mb-3">
+      <summary>Timeline</summary>
+      <pre><?= Html::encode($timeline) ?></pre>
+    </details>
   <?php endif; ?>
   <?php if ($model->featureData) : ?>
-    <details class="mb-3"><summary>Analyzer features</summary><pre><?= Html::encode(json_encode($model->featureData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></pre></details>
+    <details class="mb-3">
+      <summary>Analyzer features</summary>
+      <pre><?= Html::encode(json_encode($model->featureData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></pre>
+    </details>
   <?php endif; ?>
 </div>
