@@ -245,6 +245,14 @@ h6.dropdown-header,h6.dropdown-header>div.dropdown-header {
   }
 }
 
+/* a header label stored inside a submenu toggle should look like a regular entry */
+.navbar .dropdown-menu .has-submenu>.dropdown-toggle>.dropdown-header {
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: bold;
+}
+
 /* collapsed navbar: no room to fly out, indent the submenu inline instead */
 @media (max-width: 1199.98px) {
   .navbar .dropdown-menu .has-submenu>.dropdown-menu {
