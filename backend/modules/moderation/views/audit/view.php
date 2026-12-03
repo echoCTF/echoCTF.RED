@@ -31,7 +31,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
   </h1>
 
   <p>
-    Player: <?= $model->player_id === null ? '-' : ProfileLink::widget(['player_id' => $model->player_id, 'actions' => false]) ?>
+    Player: <?= $model->player_id === null ? '-' : ProfileLink::widget(['player_id' => $model->player_id, 'username' => $model->player->username ?? '', 'actions' => false]) ?>
     &middot; Target: <?= $model->target === null ? '-' : Html::a(Html::encode($model->target->name), ['/infrastructure/target/view', 'id' => $model->target_id]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
     &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
@@ -57,12 +57,35 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
   <?php if (!$casts) : ?>
     <p class="text-muted">Not converted yet.</p>
   <?php endif; ?>
-  <?php foreach ($casts as $cast) : ?>
-    <div class="mb-3">
-      <div><?= Html::encode($cast) ?> <?= Html::a('download', ['artifact', 'id' => $model->id, 'name' => $cast], ['class' => 'small']) ?></div>
-      <div class="audit-player" data-cast="<?= Html::encode(Url::to(['artifact', 'id' => $model->id, 'name' => $cast])) ?>"></div>
+  <?php if ($casts) : ?>
+    <p class="text-muted small"><?= count($casts) ?> capture(s). A capture is only loaded when you press Play.</p>
+    <table class="table table-sm table-striped w-auto">
+      <tbody>
+      <?php foreach ($casts as $cast) : ?>
+        <tr>
+          <td class="font-monospace"><?= Html::encode($cast) ?></td>
+          <td>
+            <button type="button" class="btn btn-sm btn-primary audit-play"
+              data-cast="<?= Html::encode(Url::to(['artifact', 'id' => $model->id, 'name' => $cast])) ?>"
+              data-title="<?= Html::encode($cast) ?>"><i class="bi bi-play-fill"></i> Play</button>
+            <?= Html::a('download', ['artifact', 'id' => $model->id, 'name' => $cast], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+    <div class="modal fade" id="audit-player-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title font-monospace" id="audit-player-title"></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body"><div id="audit-player"></div></div>
+        </div>
+      </div>
     </div>
-  <?php endforeach; ?>
+  <?php endif; ?>
   <?php if ($others) : ?>
     <p>For <code>scriptreplay</code>:
       <?php foreach ($others as $n) : ?>
