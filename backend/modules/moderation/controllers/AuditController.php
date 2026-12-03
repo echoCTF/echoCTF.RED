@@ -7,6 +7,7 @@ use yii\helpers\ArrayHelper;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
 use app\modules\frontend\models\Player;
+use app\modules\gameplay\models\Target;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
@@ -30,6 +31,7 @@ class AuditController extends \app\components\BaseController
         'actions' => [
           'review' => ['POST'],
           'attach' => ['POST'],
+          'attach-target' => ['POST'],
         ],
       ],
     ]);
@@ -178,6 +180,25 @@ class AuditController extends \app\components\BaseController
       Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
     } else {
       Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Set the target of the session.
+   */
+  public function actionAttachTarget($id)
+  {
+    $model = $this->findModel($id);
+    $post = Yii::$app->request->post('AuditSession', []);
+    $tid = is_array($post) ? trim((string)($post['target_id'] ?? '')) : '';
+    $target = ctype_digit($tid) ? Target::findOne((int)$tid) : null;
+    if ($target === null) {
+      Yii::$app->session->setFlash('error', 'Target not found.');
+    } else {
+      $model->target_id = $target->id;
+      $model->save(false);
+      Yii::$app->session->setFlash('success', 'Session attached to target ' . $target->name . '.');
     }
     return $this->redirect(['view', 'id' => $model->id]);
   }

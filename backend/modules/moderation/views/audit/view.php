@@ -2,6 +2,8 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\widgets\ActiveForm;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
 
@@ -103,6 +105,16 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
       <?php endforeach; ?>
     </p>
   <?php endif; ?>
+
+  <h4>Attach to target</h4>
+  <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+      'multiple' => false,
+      'url' => ['/infrastructure/target/ajax-search'],
+      'options' => ['placeholder' => 'Find target by name or ip.'],
+    ])->label(false) ?>
+    <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary mb-3']) ?>
+  <?php ActiveForm::end(); ?>
 
   <h4>Attach to player</h4>
   <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
