@@ -32,7 +32,7 @@ Fields:
 * `Headshot Points`: Points awarded for every headshot of this target
 * `First Headshot Points`: Points awarded for the first headshot of this target
 * `Weight`: An ordering weight
-* `Parameters`: Extra parameters for docker containers (eg `{"hostConfig":{"Memory":"512"}}`). To disable the healthcheck of the image use `{"Healthcheck":{"Test":["NONE"]}}`
+* `Parameters`: Extra parameters for docker containers (eg `{"hostConfig":{"Memory":"512"}}`). To disable the healthcheck of the image use `{"Healthcheck":{"Test":["NONE"]}}`. To add container labels use `{"Labels":{"key":"value"}}` (merged with the `player_id`, `target_id`, `category`, `rootable`, `difficulty`, `player_type` labels, the system ones win on conflict)
 
 Actions:
 * `Save` the record details
