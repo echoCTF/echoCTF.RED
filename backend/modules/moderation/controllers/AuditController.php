@@ -32,6 +32,7 @@ class AuditController extends \app\components\BaseController
           'review' => ['POST'],
           'attach' => ['POST'],
           'attach-target' => ['POST'],
+          'attach-player' => ['POST'],
         ],
       ],
     ]);
@@ -199,6 +200,24 @@ class AuditController extends \app\components\BaseController
       $model->target_id = $target->id;
       $model->save(false);
       Yii::$app->session->setFlash('success', 'Session attached to target ' . $target->name . '.');
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Set the player of the session, without creating an abuser entry.
+   */
+  public function actionAttachPlayer($id)
+  {
+    $model = $this->findModel($id);
+    $who = trim((string)Yii::$app->request->post('player'));
+    $player = $who === '' ? null : (ctype_digit($who) ? Player::findOne((int)$who) : Player::findOne(['username' => $who]));
+    if ($player === null) {
+      Yii::$app->session->setFlash('error', 'Player not found.');
+    } else {
+      $model->player_id = $player->id;
+      $model->save(false);
+      Yii::$app->session->setFlash('success', 'Session attached to player ' . $player->username . '.');
     }
     return $this->redirect(['view', 'id' => $model->id]);
   }

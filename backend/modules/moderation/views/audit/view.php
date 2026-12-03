@@ -116,7 +116,13 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary mb-3']) ?>
   <?php ActiveForm::end(); ?>
 
-  <h4>Attach to player</h4>
+  <h4>Attach session to player</h4>
+  <?= Html::beginForm(['attach-player', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
+    <div class="col-auto"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
+    <div class="col-auto"><?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary']) ?></div>
+  <?= Html::endForm() ?>
+
+  <h4>Add abuser entry</h4>
   <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
     <div class="mb-2"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
     <div class="mb-2"><?= Html::textInput('title', 'Audit session ' . $model->bundle, ['class' => 'form-control']) ?></div>
