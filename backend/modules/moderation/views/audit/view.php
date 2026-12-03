@@ -122,10 +122,14 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
   <?php ActiveForm::end(); ?>
 
   <h4>Attach session to player</h4>
-  <?= Html::beginForm(['attach-player', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
-    <div class="col-auto"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
-    <div class="col-auto"><?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary']) ?></div>
-  <?= Html::endForm() ?>
+  <?php $form = ActiveForm::begin(['action' => ['attach-player', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
+    <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
+      'multiple' => false,
+      'url' => ['/frontend/player/ajax-search'],
+      'options' => ['placeholder' => 'Find player by email, username, id or profile.'],
+    ])->label(false) ?>
+    <?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary mb-3']) ?>
+  <?php ActiveForm::end(); ?>
 
   <h4>Add abuser entry</h4>
   <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>

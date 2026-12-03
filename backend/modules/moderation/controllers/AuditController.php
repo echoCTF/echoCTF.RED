@@ -211,8 +211,9 @@ class AuditController extends \app\components\BaseController
   public function actionAttachPlayer($id)
   {
     $model = $this->findModel($id);
-    $who = trim((string)Yii::$app->request->post('player'));
-    $player = $who === '' ? null : (ctype_digit($who) ? Player::findOne((int)$who) : Player::findOne(['username' => $who]));
+    $post = Yii::$app->request->post('AuditSession', []);
+    $pid = is_array($post) ? trim((string)($post['player_id'] ?? '')) : '';
+    $player = ctype_digit($pid) ? Player::findOne((int)$pid) : null;
     if ($player === null) {
       Yii::$app->session->setFlash('error', 'Player not found.');
     } else {
