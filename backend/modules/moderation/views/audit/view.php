@@ -10,6 +10,7 @@ use app\modules\moderation\models\AuditSession;
 /* @var $commands array */
 /* @var $casts string[] */
 /* @var $others string[] */
+/* @var $hidden array */
 /* @var $timeline string|null */
 
 $this->title = 'Audit Session ' . $model->bundle;
@@ -53,12 +54,12 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
     <p class="text-muted">No evidence lines.</p>
   <?php endif; ?>
 
-  <h4>Replay</h4>
-  <?php if (!$casts) : ?>
+  <h4>Replay <?= Html::a('Download bundle', ['bundle', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?></h4>
+  <?php if (!$casts && !$hidden) : ?>
     <p class="text-muted">Not converted yet.</p>
   <?php endif; ?>
   <?php if ($casts) : ?>
-    <p class="text-muted small"><?= count($casts) ?> capture(s). A capture is only loaded when you press Play.</p>
+    <p class="text-muted small"><?= count($casts) ?> playable capture(s). A capture is only loaded when you press Play.</p>
     <table class="table table-sm table-striped w-auto">
       <tbody>
       <?php foreach ($casts as $cast) : ?>
@@ -85,6 +86,15 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'R
         </div>
       </div>
     </div>
+  <?php endif; ?>
+  <?php if ($hidden) : ?>
+    <p class="text-muted small"><?php
+      $parts = [];
+      foreach ($hidden as $kind => $n) {
+        $parts[] = Html::encode($n . ' ' . $kind . ' cast' . ($n === 1 ? '' : 's'));
+      }
+      echo 'Not listed: ' . implode(', ', $parts) . '. Their content is in the timeline below and the bundle download.';
+    ?></p>
   <?php endif; ?>
   <?php if ($others) : ?>
     <p>For <code>scriptreplay</code>:

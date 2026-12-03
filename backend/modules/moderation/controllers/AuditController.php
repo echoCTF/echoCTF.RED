@@ -58,14 +58,22 @@ class AuditController extends \app\components\BaseController
 
     $casts = [];
     $others = [];
+    $hidden = [];
     if (is_dir($cache)) {
       foreach (scandir($cache) as $n) {
         if (!AuditBundle::validArtifactName($n)) {
           continue;
         }
         if (substr($n, -5) === '.cast') {
-          $casts[] = $n;
-        } elseif ($n !== 'timeline.txt') {
+          // only pts and network streams get a player, the rest of the kinds
+          // (pipe, misc) are just counted, they are noise in a listing
+          if (AuditBundle::playableArtifact($n)) {
+            $casts[] = $n;
+          } else {
+            $kind = AuditBundle::artifactKind($n);
+            $hidden[$kind] = ($hidden[$kind] ?? 0) + 1;
+          }
+        } elseif ($n !== 'timeline.txt' && AuditBundle::artifactKind($n) === 'pts') {
           $others[] = $n;
         }
       }
@@ -77,6 +85,7 @@ class AuditController extends \app\components\BaseController
       'commands' => AuditBundle::execList($dir),
       'casts' => $casts,
       'others' => $others,
+      'hidden' => $hidden,
       'timeline' => $timeline,
     ]);
   }
@@ -99,6 +108,36 @@ class AuditController extends \app\components\BaseController
       return Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
     }
     return Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
+  }
+
+  /**
+   * Download the raw session bundle (meta.json, io/exec jsonl, chain.log and
+   * any replay casts the sensor tooling wrote next to them) as a zip archive
+   * for offline analysis with the ctf-audit python tools. The web interface
+   * runs chrooted, so the archive is built from the chroot path.
+   */
+  public function actionBundle($id)
+  {
+    $model = $this->findModel($id);
+    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    if (!is_dir($dir)) {
+      throw new NotFoundHttpException('The bundle directory does not exist.');
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'audit-');
+    $zip = new \ZipArchive();
+    if ($zip->open($tmp, \ZipArchive::OVERWRITE | \ZipArchive::CREATE) !== true) {
+      @unlink($tmp);
+      throw new \yii\web\ServerErrorHttpException('Cannot create the bundle archive.');
+    }
+    foreach (scandir($dir) as $n) {
+      $file = $dir . '/' . $n;
+      if (is_file($file)) {
+        $zip->addFile($file, $n);
+      }
+    }
+    $zip->close();
+    register_shutdown_function(function () use ($tmp) { @unlink($tmp); });
+    return Yii::$app->response->sendFile($tmp, $model->bundle . '.zip', ['mimeType' => 'application/zip']);
   }
 
   public function actionReview($id)
