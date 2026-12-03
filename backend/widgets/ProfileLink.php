@@ -10,6 +10,9 @@ use app\modules\frontend\models\Profile;
  * email, profile_id, player_id, username
  * Requires at least one of the keys to be provided.
  *
+ * When only email, profile_id or player_id is provided, the username is
+ * fetched automatically from the matching player profile.
+ *
  * @author Pantelis Roditis <proditis@echothrust.com>
  */
 class ProfileLink extends \yii\bootstrap5\Widget
@@ -55,10 +58,10 @@ class ProfileLink extends \yii\bootstrap5\Widget
       $query->andFilterWhere(['player.email' => $this->email]);
     } elseif ($this->profile_id) {
       $params['profile_id'] = $this->profile_id;
-      $query->andFilterWhere(['id' => $this->profile_id]);
+      $query->andFilterWhere(['profile.id' => $this->profile_id]);
     } elseif ($this->player_id) {
       $params['player_id'] = $this->player_id;
-      $query->andFilterWhere(['player_id' => $this->player_id]);
+      $query->andFilterWhere(['profile.player_id' => $this->player_id]);
     } elseif ($this->username) {
       $params['username'] = $this->username;
       $query->andFilterWhere(['player.username' => $this->username]);
@@ -69,6 +72,11 @@ class ProfileLink extends \yii\bootstrap5\Widget
     }
     if (($model = $query->one()) === null) {
       throw new \yii\base\InvalidConfigException('ProfileLink widget no player profile found.');
+    }
+    // Callers may provide only ids, fetch the username automatically from
+    // the owner relation, which is available through the joined query above.
+    if (empty($this->username)) {
+      $this->username = $model->owner->username ?? null;
     }
     return $this->renderLinks($model->id, $model->player_id);
   }
