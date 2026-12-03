@@ -45,7 +45,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'label' => 'Player',
         'format' => 'raw',
         'value' => function ($m) {
-          return $m->player_id === null ? '' : ProfileLink::widget(['player_id' => $m->player_id, 'actions' => false]);
+          return $m->player_id === null ? '' : ProfileLink::widget(['player_id' => $m->player_id, 'username' => $m->player->username ?? '', 'actions' => false]);
         },
       ],
       [
@@ -68,9 +68,7 @@ $this->params['breadcrumbs'][] = $this->title;
       ],
       [
         'attribute' => 'review_status',
-        'value' => function ($m) {
-          return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status;
-        },
+        'value' => function ($m) { return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status; },
         'filter' => AuditSession::REVIEW_STATUSES,
       ],
       [
