@@ -705,6 +705,26 @@ class TargetController extends \app\components\BaseController
   }
 
   /**
+   * Return latest stream activity for a given target
+   * @param string $id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionStreamActivity($id)
+  {
+    $target = $this->findModel($id);
+    $searchModel = new \app\modules\activity\models\StreamSearch();
+    $searchModel->target_id = $target->id;
+    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+    $dataProvider->pagination->pageSize = 100;
+
+    return Json::encode(trim($this->renderAjax('full-view/_stream_activity', [
+      'dataProvider' => $dataProvider,
+      'searchModel' => $searchModel
+    ])));
+  }
+
+  /**
    * Call $method (spin or pull) on every target, a failure does not stop the
    * others.
    * @param Target[] $targets
