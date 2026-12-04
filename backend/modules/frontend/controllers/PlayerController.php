@@ -359,7 +359,6 @@ class PlayerController extends \app\components\BaseController
   {
     $updateAttributes = [
       'status' => Player::STATUS_SUSPENDED,
-      'active' => 0,
     ];
 
     $connection = Yii::$app->db;
