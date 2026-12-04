@@ -27,6 +27,34 @@ class AuditBundle
    * misc) are only summarized as counts in the UI; their data stays in
    * timeline.txt and in the downloadable bundle. */
   const PLAYABLE_KINDS = ['pts', 'sock', 'unix', 'udp'];
+  /** @var int[] pts indexes left out of the analysis and the replays: pts0 is the
+   * container console (the entrypoint output), never a player's shell */
+  const IGNORE_PTS = [0];
+  /** @var string[] regular expressions for command lines that are not the player: the
+   * analysis ignores a matching exec and everything it starts (the container healthcheck) */
+  const IGNORE_EXEC = ['^(/bin/(ba)?sh )?(-c )?/usr/local/sbin/healthcheck\\.sh$'];
+
+  /** @return string[] tool arguments for $option once per ignored pts */
+  private static function ignorePtsArgs($option)
+  {
+    $args = [];
+    foreach (self::IGNORE_PTS as $pts) {
+      $args[] = $option;
+      $args[] = (string)(int)$pts;
+    }
+    return $args;
+  }
+
+  /** @return string[] --ignore-exec arguments, one per IGNORE_EXEC pattern */
+  private static function ignoreExecArgs()
+  {
+    $args = [];
+    foreach (self::IGNORE_EXEC as $regex) {
+      $args[] = '--ignore-exec';
+      $args[] = $regex;
+    }
+    return $args;
+  }
 
   private static function setting($key, $default)
   {
@@ -301,7 +329,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::run([self::python(), self::tool('analyze.py'), '--json', self::path() . '/' . $bundle], $out, $err);
+    $rc = self::run(array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignorePtsArgs('--ignore-pts'), self::ignoreExecArgs(), [self::path() . '/' . $bundle]), $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
@@ -325,7 +353,7 @@ class AuditBundle
       $output = "cannot create $dir";
       return false;
     }
-    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
+    $rc = self::run(array_merge([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], self::ignorePtsArgs('--skip-pts')), $out, $err);
     $output = trim($out . "\n" . $err);
     return $rc === 0;
   }
