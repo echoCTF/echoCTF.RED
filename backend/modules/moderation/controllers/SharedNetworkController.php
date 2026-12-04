@@ -5,6 +5,10 @@ namespace app\modules\moderation\controllers;
 use Yii;
 use app\modules\moderation\models\SharedNetwork;
 use app\modules\moderation\models\SharedNetworkSearch;
+use app\modules\activity\models\PlayerLastSearch;
+use app\modules\activity\models\PlayerVpnHistorySearch;
+use app\modules\activity\models\SessionsSearch;
+use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -56,9 +60,77 @@ class SharedNetworkController extends \app\components\BaseController
    */
   public function actionView($id)
   {
-    return $this->render('view', [
-      'model' => $this->findModel($id),
+    $model = $this->findModel($id);
+
+    $vpnSearch = new PlayerVpnHistorySearch(['sharedNetwork' => $model]);
+    $vpnProvider = $vpnSearch->search($this->request->queryParams);
+    $this->prepareProvider($vpnProvider, 'vpn', 'player_vpn_history', [
+      'id' => 'id',
+      'player_id' => 'player_id',
+      'vpn_remote_address' => 'vpn_remote_address',
+      'vpn_local_address' => 'vpn_local_address',
+      'ts' => 'ts',
+    ], ['ts' => SORT_DESC]);
+
+    $lastSearch = new PlayerLastSearch(['sharedNetwork' => $model]);
+    $lastProvider = $lastSearch->search($this->request->queryParams);
+    $this->prepareProvider($lastProvider, 'last', 'player_last', [
+      'id' => 'id',
+      'signup_ip' => 'signup_ip',
+      'signin_ip' => 'signin_ip',
+      'vpn_remote_address' => 'vpn_remote_address',
+      'vpn_local_address' => 'vpn_local_address',
+      'on_pui' => 'on_pui',
+      'on_vpn' => 'on_vpn',
     ]);
+
+    $sessionsSearch = new SessionsSearch(['sharedNetwork' => $model]);
+    $sessionsProvider = $sessionsSearch->search($this->request->queryParams);
+    $this->prepareProvider($sessionsProvider, 'sessions', 'sessions', [
+      'id' => 'id',
+      'player_id' => 'player_id',
+      'ts' => 'ts',
+      'expire' => 'expire',
+      'ipoctet' => 'ip',
+    ], ['ts' => SORT_DESC]);
+
+    return $this->render('view', [
+      'model' => $model,
+      'vpnSearch' => $vpnSearch,
+      'vpnHistoryProvider' => $vpnProvider,
+      'lastSearch' => $lastSearch,
+      'playerLastProvider' => $lastProvider,
+      'sessionsSearch' => $sessionsSearch,
+      'sessionsProvider' => $sessionsProvider,
+    ]);
+  }
+
+  /**
+   * Gives a provider its own sort and page parameters so the grids on the
+   * same page do not interfere, and qualifies the sort columns with the
+   * table name because the player table is joined and shares column names.
+   *
+   * @param ActiveDataProvider $provider
+   * @param string $prefix prefix for the sort and page parameter names
+   * @param string $table table name used to qualify the columns
+   * @param array $columns sort attribute => column name
+   * @param array $defaultOrder
+   */
+  protected function prepareProvider($provider, $prefix, $table, array $columns, array $defaultOrder = [])
+  {
+    $sort = $provider->getSort();
+    $sort->sortParam = $prefix . '-sort';
+    foreach ($columns as $attribute => $column)
+    {
+      $sort->attributes[$attribute] = [
+        'asc' => ["{$table}.{$column}" => SORT_ASC],
+        'desc' => ["{$table}.{$column}" => SORT_DESC],
+      ];
+    }
+    if (!empty($defaultOrder))
+      $sort->defaultOrder = $defaultOrder;
+    $provider->getPagination()->pageParam = $prefix . '-page';
+    $provider->getPagination()->pageSize = 20;
   }
 
   /**

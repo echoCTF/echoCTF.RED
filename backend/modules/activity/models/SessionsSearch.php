@@ -12,6 +12,8 @@ use app\modules\activity\models\Sessions;
 class SessionsSearch extends Sessions
 {
   public $player;
+  /** @var \app\modules\moderation\models\SharedNetwork|null restricts the results to this shared network */
+  public $sharedNetwork;
   /**
    * {@inheritdoc}
    */
@@ -42,6 +44,10 @@ class SessionsSearch extends Sessions
   public function search($params)
   {
     $query = Sessions::find()->joinWith(['player']);
+    if ($this->sharedNetwork !== null) {
+      $query->andWhere($this->sharedNetwork->matchExpression('sessions.ip'));
+      $query->with('player.profile');
+    }
 
     // add conditions that should always apply here
 

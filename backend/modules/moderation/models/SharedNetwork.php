@@ -236,6 +236,20 @@ class SharedNetwork extends \yii\db\ActiveRecord
   }
 
   /**
+   * Builds the SQL condition matching an unsigned int IP column against this network.
+   *
+   * @param string $ipExpression raw SQL expression of an unsigned int IP column
+   * @return \yii\db\Expression
+   */
+  public function matchExpression($ipExpression)
+  {
+    return new Expression("({$ipExpression} & :sn_mask) = :sn_network", [
+      ':sn_mask' => (int) $this->mask,
+      ':sn_network' => (int) $this->network,
+    ]);
+  }
+
+  /**
    * Adds a NOT EXISTS condition to $query excluding rows whose IP falls
    * inside any shared network.
    *
