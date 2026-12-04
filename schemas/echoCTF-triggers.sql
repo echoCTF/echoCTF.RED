@@ -178,7 +178,7 @@ CREATE TRIGGER `tad_headshot` AFTER DELETE ON `headshot` FOR EACH ROW
         LEAVE thisBegin;
     END IF;
     UPDATE target_state SET total_headshots=total_headshots-1,timer_avg=(SELECT ifnull(round(avg(timer)),0) FROM headshot WHERE target_id=OLD.target_id) WHERE id=OLD.target_id;
-    DELETE FROM stream WHERE model_id=OLD.target_id and model='headshot';
+    DELETE FROM stream WHERE player_id=OLD.player_id AND model_id=OLD.target_id and model='headshot';
     END ;;
 
 DROP TRIGGER IF EXISTS tai_network_target ;;

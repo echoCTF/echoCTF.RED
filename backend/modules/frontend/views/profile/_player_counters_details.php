@@ -20,7 +20,7 @@ use yii\helpers\Html;
         <tr>
           <td><i class="fas fa-chart-line"></i></td>
           <td>Points</td>
-          <td><?= number_format($model->owner->score->points) ?></td>
+          <td><?= number_format($model->owner->score->points ?? 0) ?></td>
         </tr>
         <?php foreach ($model->owner->countersNf as $nf): ?>
           <tr>
