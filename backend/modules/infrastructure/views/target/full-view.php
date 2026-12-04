@@ -17,7 +17,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <!-- Begin .page-heading -->
     <?= $this->render('full-view/_heading', ['model' => $model]); ?>
     <div class="row">
-            <div class="col-md-3">
+      <div class="col-md-3">
         <p>
           <?= yii\jui\AutoComplete::widget([
             'name' => 'target_jump',
@@ -105,6 +105,12 @@ $this->params['breadcrumbs'][] = $this->title;
                 'headerOptions' => ['style' => 'font-weight:bold'],
                 'options' => ['id' => '_metadata-tab'],
                 'visible' => $model->metadata !== null,
+              ],
+              [
+                'label' => '<i class="fas fa-stream" data-toggle="tooltip" data-placement="top" title="Latest Stream Activity"></i>',
+                'headerOptions' => ['style' => 'font-weight:bold'],
+                'linkOptions' => ['data-url' => Url::to(['stream-activity', 'id' => $model->id])],
+                'options' => ['id' => 'stream-activity-tab'],
               ],
               [
                 'label' => '<i class="fas fa-flag-checkered" data-toggle="tooltip" data-placement="top" title="Treasures"></i>',

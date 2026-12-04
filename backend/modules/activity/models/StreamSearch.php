@@ -6,6 +6,8 @@ use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use app\modules\activity\models\Stream;
 use app\modules\frontend\models\Player;
+use app\modules\gameplay\models\Treasure;
+use app\modules\gameplay\models\Finding;
 
 /**
  * StreamSearch represents the model behind the search form of `app\modules\activity\models\Stream`.
@@ -14,6 +16,10 @@ class StreamSearch extends Stream
 {
   public $player, $seconds_since_last;
   public $academic;
+  /**
+   * @var int restrict results to stream entries related to this target (issue #1913)
+   */
+  public $target_id;
 
   /**
    * {@inheritdoc}
@@ -21,7 +27,7 @@ class StreamSearch extends Stream
   public function rules()
   {
     return [
-      [['id', 'player_id', 'model_id', 'points'], 'integer'],
+      [['id', 'player_id', 'model_id', 'points', 'target_id'], 'integer'],
       [['player', 'player_id', 'model', 'title', 'message', 'pubtitle', 'pubmessage', 'ts', 'player', 'seconds_since_last', 'academic'], 'safe'],
       //[['player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['player_id' => 'id']],
     ];
@@ -129,6 +135,19 @@ class StreamSearch extends Stream
       ->andFilterWhere(['like', 'stream.pubtitle', $this->pubtitle])
       ->andFilterWhere(['like', 'stream.pubmessage', $this->pubmessage]);
     $query->andFilterWhere(['like', 'player.username', $this->player]);
+
+    // Issue #1913: restrict the results to stream entries related to a
+    // specific target. Headshots and activated writeups reference the target
+    // directly (model_id=target_id), while treasure and finding entries
+    // reference records that belong to the target (model_id = their own id).
+    if ($this->target_id !== null && $this->target_id !== '') {
+      $query->andFilterWhere(['or',
+        ['and', ['stream.model' => 'treasure'], ['in', 'stream.model_id', Treasure::find()->select('id')->where(['target_id' => $this->target_id])]],
+        ['and', ['stream.model' => 'finding'], ['in', 'stream.model_id', Finding::find()->select('id')->where(['target_id' => $this->target_id])]],
+        ['and', ['stream.model' => 'headshot'], ['stream.model_id' => $this->target_id]],
+        ['and', ['stream.model' => 'player_target_help'], ['stream.model_id' => $this->target_id]],
+      ]);
+    }
   }
 
   private function dataProviderSort($dataProvider)
