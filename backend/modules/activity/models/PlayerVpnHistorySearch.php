@@ -14,6 +14,8 @@ class PlayerVpnHistorySearch extends PlayerVpnHistory
 {
   public $username;
   public $excludeShared = false;
+  /** @var \app\modules\moderation\models\SharedNetwork|null restricts the results to this shared network */
+  public $sharedNetwork;
   /**
   * {@inheritdoc}
   */
@@ -48,6 +50,11 @@ class PlayerVpnHistorySearch extends PlayerVpnHistory
     $validator = new ExtendedIpValidator(['subnet' => true, 'expandIPv6' => false]);
 
     $query=PlayerVpnHistory::find()->joinWith(['player']);
+    if ($this->sharedNetwork !== null)
+    {
+      $query->andWhere($this->sharedNetwork->matchExpression('player_vpn_history.vpn_remote_address'));
+      $query->with('player.profile');
+    }
 
     // add conditions that should always apply here
 

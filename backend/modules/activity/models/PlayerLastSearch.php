@@ -15,6 +15,8 @@ class PlayerLastSearch extends PlayerLast
 {
   public $username,$duplicates;
   public $excludeShared=false;
+  /** @var SharedNetwork|null restricts the results to this shared network */
+  public $sharedNetwork;
     /**
      * {@inheritdoc}
      */
@@ -47,6 +49,16 @@ class PlayerLastSearch extends PlayerLast
     public function search($params)
     {
         $query=PlayerLast::find()->joinWith(['player']);
+        if ($this->sharedNetwork !== null)
+        {
+            $query->andWhere([
+                'or',
+                $this->sharedNetwork->matchExpression('player_last.signup_ip'),
+                $this->sharedNetwork->matchExpression('player_last.signin_ip'),
+                $this->sharedNetwork->matchExpression('player_last.vpn_remote_address'),
+            ]);
+            $query->with('player.profile');
+        }
 
         // add conditions that should always apply here
 
