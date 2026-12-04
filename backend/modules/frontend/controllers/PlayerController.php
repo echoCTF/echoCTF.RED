@@ -32,7 +32,7 @@ class PlayerController extends \app\components\BaseController
         'class' => \yii\filters\AccessControl::class,
         'rules' => [
           '00filtered-actions' => [
-            'actions' => ['mail', 'approve', 'reject', 'export', 'notify', 'set-deleted', 'disconnect-vpn', 'generate-ssl', 'ajax-search','mail-filtered'],
+            'actions' => ['mail', 'approve', 'reject', 'export', 'notify', 'set-deleted', 'set-suspended', 'disconnect-vpn', 'generate-ssl', 'ajax-search', 'mail-filtered'],
             'allow' => true,
             'roles' => ['@'],
           ]
@@ -46,7 +46,6 @@ class PlayerController extends \app\components\BaseController
       'verbs' => [
         'class' => VerbFilter::class,
         'actions' => [
-          'set-deleted' => ['POST'],
           'clear-verification-token' => ['POST'],
           'clear-vpn' => ['POST'],
           'delete' => ['POST'],
@@ -62,6 +61,8 @@ class PlayerController extends \app\components\BaseController
           'toggle-active' => ['POST'],
           'approve' => ['POST'],
           'reject' => ['POST'],
+          'set-deleted' => ['POST'],
+          'set-suspended' => ['POST'],
         ],
       ],
     ], parent::behaviors());
@@ -291,35 +292,106 @@ class PlayerController extends \app\components\BaseController
     return $this->goBack((!empty(Yii::$app->request->referrer) ? Yii::$app->request->referrer : null));
   }
 
+
   /**
    * Set Deleted status on an existing Player model.
-   * If deletion is successful, the browser will be redirected to the 'index' page.
+   *
    * @param integer $id
    * @return mixed
    * @throws NotFoundHttpException if the model cannot be found
    */
   public function actionSetDeleted($id)
   {
-    if (\Yii::$app->sys->player_require_approval === true)
-      $updateAttributes = ['status' => 0, 'active' => 0, 'approval' => 3];
-    else
-      $updateAttributes = ['status' => 0, 'active' => 0];
+    $updateAttributes = [
+      'status' => Player::STATUS_DELETED,
+      'active' => 0,
+    ];
+
+    if (Yii::$app->sys->player_require_approval === true) {
+      $updateAttributes['approval'] = 3;
+    }
 
     $connection = Yii::$app->db;
     $transaction = $connection->beginTransaction();
+
     try {
-      if (($model = Player::findOne($id)) !== null && $model->updateAttributes($updateAttributes))
-        Yii::$app->session->setFlash('success', Yii::t('app', 'Player [{username}] status set to deleted.', ['username' => Html::encode($model->username)]));
-      else
-        Yii::$app->session->setFlash('error', Yii::t('app', 'Player setting deletion flag failed.'));
+      if (
+        ($model = Player::findOne($id)) !== null
+        && $model->updateAttributes($updateAttributes)
+      ) {
+        Yii::$app->session->setFlash(
+          'success',
+          Yii::t(
+            'app',
+            'Player [{username}] status set to deleted.',
+            ['username' => Html::encode($model->username)]
+          )
+        );
+      } else {
+        Yii::$app->session->setFlash(
+          'error',
+          Yii::t('app', 'Player setting deletion flag failed.')
+        );
+      }
+
+      $transaction->commit();
+    } catch (\Throwable $e) {
+      $transaction->rollBack();
+
+      Yii::$app->session->setFlash('error', $e->getMessage());
+    }
+
+    return $this->goBack(
+      !empty(Yii::$app->request->referrer)
+        ? Yii::$app->request->referrer
+        : null
+    );
+  }
+
+  /**
+   * Set Suspended status on an existing Player model.
+   *
+   * @param integer $id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionSetSuspended($id)
+  {
+    $updateAttributes = [
+      'status' => Player::STATUS_SUSPENDED,
+      'active' => 0,
+    ];
+
+    $connection = Yii::$app->db;
+    $transaction = $connection->beginTransaction();
+
+    try {
+      if (($model = Player::findOne($id)) !== null && $model->updateAttributes($updateAttributes)) {
+        Yii::$app->session->setFlash(
+          'success',
+          Yii::t('app', 'Player [{username}] status set to suspended.', [
+            'username' => Html::encode($model->username),
+          ])
+        );
+      } else {
+        Yii::$app->session->setFlash(
+          'error',
+          Yii::t('app', 'Player setting suspension flag failed.')
+        );
+      }
+
       $transaction->commit();
     } catch (\Throwable $e) {
       $transaction->rollBack();
       Yii::$app->session->setFlash('error', $e->getMessage());
     }
-    return $this->goBack((!empty(Yii::$app->request->referrer) ? Yii::$app->request->referrer : null));
-  }
 
+    return $this->goBack(
+      !empty(Yii::$app->request->referrer)
+        ? Yii::$app->request->referrer
+        : null
+    );
+  }
   /**
    * Regenerates a player authKey
    * @param integer $id
