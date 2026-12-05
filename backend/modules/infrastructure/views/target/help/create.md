@@ -32,7 +32,7 @@ Fields:
 * `Headshot Points`: Points awarded for every headshot of this target
 * `First Headshot Points`: Points awarded for the first headshot of this target
 * `Weight`: An ordering weight
-* `Parameters`: Extra parameters for docker containers (eg `{"hostConfig":{"Memory":"512"}}`). To disable the healthcheck of the image use `{"Healthcheck":{"Test":["NONE"]}}`. To keep background commands of this target out of the audit analysis list their command line patterns (only the matching command is ignored, not what it starts), eg. `{"audit":{"ignore_exec":["^/usr/sbin/sshd .* -R$"]}}`
+* `Parameters`: Extra parameters for docker containers (eg `{"hostConfig":{"Memory":"512"}}`). To disable the healthcheck of the image use `{"Healthcheck":{"Test":["NONE"]}}`
 
 Actions:
 * `Save` the record details
