@@ -3,6 +3,7 @@
 namespace app\components;
 
 use Yii;
+use yii\db\Query;
 
 /**
  * ctf-audit session bundles synced onto the moderator server.
@@ -31,7 +32,9 @@ class AuditBundle
    * container console (the entrypoint output), never a player's shell */
   const IGNORE_PTS = [0];
   /** @var string[] regular expressions for command lines that are not the player: the
-   * analysis ignores a matching exec and everything it starts (the container healthcheck) */
+   * analysis ignores a matching exec and everything it starts. This is the healthcheck the
+   * platform installs; a target adds its own through its parameters json, see
+   * targetIgnoreExec() */
   const IGNORE_EXEC = ['^(/bin/(ba)?sh )?(-c )?/usr/local/sbin/healthcheck\\.sh$'];
 
   /** @return string[] tool arguments for $option once per ignored pts */
@@ -45,11 +48,49 @@ class AuditBundle
     return $args;
   }
 
-  /** @return string[] --ignore-exec arguments, one per IGNORE_EXEC pattern */
-  private static function ignoreExecArgs()
+  /**
+   * Command line patterns a target adds to IGNORE_EXEC through its parameters json, eg.
+   * {"audit":{"ignore_exec":["^/usr/sbin/sshd .* -R$"]}}
+   * Ignored when the session has no target or a pattern is not a valid regex.
+   * @return string[]
+   */
+  private static function targetIgnoreExec($bundle)
+  {
+    $meta = self::meta(self::path() . '/' . $bundle);
+    $id = $meta['target_id'] ?? null;
+    if ($id === null || !ctype_digit((string)$id)) {
+      return [];
+    }
+    $json = (new Query())->select('parameters')->from('target')->where(['id' => (int)$id])->scalar();
+    $decoded = is_string($json) ? json_decode($json, true) : null;
+    $list = is_array($decoded) ? ($decoded['audit']['ignore_exec'] ?? null) : null;
+    if (!is_array($list)) {
+      return [];
+    }
+    $patterns = [];
+    foreach (array_slice($list, 0, 20) as $regex) {
+      if (is_string($regex) && $regex !== '' && strlen($regex) <= 300
+        && @preg_match('~' . str_replace('~', '\\~', $regex) . '~', '') !== false) {
+        $patterns[] = $regex;
+      }
+    }
+    return $patterns;
+  }
+
+  /**
+   * IGNORE_EXEC patterns are ignored together with everything they start (--ignore-exec-tree);
+   * a target's own patterns only for the matching command, what it starts is still analyzed
+   * (--ignore-exec), so a player's shell started by a service is not lost.
+   * @return string[] tool arguments
+   */
+  private static function ignoreExecArgs($bundle)
   {
     $args = [];
     foreach (self::IGNORE_EXEC as $regex) {
+      $args[] = '--ignore-exec-tree';
+      $args[] = $regex;
+    }
+    foreach (self::targetIgnoreExec($bundle) as $regex) {
       $args[] = '--ignore-exec';
       $args[] = $regex;
     }
@@ -329,7 +370,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::run(array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignorePtsArgs('--ignore-pts'), self::ignoreExecArgs(), [self::path() . '/' . $bundle]), $out, $err);
+    $rc = self::run(array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignorePtsArgs('--ignore-pts'), self::ignoreExecArgs($bundle), [self::path() . '/' . $bundle]), $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
