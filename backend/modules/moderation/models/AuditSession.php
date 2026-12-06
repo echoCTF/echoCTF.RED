@@ -14,6 +14,7 @@ use Yii;
  * @property string|null $started_at
  * @property string|null $ended_at
  * @property int|null $score
+ * @property int|null $casts number of replayable casts
  * @property string|null $verdict
  * @property string|null $evidence JSON list of strings
  * @property string|null $features JSON
@@ -50,7 +51,7 @@ class AuditSession extends \yii\db\ActiveRecord
   {
     return [
       [['bundle'], 'required'],
-      [['player_id', 'target_id', 'score'], 'integer'],
+      [['player_id', 'target_id', 'score', 'casts'], 'integer'],
       [['review_status'], 'in', 'range' => array_keys(self::REVIEW_STATUSES)],
     ];
   }

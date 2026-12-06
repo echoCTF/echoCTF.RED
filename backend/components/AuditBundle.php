@@ -113,6 +113,25 @@ class AuditBundle
   }
 
   /**
+   * Number of replayable casts of a bundle, the ones the view lists under Replay.
+   * @param bool $chroot true for the path seen by the web, false for the console path
+   */
+  public static function castCount($bundle, $chroot = true)
+  {
+    $cache = $chroot ? self::chrootCacheDir($bundle) : self::cacheDir($bundle);
+    if (!is_dir($cache)) {
+      return 0;
+    }
+    $count = 0;
+    foreach (scandir($cache) as $n) {
+      if (self::validArtifactName($n) && substr($n, -5) === '.cast' && self::playableArtifact($n)) {
+        $count++;
+      }
+    }
+    return $count;
+  }
+
+  /**
    * @return string[] bundle directory names under the console path
    */
   public static function bundles()

@@ -17,7 +17,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
   <h1><?= Html::encode($this->title) ?></h1>
 
   <?php
-  $filterFields = ['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'min_score'];
+  $filterFields = ['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'min_score', 'min_casts'];
   $total = $dataProvider->getTotalCount();
   $ops = [
     'set-deleted' => 'Set deleted',
@@ -96,6 +96,10 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         'attribute' => 'lifetime',
         'filter' => false,
         'value' => function ($m) { return $m->lifetime; },
+      ],
+      [
+        'attribute' => 'casts',
+        'filter' => Html::activeTextInput($searchModel, 'min_casts', ['class' => 'form-control', 'type' => 'number', 'min' => 0, 'placeholder' => 'min']),
       ],
       [
         'attribute' => 'score',

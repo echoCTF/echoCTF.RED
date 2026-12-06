@@ -13,11 +13,12 @@ class AuditSessionSearch extends AuditSession
   public $username;
   public $target_name;
   public $min_score;
+  public $min_casts;
 
   public function rules()
   {
     return [
-      [['id', 'player_id', 'target_id', 'min_score'], 'integer'],
+      [['id', 'player_id', 'target_id', 'min_score', 'min_casts'], 'integer'],
       [['bundle', 'verdict', 'review_status', 'username', 'target_name'], 'safe'],
     ];
   }
@@ -39,6 +40,7 @@ class AuditSessionSearch extends AuditSession
           'id',
           'bundle',
           'score',
+          'casts',
           'verdict',
           'review_status',
           'started_at',
@@ -93,6 +95,9 @@ class AuditSessionSearch extends AuditSession
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
     if ($this->min_score !== null && $this->min_score !== '') {
       $query->andWhere(['>=', 's.score', (int)$this->min_score]);
+    }
+    if ($this->min_casts !== null && $this->min_casts !== '') {
+      $query->andWhere(['>=', 's.casts', (int)$this->min_casts]);
     }
   }
 }

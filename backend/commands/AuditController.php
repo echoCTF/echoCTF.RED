@@ -106,6 +106,8 @@ class AuditController extends Controller
       if (!AuditBundle::convert($name, $output)) {
         $this->stderr("$name: conversion failed: " . strtok($output, "\n") . "\n");
       }
+      $session->casts = AuditBundle::castCount($name, false);
+      $session->save(false);
       if ($result !== null) {
         $stats['imported']++;
         $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
