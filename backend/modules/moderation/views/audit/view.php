@@ -213,7 +213,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <p class="text-muted">No exec records readable for this session.</p>
   <?php else : ?>
     <?php $req = Yii::$app->request; ?>
-    <details class="mb-3"<?= ($commandSearch->hasFilter() || $req->get('sort') !== null || $req->get('page') !== null) ? ' open' : '' ?>>
+    <details class="mb-3" <?= ($commandSearch->hasFilter() || $req->get('sort') !== null || $req->get('page') !== null) ? ' open' : '' ?>>
       <summary>Commands (<?= count($commands) ?>)</summary>
       <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000]); ?>
       <?= GridView::widget([
@@ -229,14 +229,18 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
           [
             'attribute' => 'offset',
             'label' => 'Offset',
-            'headerOptions' => ['style' => 'width:90px'],
-            'value' => function ($c) { return '+' . number_format($c['offset'], 3); },
+            'headerOptions' => ['style' => 'width:100px'],
+            'value' => function ($c) {
+              return '+' . number_format($c['offset'], 3);
+            },
           ],
           [
             'attribute' => 'gap',
             'label' => 'Gap',
             'headerOptions' => ['style' => 'width:80px'],
-            'value' => function ($c) { return $c['gap'] === null ? '' : number_format($c['gap'], 3); },
+            'value' => function ($c) {
+              return $c['gap'] === null ? '' : number_format($c['gap'], 3);
+            },
           ],
           ['attribute' => 'uid', 'headerOptions' => ['style' => 'width:60px']],
           ['attribute' => 'pid', 'headerOptions' => ['style' => 'width:90px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
@@ -269,7 +273,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
 
   <?php if ($timelineRows !== null) : ?>
     <?php $req = Yii::$app->request; ?>
-    <details class="mb-3"<?= ($timelineSearch->hasFilter() || $req->get('timeline-sort') !== null || $req->get('timeline-page') !== null) ? ' open' : '' ?>>
+    <details class="mb-3" <?= ($timelineSearch->hasFilter() || $req->get('timeline-sort') !== null || $req->get('timeline-page') !== null) ? ' open' : '' ?>>
       <summary>Timeline (<?= count($timelineRows) ?>)</summary>
       <?php Pjax::begin(['id' => 'audit-timeline', 'timeout' => 10000]); ?>
       <?= GridView::widget([
@@ -281,14 +285,18 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
           [
             'attribute' => 't',
             'label' => 'Time',
-            'value' => function ($e) { return '+' . sprintf('%010.6f', $e['t']); },
+            'value' => function ($e) {
+              return '+' . sprintf('%010.6f', $e['t']);
+            },
           ],
           ['attribute' => 'kind', 'filter' => \app\modules\moderation\models\AuditTimelineSearch::KINDS],
           'stream',
           [
             'attribute' => 'bytes',
             'label' => 'Bytes',
-            'value' => function ($e) { return $e['bytes'] === null ? '' : $e['bytes']; },
+            'value' => function ($e) {
+              return $e['bytes'] === null ? '' : $e['bytes'];
+            },
           ],
           ['attribute' => 'text', 'label' => 'Event'],
         ],
