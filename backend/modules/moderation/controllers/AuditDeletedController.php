@@ -26,6 +26,7 @@ class AuditDeletedController extends \app\components\BaseController
       'verbs' => [
         'actions' => [
           'delete' => ['POST'],
+          'delete-matching' => ['POST'],
         ],
       ],
     ]);
@@ -69,6 +70,20 @@ class AuditDeletedController extends \app\components\BaseController
       return $this->redirect(['view', 'bundle' => $model->bundle]);
     }
     return $this->render('update', ['model' => $model]);
+  }
+
+  /**
+   * Remove every entry matching the filters of the index, all of them when no filter is set.
+   */
+  public function actionDeleteMatching()
+  {
+    $searchModel = new AuditSessionDeletedSearch();
+    $n = 0;
+    foreach ($searchModel->matching(Yii::$app->request->post())->each() as $model) {
+      $n += (int)$model->delete();
+    }
+    Yii::$app->session->setFlash('success', "$n entries removed, `audit/import` imports their bundles again.");
+    return $this->redirect(['index']);
   }
 
   public function actionDelete($bundle)

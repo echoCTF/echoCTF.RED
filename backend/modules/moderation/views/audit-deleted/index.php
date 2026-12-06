@@ -16,6 +16,16 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
   <p>
     <?= Html::a('Add a bundle', ['create'], ['class' => 'btn btn-success']) ?>
   </p>
+  <?php $total = $dataProvider->getTotalCount(); ?>
+  <?= Html::beginForm(['delete-matching'], 'post', ['class' => 'mb-3']) ?>
+  <?= Html::hiddenInput('AuditSessionDeletedSearch[bundle]', (string)$searchModel->bundle) ?>
+  <?= Html::hiddenInput('AuditSessionDeletedSearch[deleted_at]', (string)$searchModel->deleted_at) ?>
+  <?= Html::submitButton('Remove the ' . (int)$total . ' entries matching the filters', [
+    'class' => 'btn btn-danger',
+    'disabled' => $total === 0,
+    'data-confirm' => 'Remove ' . (int)$total . ' entries? audit/import will import their bundles again.',
+  ]) ?>
+  <?= Html::endForm() ?>
   <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,

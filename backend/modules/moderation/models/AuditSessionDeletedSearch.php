@@ -23,7 +23,7 @@ class AuditSessionDeletedSearch extends AuditSessionDeleted
 
   public function search($params)
   {
-    $query = AuditSessionDeleted::find();
+    $query = $this->matching($params);
     $dataProvider = new ActiveDataProvider([
       'query' => $query,
       'sort' => [
@@ -31,13 +31,22 @@ class AuditSessionDeletedSearch extends AuditSessionDeleted
         'attributes' => ['bundle', 'deleted_at'],
       ],
     ]);
+    return $dataProvider;
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery the entries matching the filters in $params, not paginated
+   */
+  public function matching($params)
+  {
+    $query = AuditSessionDeleted::find();
     $this->load($params);
     if (!$this->validate()) {
       $query->where('0=1');
-      return $dataProvider;
+      return $query;
     }
     $query->andFilterWhere(['like', 'bundle', $this->bundle]);
     $query->andFilterWhere(['like', 'deleted_at', $this->deleted_at]);
-    return $dataProvider;
+    return $query;
   }
 }
