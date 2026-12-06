@@ -82,14 +82,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
           return $m->player_id === null ? '' : ProfileLink::widget(['player_id' => $m->player_id, 'username' => $m->player->username ?? '', 'actions' => false]);
         },
       ],
-      [
-        'attribute' => 'target_name',
-        'label' => 'Target',
-        'format' => 'raw',
-        'value' => function ($m) {
-          return $m->target === null ? '' : Html::a(Html::encode($m->target->name), ['/infrastructure/target/view', 'id' => $m->target_id]);
-        },
-      ],
+      ['class' => 'app\components\columns\TargetColumn'],
       'started_at',
       'ended_at',
       [
