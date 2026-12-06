@@ -174,6 +174,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
           <th>Gap</th>
           <th>uid</th>
           <th>pid</th>
+          <th>ppid</th>
           <th>comm</th>
           <th>Command</th>
         </tr>
@@ -186,6 +187,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
             <td><?= $c['gap'] === null ? '' : number_format($c['gap'], 3) ?></td>
             <td><?= Html::encode((string)$c['uid']) ?></td>
             <td><?= Html::encode((string)$c['pid']) ?></td>
+            <td><?= Html::encode((string)$c['ppid']) ?></td>
             <td><?= Html::encode($c['comm']) ?></td>
             <td><?= Html::encode($c['cmd']) ?></td>
           </tr>

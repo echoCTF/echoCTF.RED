@@ -219,6 +219,7 @@ class AuditBundle
         't' => $r['t'] / self::NS,
         'uid' => $r['uid'] ?? null,
         'pid' => $r['pid'] ?? null,
+        'ppid' => $r['ppid'] ?? null,
         'comm' => $r['comm'] ?? '',
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
       ];
