@@ -60,6 +60,12 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         <?= Html::endForm() ?>
       </div>
     <?php endif; ?>
+    <div class="col-auto">
+      <?= Html::beginForm(['delete', 'id' => $model->id], 'post', ['class' => 'mb-3']) ?>
+      <?= Html::hiddenInput('back', 'index') ?>
+      <?= Html::submitButton('Delete from the database', ['class' => 'btn btn-danger', 'data-confirm' => 'Delete this session from the database? The bundle files are kept and it will not be imported again.']) ?>
+      <?= Html::endForm() ?>
+    </div>
   </div>
   <h4>Attach to target</h4>
   <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>

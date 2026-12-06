@@ -55,6 +55,32 @@ class AuditSession extends \yii\db\ActiveRecord
     ];
   }
 
+  /**
+   * Remove the row and remember the bundle name, so `audit/import` does not import it again.
+   * The bundle files are not touched.
+   */
+  public function purge()
+  {
+    $db = static::getDb();
+    $trans = $db->beginTransaction();
+    try {
+      $db->createCommand()->upsert('audit_session_deleted', ['bundle' => $this->bundle, 'deleted_at' => date('Y-m-d H:i:s')])->execute();
+      $this->delete();
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      throw $e;
+    }
+  }
+
+  /**
+   * @return bool true when the bundle was deleted by a moderator
+   */
+  public static function isPurged($bundle)
+  {
+    return (new \yii\db\Query())->from('audit_session_deleted')->where(['bundle' => $bundle])->exists(static::getDb());
+  }
+
   public function getPlayer()
   {
     return $this->hasOne(\app\modules\frontend\models\Player::class, ['id' => 'player_id']);

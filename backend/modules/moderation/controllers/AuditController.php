@@ -31,6 +31,7 @@ class AuditController extends \app\components\BaseController
         'actions' => [
           'review' => ['POST'],
           'set-deleted' => ['POST'],
+          'delete' => ['POST'],
           'attach' => ['POST'],
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
@@ -168,6 +169,19 @@ class AuditController extends \app\components\BaseController
     $model->save(false);
     Yii::$app->session->setFlash('success', 'Session ' . $model->bundle . ' set as deleted.');
     return $this->redirect(Yii::$app->request->referrer ?: ['index']);
+  }
+
+  /**
+   * Remove the record from the database. The bundle files are kept and the bundle is not imported again.
+   */
+  public function actionDelete($id)
+  {
+    $model = $this->findModel($id);
+    $bundle = $model->bundle;
+    $model->purge();
+    Yii::$app->session->setFlash('success', 'Session ' . $bundle . ' deleted from the database, its files are kept.');
+    $back = Yii::$app->request->post('back') === 'index' ? null : Yii::$app->request->referrer;
+    return $this->redirect($back ?: ['index']);
   }
 
   /**

@@ -76,7 +76,7 @@ $this->params['breadcrumbs'][] = $this->title;
       ],
       [
         'class' => 'yii\grid\ActionColumn',
-        'template' => '{view} {set-deleted}',
+        'template' => '{view} {set-deleted} {delete}',
         'buttons' => [
           'set-deleted' => function ($url, $m) {
             if ($m->review_status === 'deleted') {
@@ -87,6 +87,14 @@ $this->params['breadcrumbs'][] = $this->title;
               'aria-label' => 'Set deleted',
               'data-method' => 'post',
               'data-confirm' => 'Set session ' . $m->bundle . ' as deleted?',
+            ]);
+          },
+          'delete' => function ($url, $m) {
+            return Html::a('<i class="bi bi-trash-fill"></i>', $url, [
+              'title' => 'Delete from the database',
+              'aria-label' => 'Delete from the database',
+              'data-method' => 'post',
+              'data-confirm' => 'Delete session ' . $m->bundle . ' from the database? The bundle files are kept and it will not be imported again.',
             ]);
           },
         ],

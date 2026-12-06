@@ -14,12 +14,12 @@ For every new bundle it
 * runs the analyzer and saves the score, verdict, evidence and features
 * converts the session into the replay files, saved in `.cache/<bundle>` next to the bundle
 
-A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
+A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
 
 The command needs `audit_tools_path` set on the configure page and runs from cron on the moderator server. It runs outside the chroot and reads the bundles from `audit_path`. The moderator interface runs chrooted and reads the same files from `audit_chroot_path`, see [Sysconfig Keys](../Sysconfig-Keys.md).
 
 ```
 bundle1: score 55 LIKELY-AGENT
 bundle2: no meta.json yet, still recording
-imported=1 skipped=12 live=1 failed=0
+imported=1 skipped=12 purged=2 live=1 failed=0
 ```

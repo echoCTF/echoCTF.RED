@@ -29,10 +29,18 @@ class m261202_100000_create_audit_session_table extends Migration
     $this->createIndex('idx-audit_session-target_id', '{{%audit_session}}', 'target_id');
     $this->addForeignKey('fk-audit_session-player_id', '{{%audit_session}}', 'player_id', 'player', 'id', 'SET NULL', 'CASCADE');
     $this->addForeignKey('fk-audit_session-target_id', '{{%audit_session}}', 'target_id', 'target', 'id', 'SET NULL', 'CASCADE');
+
+    // bundles whose row was deleted by a moderator, `audit/import` does not import them again
+    $this->createTable('{{%audit_session_deleted}}', [
+      'bundle' => $this->string(255)->notNull(),
+      'deleted_at' => $this->dateTime()->notNull(),
+      'PRIMARY KEY(bundle)',
+    ]);
   }
 
   public function safeDown()
   {
+    $this->dropTable('{{%audit_session_deleted}}');
     $this->dropTable('{{%audit_session}}');
   }
 }

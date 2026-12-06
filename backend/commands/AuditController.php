@@ -48,9 +48,13 @@ class AuditController extends Controller
       return ExitCode::USAGE;
     }
 
-    $stats = ['imported' => 0, 'skipped' => 0, 'live' => 0, 'failed' => 0];
+    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'live' => 0, 'failed' => 0];
     foreach (AuditBundle::bundles() as $name) {
       if ($this->bundle !== '' && $name !== $this->bundle) {
+        continue;
+      }
+      if (AuditSession::isPurged($name)) {
+        $stats['purged']++;
         continue;
       }
       $session = AuditSession::findOne(['bundle' => $name]);
@@ -96,7 +100,7 @@ class AuditController extends Controller
         $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
       }
     }
-    $this->stdout(sprintf("imported=%d skipped=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['live'], $stats['failed']));
+    $this->stdout(sprintf("imported=%d skipped=%d purged=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['live'], $stats['failed']));
     return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
   }
 
