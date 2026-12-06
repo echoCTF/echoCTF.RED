@@ -448,15 +448,22 @@ class AuditBundle
 
   /**
    * Run the analyzer on a bundle.
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool] each
    * @return array|null the analyzer result for the bundle, null on failure (message in $error)
    */
-  public static function analyze($bundle, &$error = null)
+  public static function analyze($bundle, &$error = null, array $ignore = [])
   {
     if (self::toolsPath() === '') {
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::run([self::python(), self::tool('analyze.py'), '--json', self::path() . '/' . $bundle], $out, $err);
+    $argv = [self::python(), self::tool('analyze.py'), '--json'];
+    foreach ($ignore as $entry) {
+      // the = form, so a command line starting with a dash is not taken for an option
+      $argv[] = (!empty($entry['tree']) ? '--ignore-exec-tree=' : '--ignore-exec=') . $entry['command'];
+    }
+    $argv[] = self::path() . '/' . $bundle;
+    $rc = self::run($argv, $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
