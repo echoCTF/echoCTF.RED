@@ -131,11 +131,30 @@
       path: /etc/docker/daemon.json
       state: absent
 
-  - name: Add apt keys
+  - name: Ensure /etc/apt/keyrings exists
     when: aptKeys is defined
-    apt_key:
+    ansible.builtin.file:
+      path: /etc/apt/keyrings
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: Add apt keys (keyring files, referenced with signed-by in aptRepos)
+    when: aptKeys is defined and item.state | default('present') == 'present'
+    ansible.builtin.get_url:
       url: "{{item.key}}"
-      state: "{{item.state}}"
+      dest: "{{ item.dest | default('/etc/apt/keyrings/' ~ (item.key | urlsplit('hostname')) ~ '.asc') }}"
+      owner: root
+      group: root
+      mode: '0644'
+    with_items: "{{aptKeys}}"
+
+  - name: Remove apt keys
+    when: aptKeys is defined and item.state | default('present') == 'absent'
+    ansible.builtin.file:
+      path: "{{ item.dest | default('/etc/apt/keyrings/' ~ (item.key | urlsplit('hostname')) ~ '.asc') }}"
+      state: absent
     with_items: "{{aptKeys}}"
 
   - name: Add apt repositories

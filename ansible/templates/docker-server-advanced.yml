@@ -30,7 +30,7 @@ aptKeys:
  - { key: "https://download.docker.com/linux/debian/gpg", state: "present" }
 
 aptRepos:
- - { repo: "deb [arch=amd64] https://download.docker.com/linux/debian buster stable", state: "present"}
+ - { repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/download.docker.com.asc] https://download.docker.com/linux/debian buster stable", state: "present"}
 
 pre_apt:
  - iptables-persistent
