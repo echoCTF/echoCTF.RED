@@ -208,6 +208,36 @@ class AuditBundle
    * Exec records in time order with the gap in seconds since the previous one.
    * @return array of [offset, gap, uid, pid, comm, cmd]
    */
+  /**
+   * Events of the timeline.jsonl that convert.py writes next to timeline.txt.
+   * @param string $file path of timeline.jsonl
+   * @return array|null rows with n (position), t (seconds from the start), kind, stream, bytes, text,
+   *   null when the file does not exist (the bundle was converted before the file was added)
+   */
+  public static function timelineList($file)
+  {
+    if (!is_file($file) || ($fh = fopen($file, 'rb')) === false) {
+      return null;
+    }
+    $rows = [];
+    while (($line = fgets($fh)) !== false) {
+      $j = json_decode(trim($line), true);
+      if (!is_array($j) || !isset($j['t'])) {
+        continue;
+      }
+      $rows[] = [
+        'n' => count($rows) + 1,
+        't' => (float)$j['t'],
+        'kind' => (string)($j['kind'] ?? ''),
+        'stream' => (string)($j['stream'] ?? ''),
+        'bytes' => $j['bytes'] ?? null,
+        'text' => (string)($j['text'] ?? ''),
+      ];
+    }
+    fclose($fh);
+    return $rows;
+  }
+
   public static function execList($dir)
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)

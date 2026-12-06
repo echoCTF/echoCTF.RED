@@ -18,6 +18,9 @@ use app\modules\moderation\models\AuditSession;
 /* @var $others string[] */
 /* @var $hidden array */
 /* @var $timeline string|null */
+/* @var $timelineRows array|null */
+/* @var $timelineSearch app\modules\moderation\models\AuditTimelineSearch */
+/* @var $timelineProvider yii\data\ArrayDataProvider|null */
 
 $this->title = 'Audit Session ' . $model->bundle;
 $this->params['breadcrumbs'][] = ['label' => 'Moderation'];
@@ -200,9 +203,38 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </details>
   <?php endif; ?>
 
+  <?php if ($timelineRows !== null) : ?>
+    <?php $req = Yii::$app->request; ?>
+    <details class="mb-3"<?= ($timelineSearch->hasFilter() || $req->get('timeline-sort') !== null || $req->get('timeline-page') !== null) ? ' open' : '' ?>>
+      <summary>Timeline (<?= count($timelineRows) ?>)</summary>
+      <?php Pjax::begin(['id' => 'audit-timeline', 'timeout' => 10000]); ?>
+      <?= GridView::widget([
+        'dataProvider' => $timelineProvider,
+        'filterModel' => $timelineSearch,
+        'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
+        'columns' => [
+          ['attribute' => 'n', 'label' => '#'],
+          [
+            'attribute' => 't',
+            'label' => 'Time',
+            'value' => function ($e) { return '+' . sprintf('%010.6f', $e['t']); },
+          ],
+          ['attribute' => 'kind', 'filter' => \app\modules\moderation\models\AuditTimelineSearch::KINDS],
+          'stream',
+          [
+            'attribute' => 'bytes',
+            'label' => 'Bytes',
+            'value' => function ($e) { return $e['bytes'] === null ? '' : $e['bytes']; },
+          ],
+          ['attribute' => 'text', 'label' => 'Event'],
+        ],
+      ]) ?>
+      <?php Pjax::end(); ?>
+    </details>
+  <?php endif; ?>
   <?php if ($timeline !== null) : ?>
     <details class="mb-3">
-      <summary>Timeline</summary>
+      <summary><?= $timelineRows !== null ? 'Timeline (text)' : 'Timeline' ?></summary>
       <pre><?= Html::encode($timeline) ?></pre>
     </details>
   <?php endif; ?>

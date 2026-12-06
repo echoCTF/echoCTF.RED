@@ -12,6 +12,7 @@ use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
+use app\modules\moderation\models\AuditTimelineSearch;
 
 /**
  * Review of the ctf-audit session bundles imported by `backend audit/import`.
@@ -87,6 +88,9 @@ class AuditController extends \app\components\BaseController
       }
     }
     $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
+    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
+    $timelineSearch = new AuditTimelineSearch();
+    $timelineProvider = $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams);
 
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
     $commands = AuditBundle::execList($dir);
@@ -105,6 +109,9 @@ class AuditController extends \app\components\BaseController
       'others' => $others,
       'hidden' => $hidden,
       'timeline' => $timeline,
+      'timelineRows' => $timelineRows,
+      'timelineSearch' => $timelineSearch,
+      'timelineProvider' => $timelineProvider,
     ]);
   }
 
