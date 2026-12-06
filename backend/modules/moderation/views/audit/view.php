@@ -12,6 +12,7 @@ use app\modules\moderation\models\AuditSession;
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
 /* @var $commands array */
+/* @var $ignored string[] exact command lines of the ignore list of the target */
 /* @var $traffic app\modules\activity\models\PlayerTargetTraffic|null */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
@@ -264,6 +265,24 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
               }
               return '<details><summary>' . Html::encode($c['cmd']) . '</summary>' . $lines . '</details>';
             },
+          ],
+          [
+            'class' => 'yii\grid\ActionColumn',
+            'headerOptions' => ['style' => 'width:50px'],
+            'template' => '{ignore}',
+            'buttons' => [
+              'ignore' => function ($url, $c) use ($model, $ignored) {
+                if ($model->target_id === null || ($c['group'] ?? '') !== '') {
+                  return '';
+                }
+                $is = in_array($c['cmd'], $ignored, true);
+                return Html::a($is ? '<i class="bi bi-dash-circle"></i>' : '<i class="bi bi-plus-circle"></i>', ['ignore-' . ($is ? 'remove' : 'add'), 'id' => $model->id], [
+                  'title' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
+                  'aria-label' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
+                  'data' => ['method' => 'post', 'pjax' => 0, 'params' => ['cmd' => $c['cmd']]],
+                ]);
+              },
+            ],
           ],
         ],
       ]) ?>

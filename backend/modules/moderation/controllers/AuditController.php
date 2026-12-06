@@ -13,6 +13,7 @@ use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
+use app\modules\moderation\models\AuditTargetIgnore;
 use app\modules\moderation\models\AuditTimelineSearch;
 
 /**
@@ -40,6 +41,8 @@ class AuditController extends \app\components\BaseController
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
           'verdict' => ['POST'],
+          'ignore-add' => ['POST'],
+          'ignore-remove' => ['POST'],
         ],
       ],
     ]);
@@ -106,6 +109,10 @@ class AuditController extends \app\components\BaseController
       'commands' => $commands,
       'traffic' => ($model->player_id === null || $model->target_id === null) ? null
         : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
+      // the exact entries of the ignore list of the target, the commands of the grid are compared with them
+      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+        return !$e['regex'];
+      }), 'command'),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandProvider,
       'casts' => $casts,
@@ -179,6 +186,56 @@ class AuditController extends \app\components\BaseController
     $model->save(false);
     Yii::$app->session->setFlash('success', 'Review status saved.');
     return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Add a command line of the session to the ignore list of its target, as an exact entry.
+   */
+  public function actionIgnoreAdd($id)
+  {
+    $model = $this->findModel($id);
+    $cmd = (string)Yii::$app->request->post('cmd');
+    if ($model->target_id === null || $cmd === '') {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the command is empty.');
+    }
+    $entry = AuditTargetIgnore::findOne(['target_id' => $model->target_id, 'command' => $cmd]);
+    if ($entry !== null) {
+      Yii::$app->session->setFlash('info', 'The target already ignores this command.');
+    } else {
+      $entry = new AuditTargetIgnore(['target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0]);
+      if ($entry->save()) {
+        Yii::$app->session->setFlash('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+      } else {
+        Yii::$app->session->setFlash('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
+      }
+    }
+    return $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * Remove an exact command line of the session from the ignore list of its target.
+   */
+  public function actionIgnoreRemove($id)
+  {
+    $model = $this->findModel($id);
+    $cmd = (string)Yii::$app->request->post('cmd');
+    if ($model->target_id === null || $cmd === '') {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the command is empty.');
+    }
+    $n = AuditTargetIgnore::deleteAll(['target_id' => $model->target_id, 'command' => $cmd, 'regex' => 0]);
+    Yii::$app->session->setFlash($n ? 'success' : 'info', $n ? 'Removed from the ignore list of the target, the sessions of the target change when they are imported again with --force=1.' : 'The target did not ignore this command.');
+    return $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * @return string the page the request came from when it is the view of the session (keeps the grid state), else the view
+   */
+  private function backToView($model)
+  {
+    $view = \yii\helpers\Url::to(['view', 'id' => $model->id], true);
+    $back = Yii::$app->request->referrer;
+    $same = is_string($back) && strpos($back, $view) === 0 && in_array(substr($back, strlen($view), 1), ['', '&', '#'], true);
+    return $same ? $back : $view;
   }
 
   /**
