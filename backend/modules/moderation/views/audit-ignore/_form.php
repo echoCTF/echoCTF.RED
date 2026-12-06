@@ -1,0 +1,18 @@
+<?php
+
+use yii\helpers\Html;
+use yii\widgets\ActiveForm;
+
+/* @var $this yii\web\View */
+/* @var $model app\modules\moderation\models\AuditTargetIgnore */
+?>
+<div class="audit-ignore-form">
+  <?php $form = ActiveForm::begin(); ?>
+  <?= $form->field($model, 'target_id')->input('number', ['min' => 1]) ?>
+  <?= $form->field($model, 'command')->textarea(['rows' => 2, 'class' => 'form-control font-monospace'])->hint('The command line as the commands list shows it, the argv joined by spaces. Matched exactly.') ?>
+  <?= $form->field($model, 'tree')->checkbox()->hint('Also leave out the execs linked to the match by exact parent pid.') ?>
+  <div class="form-group">
+    <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
+  </div>
+  <?php ActiveForm::end(); ?>
+</div>

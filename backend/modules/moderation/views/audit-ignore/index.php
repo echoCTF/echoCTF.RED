@@ -1,0 +1,52 @@
+<?php
+
+use yii\helpers\Html;
+use yii\grid\GridView;
+
+/* @var $this yii\web\View */
+/* @var $searchModel app\modules\moderation\models\AuditTargetIgnoreSearch */
+/* @var $dataProvider yii\data\ActiveDataProvider */
+
+$this->title = 'Audit Ignore List';
+$this->params['breadcrumbs'][] = ['label' => 'Moderation'];
+$this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
+?>
+<div class="audit-ignore-index">
+  <h1><?= Html::encode($this->title) ?></h1>
+  <p>
+    Command lines left out of the analysis of the sessions of a target. Used by <code>audit/import</code>,
+    imported sessions change when they are imported again with <code>--force=1</code>.
+  </p>
+  <p>
+    <?= Html::a('Add an entry', ['create'], ['class' => 'btn btn-success']) ?>
+  </p>
+  <?= GridView::widget([
+    'dataProvider' => $dataProvider,
+    'filterModel' => $searchModel,
+    'columns' => [
+      'id',
+      [
+        'attribute' => 'target_name',
+        'label' => 'Target',
+        'format' => 'raw',
+        'value' => function ($m) {
+          return $m->target === null ? Html::encode($m->target_id) : Html::a(Html::encode($m->target->name), ['/infrastructure/target/full-view', 'id' => $m->target_id]);
+        },
+      ],
+      [
+        'attribute' => 'command',
+        'format' => 'raw',
+        'value' => function ($m) { return Html::tag('code', Html::encode($m->command)); },
+      ],
+      [
+        'attribute' => 'tree',
+        'filter' => [0 => 'Exact only', 1 => 'With tree'],
+        'value' => function ($m) { return $m->tree ? 'With tree' : 'Exact only'; },
+      ],
+      [
+        'class' => 'yii\grid\ActionColumn',
+        'template' => '{update} {delete}',
+      ],
+    ],
+  ]) ?>
+</div>
