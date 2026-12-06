@@ -30,6 +30,7 @@ class AuditController extends \app\components\BaseController
       'verbs' => [
         'actions' => [
           'review' => ['POST'],
+          'set-deleted' => ['POST'],
           'attach' => ['POST'],
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
@@ -155,6 +156,18 @@ class AuditController extends \app\components\BaseController
     $model->save(false);
     Yii::$app->session->setFlash('success', 'Review status saved.');
     return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Hide the session from the listing, the record and its files are kept.
+   */
+  public function actionSetDeleted($id)
+  {
+    $model = $this->findModel($id);
+    $model->review_status = 'deleted';
+    $model->save(false);
+    Yii::$app->session->setFlash('success', 'Session ' . $model->bundle . ' set as deleted.');
+    return $this->redirect(Yii::$app->request->referrer ?: ['index']);
   }
 
   /**

@@ -64,6 +64,10 @@ class AuditSessionSearch extends AuditSession
       's.verdict' => $this->verdict,
       's.review_status' => $this->review_status,
     ]);
+    if ($this->review_status === null || $this->review_status === '') {
+      // deleted sessions are only listed when the status filter asks for them
+      $query->andWhere(['<>', 's.review_status', 'deleted']);
+    }
     $query->andFilterWhere(['like', 's.bundle', $this->bundle]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);

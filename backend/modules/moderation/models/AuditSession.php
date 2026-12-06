@@ -30,6 +30,7 @@ class AuditSession extends \yii\db\ActiveRecord
     'agent' => 'Confirmed agent',
     'human' => 'Confirmed human',
     'inconclusive' => 'Inconclusive',
+    'deleted' => 'Deleted',
   ];
 
   const VERDICTS = [

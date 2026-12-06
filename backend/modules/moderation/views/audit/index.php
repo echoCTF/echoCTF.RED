@@ -20,6 +20,9 @@ $this->params['breadcrumbs'][] = $this->title;
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
     'rowOptions' => function ($m) {
+      if ($m->review_status === 'deleted') {
+        return ['class' => 'table-secondary'];
+      }
       if ($m->review_status === 'human') {
         return ['class' => 'table-success'];
       }
@@ -73,7 +76,20 @@ $this->params['breadcrumbs'][] = $this->title;
       ],
       [
         'class' => 'yii\grid\ActionColumn',
-        'template' => '{view}',
+        'template' => '{view} {set-deleted}',
+        'buttons' => [
+          'set-deleted' => function ($url, $m) {
+            if ($m->review_status === 'deleted') {
+              return '';
+            }
+            return Html::a('<i class="bi bi-eye-slash-fill"></i>', $url, [
+              'title' => 'Set deleted',
+              'aria-label' => 'Set deleted',
+              'data-method' => 'post',
+              'data-confirm' => 'Set session ' . $m->bundle . ' as deleted?',
+            ]);
+          },
+        ],
       ],
     ],
   ]) ?>
