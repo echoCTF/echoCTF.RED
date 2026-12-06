@@ -19,7 +19,7 @@ class AuditSessionSearch extends AuditSession
   {
     return [
       [['id', 'player_id', 'target_id', 'min_score', 'min_casts'], 'integer'],
-      [['bundle', 'verdict', 'review_status', 'username', 'target_name'], 'safe'],
+      [['bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at'], 'safe'],
     ];
   }
 
@@ -91,6 +91,8 @@ class AuditSessionSearch extends AuditSession
       $query->andWhere(['<>', 's.review_status', 'deleted']);
     }
     $query->andFilterWhere(['like', 's.bundle', $this->bundle]);
+    $query->andFilterWhere(['like', 's.started_at', $this->started_at]);
+    $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
     if ($this->min_score !== null && $this->min_score !== '') {
