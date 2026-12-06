@@ -54,11 +54,27 @@ class AuditSessionSearch extends AuditSession
       ],
     ]);
 
+    $this->applyFilters($query, $params);
+    return $dataProvider;
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery the sessions matching the filters in $params, not paginated
+   */
+  public function matching($params)
+  {
+    $query = AuditSession::find()->alias('s')->joinWith(['player p', 'target t']);
+    $this->applyFilters($query, $params);
+    return $query;
+  }
+
+  private function applyFilters($query, $params)
+  {
     $this->review_status = 'unreviewed';
     $this->load($params);
     if (!$this->validate()) {
       $query->where('0=1');
-      return $dataProvider;
+      return;
     }
 
     $query->andFilterWhere([
@@ -78,6 +94,5 @@ class AuditSessionSearch extends AuditSession
     if ($this->min_score !== null && $this->min_score !== '') {
       $query->andWhere(['>=', 's.score', (int)$this->min_score]);
     }
-    return $dataProvider;
   }
 }

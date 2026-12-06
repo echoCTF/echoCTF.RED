@@ -32,6 +32,7 @@ class AuditController extends \app\components\BaseController
           'review' => ['POST'],
           'set-deleted' => ['POST'],
           'delete' => ['POST'],
+          'bulk' => ['POST'],
           'attach' => ['POST'],
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
@@ -182,6 +183,54 @@ class AuditController extends \app\components\BaseController
     Yii::$app->session->setFlash('success', 'Session ' . $bundle . ' deleted from the database, its files are kept.');
     $back = Yii::$app->request->post('back') === 'index' ? null : Yii::$app->request->referrer;
     return $this->redirect($back ?: ['index']);
+  }
+
+  /**
+   * Apply one operation to every session that matches the filters of the index grid, on all its pages.
+   * The filters are posted as AuditSessionSearch[...], the operation as op:
+   * set-deleted, delete, verdict:<verdict> or status:<review status>.
+   */
+  public function actionBulk()
+  {
+    $req = Yii::$app->request;
+    $filters = $req->post('AuditSessionSearch', []);
+    $filters = is_array($filters) ? $filters : [];
+    $back = ['index', 'AuditSessionSearch' => $filters];
+    $op = (string)$req->post('op');
+    list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
+    if (!(($name === 'set-deleted' || $name === 'delete') && $value === null)
+      && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
+      && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
+      Yii::$app->session->setFlash('error', 'Choose an operation.');
+      return $this->redirect($back);
+    }
+
+    $search = new AuditSessionSearch();
+    $ids = $search->matching(['AuditSessionSearch' => $filters])->select('s.id')->column();
+    $db = AuditSession::getDb();
+    $trans = $db->beginTransaction();
+    try {
+      foreach (array_chunk($ids, 500) as $chunk) {
+        if ($name === 'delete') {
+          foreach (AuditSession::findAll($chunk) as $m) {
+            $m->purge();
+          }
+        } elseif ($name === 'set-deleted') {
+          AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
+        } elseif ($name === 'verdict') {
+          AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
+        } else {
+          AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+      return $this->redirect($back);
+    }
+    Yii::$app->session->setFlash('success', count($ids) . ' session(s) updated.');
+    return $this->redirect($back);
   }
 
   /**

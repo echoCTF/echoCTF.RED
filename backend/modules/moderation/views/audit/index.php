@@ -16,6 +16,37 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="audit-index">
   <h1><?= Html::encode($this->title) ?></h1>
 
+  <?php
+  $filterFields = ['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'min_score'];
+  $total = $dataProvider->getTotalCount();
+  $ops = [
+    'set-deleted' => 'Set deleted',
+    'delete' => 'Delete from the database',
+    'Set verdict' => [],
+    'Set review status' => [],
+  ];
+  foreach (AuditSession::VERDICTS as $k => $v) {
+    $ops['Set verdict']['verdict:' . $k] = $v;
+  }
+  foreach (AuditSession::REVIEW_STATUSES as $k => $v) {
+    $ops['Set review status']['status:' . $k] = $v;
+  }
+  ?>
+  <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3 align-items-center']) ?>
+  <?php foreach ($filterFields as $f) : ?>
+    <?= Html::hiddenInput('AuditSessionSearch[' . $f . ']', (string)$searchModel->$f) ?>
+  <?php endforeach; ?>
+  <div class="col-auto">Operation on the <?= (int)$total ?> session(s) matching the filters:</div>
+  <div class="col-auto"><?= Html::dropDownList('op', null, $ops, ['class' => 'form-select', 'prompt' => '-']) ?></div>
+  <div class="col-auto">
+    <?= Html::submitButton('Apply', [
+      'class' => 'btn btn-warning',
+      'disabled' => $total == 0,
+      'data-confirm' => 'Apply the selected operation to the ' . (int)$total . ' session(s) matching the current filters?',
+    ]) ?>
+  </div>
+  <?= Html::endForm() ?>
+
   <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
