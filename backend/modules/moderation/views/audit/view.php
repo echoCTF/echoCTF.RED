@@ -259,7 +259,8 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
             'format' => 'raw',
             'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
             'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
-              . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'uncheck' => '0', 'value' => '1']),
+              . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'uncheck' => '0', 'value' => '1'])
+              . Html::activeCheckbox($commandSearch, 'no_guess', ['label' => 'No guessed pipelines', 'uncheck' => '0', 'value' => '1']),
             'value' => function ($c) {
               if (($c['group'] ?? '') === '') {
                 return Html::encode($c['cmd']);

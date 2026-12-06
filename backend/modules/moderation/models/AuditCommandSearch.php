@@ -20,13 +20,15 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string '1' leaves the healthcheck rows out of the list */
   public $hide_healthcheck;
+  /** @var string '1' shows the guessed pipelines (bundles without pipe data) as plain commands */
+  public $no_guess;
   public $exe;
   public $cmd;
 
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck', 'no_guess'], 'safe'],
     ];
   }
 
@@ -40,7 +42,7 @@ class AuditCommandSearch extends Model
         return true;
       }
     }
-    return $this->hide_healthcheck === '1';
+    return $this->hide_healthcheck === '1' || $this->no_guess === '1';
   }
 
   private function matches($r, $exact, $like)
@@ -80,6 +82,15 @@ class AuditCommandSearch extends Model
       $rows = array_values(array_filter($rows, function ($r) {
         return $r['group'] === '';
       }));
+    }
+    if ($this->no_guess === '1') {
+      // the guessed pipelines are plain commands again
+      $rows = array_map(function ($r) {
+        if ($r['chain'] !== null && !$r['exact']) {
+          $r['chain'] = null;
+        }
+        return $r;
+      }, $rows);
     }
     $all = $rows;
     $matching = [];
