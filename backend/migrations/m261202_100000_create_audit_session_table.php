@@ -17,6 +17,8 @@ class m261202_100000_create_audit_session_table extends Migration
       'target_id' => $this->integer(11)->null(),
       'started_at' => $this->dateTime()->null(),
       'ended_at' => $this->dateTime()->null(),
+      // seconds from started_at to ended_at, NULL when either is missing
+      'lifetime' => 'INT UNSIGNED GENERATED ALWAYS AS (IF(TIMESTAMPDIFF(SECOND, started_at, ended_at) < 0, 0, TIMESTAMPDIFF(SECOND, started_at, ended_at))) VIRTUAL',
       'score' => $this->smallInteger()->null(),
       'casts' => $this->smallInteger()->unsigned()->null(),
       'verdict' => $this->string(16)->null(),

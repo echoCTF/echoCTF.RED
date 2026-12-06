@@ -13,6 +13,7 @@ use Yii;
  * @property int|null $target_id
  * @property string|null $started_at
  * @property string|null $ended_at
+ * @property int|null $lifetime seconds from started_at to ended_at, a virtual column of the table
  * @property int|null $score
  * @property int|null $casts number of replayable casts
  * @property string|null $verdict
@@ -80,17 +81,6 @@ class AuditSession extends \yii\db\ActiveRecord
   public static function isPurged($bundle)
   {
     return (new \yii\db\Query())->from('audit_session_deleted')->where(['bundle' => $bundle])->exists(static::getDb());
-  }
-
-  /**
-   * @return int|null seconds from started_at to ended_at, null when either is missing
-   */
-  public function getLifetime()
-  {
-    if ($this->started_at === null || $this->ended_at === null) {
-      return null;
-    }
-    return max(0, strtotime($this->ended_at) - strtotime($this->started_at));
   }
 
   public function getPlayer()
