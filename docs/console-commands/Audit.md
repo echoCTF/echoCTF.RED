@@ -1,0 +1,26 @@
+# Audit command
+Import the ctf-audit session bundles that were synced onto the moderator server, so they can be reviewed under Moderation, Audit Sessions.
+
+## import
+Add the bundles that have no `audit_session` row yet.
+
+Usage: `./backend/yii audit/import [--bundle=NAME] [--force=1] [--incomplete=1]`
+
+* `--bundle`: only import this bundle
+* `--force`: analyze and convert bundles that are already imported again
+* `--incomplete`: also import the bundles whose `meta.json` has no player or no target, or names one that does not exist. They are skipped without it
+
+For every new bundle it
+* reads `meta.json` for the player and the target, and the first and last record for the start and end time
+* runs the analyzer and saves the score, verdict, evidence and features
+* converts the session into the replay files, saved in `.cache/<bundle>` next to the bundle
+
+A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
+
+The command needs `audit_tools_path` set on the configure page and runs from cron on the moderator server. It runs outside the chroot and reads the bundles from `audit_path`. The moderator interface runs chrooted and reads the same files from `audit_chroot_path`, see [Sysconfig Keys](../Sysconfig-Keys.md).
+
+```
+bundle1: score 55 LIKELY-AGENT
+bundle2: no meta.json yet, still recording
+imported=1 skipped=12 purged=2 incomplete=3 live=1 failed=0
+```

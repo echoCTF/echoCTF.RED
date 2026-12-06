@@ -1,0 +1,83 @@
+<?php
+
+namespace app\modules\moderation\models;
+
+use app\components\AuditBundle;
+
+/**
+ * A command line the audit analysis of the sessions of a target leaves out.
+ * With `regex` set, the command is a regular expression (Python `re`) searched in the command line.
+ * With `tree` set, the execs linked to the matching exec by exact parent pid are left out too.
+ *
+ * @property int $id
+ * @property int $target_id
+ * @property string $command the command line, the argv joined by spaces
+ * @property int $tree
+ * @property int $regex
+ *
+ * @property \app\modules\gameplay\models\Target $target
+ */
+class AuditTargetIgnore extends \yii\db\ActiveRecord
+{
+  public static function tableName()
+  {
+    return 'audit_target_ignore';
+  }
+
+  public function rules()
+  {
+    return [
+      [['target_id', 'command'], 'required'],
+      [['target_id'], 'integer'],
+      [['target_id'], 'exist', 'targetClass' => \app\modules\gameplay\models\Target::class, 'targetAttribute' => 'id'],
+      [['command'], 'string', 'max' => 4096],
+      [['tree', 'regex'], 'boolean'],
+      [['command'], 'validateRegex'],
+      [['command'], 'unique', 'targetAttribute' => ['target_id', 'command'], 'message' => 'This target already ignores this command.'],
+    ];
+  }
+
+  public function attributeLabels()
+  {
+    return [
+      'target_id' => 'Target',
+      'command' => 'Command line',
+      'tree' => 'Include tree',
+      'regex' => 'Regular expression',
+    ];
+  }
+
+  /**
+   * A regular expression must compile in the Python the analyzer runs in.
+   * Not checked when python cannot be started.
+   */
+  public function validateRegex($attribute)
+  {
+    if (!$this->regex) {
+      return;
+    }
+    $rc = AuditBundle::run([AuditBundle::python(), '-c', 'import re, sys; re.compile(sys.argv[1])', (string)$this->$attribute], $out, $err, 10);
+    if ($rc === 1) {
+      $this->addError($attribute, 'Not a valid regular expression: ' . trim(strrchr(trim($err), "\n") ?: $err));
+    }
+  }
+
+  public function getTarget()
+  {
+    return $this->hasOne(\app\modules\gameplay\models\Target::class, ['id' => 'target_id']);
+  }
+
+  /**
+   * @return array[] the entries of a target as ['command' => string, 'tree' => bool, 'regex' => bool]
+   */
+  public static function forTarget($targetId)
+  {
+    if ($targetId === null) {
+      return [];
+    }
+    $rows = static::find()->select(['command', 'tree', 'regex'])->where(['target_id' => (int)$targetId])->orderBy('id')->asArray()->all();
+    return array_map(function ($r) {
+      return ['command' => (string)$r['command'], 'tree' => (bool)$r['tree'], 'regex' => (bool)$r['regex']];
+    }, $rows);
+  }
+}

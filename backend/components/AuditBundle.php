@@ -1,0 +1,495 @@
+<?php
+
+namespace app\components;
+
+use Yii;
+
+/**
+ * ctf-audit session bundles synced onto the moderator server.
+ *
+ * The console (cron) sees the bundles under audit_path, the web interface runs
+ * chrooted and sees the same directory under audit_chroot_path. Only the console
+ * runs the external tools; the web interface only reads files.
+ *
+ * Bundle files are exec.jsonl(.gz), io.jsonl(.gz), chain.log and meta.json.
+ * Record timestamps are nanoseconds since the epoch.
+ */
+class AuditBundle
+{
+  const DEFAULT_PATH = '/home/moderatorUI/ctf-audit';
+  const DEFAULT_CHROOT_PATH = '/ctf-audit';
+  const DEFAULT_PYTHON = 'python3';
+  /** @var string directory next to the bundles that holds the converted replay files */
+  const CACHE_DIR = '.cache';
+  const NS = 1000000000;
+  /** @var string[] artifact kinds a moderator can replay in the browser: the
+   * interactive ttys and the network streams. The remaining kinds (pipe,
+   * misc) are only summarized as counts in the UI; their data stays in
+   * timeline.txt and in the downloadable bundle. */
+  const PLAYABLE_KINDS = ['pts', 'sock', 'unix', 'udp'];
+
+  private static function setting($key, $default)
+  {
+    $v = Yii::$app->sys->$key;
+    if (!is_string($v) || trim($v) === '') {
+      return $default;
+    }
+    $v = rtrim(trim($v), '/');
+    return $v === '' ? '/' : $v;
+  }
+
+  /** @return string bundle directory as seen by the console */
+  public static function path()
+  {
+    return self::setting('audit_path', self::DEFAULT_PATH);
+  }
+
+  /** @return string bundle directory as seen from inside the chroot */
+  public static function chrootPath()
+  {
+    return self::setting('audit_chroot_path', self::DEFAULT_CHROOT_PATH);
+  }
+
+  /** @return string directory holding the audit tools, empty when not configured */
+  public static function toolsPath()
+  {
+    return self::setting('audit_tools_path', '');
+  }
+
+  public static function python()
+  {
+    return self::setting('audit_python', self::DEFAULT_PYTHON);
+  }
+
+  public static function cacheDir($bundle)
+  {
+    return self::path() . '/' . self::CACHE_DIR . '/' . $bundle;
+  }
+
+  public static function chrootCacheDir($bundle)
+  {
+    return self::chrootPath() . '/' . self::CACHE_DIR . '/' . $bundle;
+  }
+
+  /**
+   * Bundle directory names are single path components made of safe characters.
+   */
+  public static function validBundleName($name)
+  {
+    return is_string($name)
+      && $name !== ''
+      && strlen($name) <= 255
+      && $name[0] !== '.'
+      && preg_match('/^[A-Za-z0-9._-]+$/D', $name) === 1;
+  }
+
+  /**
+   * File names the converter can produce for the replay.
+   */
+  public static function validArtifactName($name)
+  {
+    return is_string($name)
+      && preg_match('/^(?:(?:pts|sock-|pipe-|unix-|udp-|misc-)\d+(?:\.io|-[A-Za-z0-9_-]+)?\.(?:cast|typescript|timing)|timeline\.txt)$/D', $name) === 1;
+  }
+
+  /**
+   * Stream kind of a converter artifact name ('pts', 'sock', 'pipe', 'unix',
+   * 'udp', 'misc'), null for anything else (e.g. timeline.txt).
+   */
+  public static function artifactKind($name)
+  {
+    if (!self::validArtifactName($name) || $name === 'timeline.txt') {
+      return null;
+    }
+    return rtrim(substr($name, 0, strcspn($name, '0123456789')), '-');
+  }
+
+  /**
+   * True when the artifact can be replayed in the browser.
+   */
+  public static function playableArtifact($name)
+  {
+    return in_array(self::artifactKind($name), self::PLAYABLE_KINDS, true);
+  }
+
+  /**
+   * Number of replayable casts of a bundle, the ones the view lists under Replay.
+   * @param bool $chroot true for the path seen by the web, false for the console path
+   */
+  public static function castCount($bundle, $chroot = true)
+  {
+    $cache = $chroot ? self::chrootCacheDir($bundle) : self::cacheDir($bundle);
+    if (!is_dir($cache)) {
+      return 0;
+    }
+    $count = 0;
+    foreach (scandir($cache) as $n) {
+      if (self::validArtifactName($n) && substr($n, -5) === '.cast' && self::playableArtifact($n)) {
+        $count++;
+      }
+    }
+    return $count;
+  }
+
+  /**
+   * @return string[] bundle directory names under the console path
+   */
+  public static function bundles()
+  {
+    $out = [];
+    $root = self::path();
+    if (!is_dir($root)) {
+      return $out;
+    }
+    foreach (scandir($root) as $n) {
+      if (self::validBundleName($n) && is_dir($root . '/' . $n)) {
+        $out[] = $n;
+      }
+    }
+    sort($out);
+    return $out;
+  }
+
+  /**
+   * @return array|null parsed meta.json, null while the session is still being recorded
+   */
+  public static function meta($dir)
+  {
+    $f = rtrim($dir, '/') . '/meta.json';
+    if (!is_file($f)) {
+      return null;
+    }
+    $j = json_decode((string)file_get_contents($f), true);
+    return is_array($j) ? $j : null;
+  }
+
+  /**
+   * Yield decoded JSON objects from name or name.gz in the bundle directory.
+   */
+  public static function records($dir, $name)
+  {
+    $base = rtrim($dir, '/') . '/' . $name;
+    if (is_file($base)) {
+      $fh = fopen($base, 'rb');
+      $read = function () use ($fh) {
+        return fgets($fh);
+      };
+      $close = function () use ($fh) {
+        fclose($fh);
+      };
+    } elseif (is_file($base . '.gz')) {
+      $fh = gzopen($base . '.gz', 'rb');
+      $read = function () use ($fh) {
+        return gzgets($fh);
+      };
+      $close = function () use ($fh) {
+        gzclose($fh);
+      };
+    } else {
+      return;
+    }
+    if ($fh === false) {
+      return;
+    }
+    try {
+      while (($line = $read()) !== false) {
+        $j = json_decode(trim($line), true);
+        if (is_array($j)) {
+          yield $j;
+        }
+      }
+    } finally {
+      $close();
+    }
+  }
+
+  /**
+   * @return array [first, last] record time as unix seconds, [null, null] without records
+   */
+  public static function timeRange($dir)
+  {
+    $min = null;
+    $max = null;
+    foreach (['exec.jsonl', 'io.jsonl'] as $n) {
+      foreach (self::records($dir, $n) as $r) {
+        if (!isset($r['t']) || !is_numeric($r['t'])) {
+          continue;
+        }
+        $t = $r['t'] / self::NS;
+        $min = $min === null ? $t : min($min, $t);
+        $max = $max === null ? $t : max($max, $t);
+      }
+    }
+    return [$min, $max];
+  }
+
+  /**
+   * Exec records in time order with the gap in seconds since the previous one.
+   * @return array of [offset, gap, uid, pid, exe, cmd]
+   */
+  /**
+   * Events of the timeline.jsonl that convert.py writes next to timeline.txt.
+   * @param string $file path of timeline.jsonl
+   * @return array|null rows with n (position), t (seconds from the start), kind, stream, bytes, text,
+   *   null when the file does not exist (the bundle was converted before the file was added)
+   */
+  public static function timelineList($file)
+  {
+    if (!is_file($file) || ($fh = fopen($file, 'rb')) === false) {
+      return null;
+    }
+    $rows = [];
+    while (($line = fgets($fh)) !== false) {
+      $j = json_decode(trim($line), true);
+      if (!is_array($j) || !isset($j['t'])) {
+        continue;
+      }
+      $rows[] = [
+        'n' => count($rows) + 1,
+        't' => (float)$j['t'],
+        'kind' => (string)($j['kind'] ?? ''),
+        'stream' => (string)($j['stream'] ?? ''),
+        'bytes' => $j['bytes'] ?? null,
+        'text' => (string)($j['text'] ?? ''),
+      ];
+    }
+    fclose($fh);
+    return $rows;
+  }
+
+  /** Same rule as healthcheck_execs() in ctf-audit tools/analyze.py */
+  const HEALTHCHECK_RE = '#^(?:/bin/(?:ba)?sh (?:-c )?)?/usr/local/sbin/healthcheck\.sh$#';
+  const RUNC_INIT_CMD = 'runc init';
+  /** the pipeline of the healthcheck that checks the flag, in the order of its stages */
+  const HEALTHCHECK_PIPELINE = ['env', 'grep ETSCTF_FLAG', 'sha256sum', 'awk {print $1}'];
+
+  /**
+   * The execs of the container healthchecks, grouped in runs:
+   * 1. every healthcheck.sh run and every exec whose ppid is the pid of one of those, exact parent
+   *    links only. Mirrors healthcheck_execs() of ctf-audit tools/analyze.py.
+   * 2. the `runc init` that is directly followed (in time order) by the healthcheck.sh run. No pid links
+   *    them. A `runc init` followed by anything else is not part of a run.
+   * 3. the stages of the flag pipeline, `env | grep ETSCTF_FLAG | sha256sum | awk '{print $1}'`. They run
+   *    in a subshell whose exec was not recorded, so their ppid is a pid that is not in the data. The
+   *    four execs that share such a ppid and are exactly those four commands are one pipeline. It belongs
+   *    to the last run that started before it, when its ppid is above the pid of that run and below the
+   *    pid of the next run.
+   * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid and cmd
+   * @return array row index => ['run' => row index of the first healthcheck.sh of the run,
+   *   'pipe' => ppid of the pipeline or null, 'root' => true for that first healthcheck.sh]
+   */
+  public static function healthcheckRows($rows)
+  {
+    $marked = [];
+    $hits = [];
+    foreach ($rows as $i => $r) {
+      if ($r['cmd'] === self::RUNC_INIT_CMD) {
+        continue;
+      }
+      if ($r['ppid'] !== null && isset($marked[$r['ppid']])) {
+        // a child, also a healthcheck.sh run started by the sh -c wrapper of the same healthcheck
+        $marked[$r['tgid']] = $marked[$r['ppid']];
+        $hits[$i] = ['run' => $marked[$r['ppid']], 'pipe' => null, 'root' => false];
+      } elseif (preg_match(self::HEALTHCHECK_RE, $r['cmd']) === 1) {
+        $marked[$r['tgid']] = $i;
+        $hits[$i] = ['run' => $i, 'pipe' => null, 'root' => true];
+      }
+    }
+    foreach ($rows as $i => $r) {
+      if ($r['cmd'] === self::RUNC_INIT_CMD && isset($hits[$i + 1]) && $hits[$i + 1]['root']) {
+        $hits[$i] = ['run' => $i + 1, 'pipe' => null, 'root' => false];
+      }
+    }
+
+    $start = [];
+    foreach ($hits as $i => $h) {
+      $start[$h['run']] = min($start[$h['run']] ?? $i, $i);
+    }
+    $runs = array_keys($start);
+    sort($runs);
+    $seen = [];
+    foreach ($rows as $r) {
+      $seen[$r['tgid']] = true;
+    }
+    $groups = [];
+    foreach ($rows as $i => $r) {
+      if (!isset($hits[$i]) && $r['ppid'] !== null && !isset($seen[$r['ppid']])) {
+        $groups[$r['ppid']][] = $i;
+      }
+    }
+    $expected = self::HEALTHCHECK_PIPELINE;
+    sort($expected);
+    foreach ($groups as $ppid => $idx) {
+      $cmds = array_map(function ($i) use ($rows) { return $rows[$i]['cmd']; }, $idx);
+      sort($cmds);
+      if ($cmds !== $expected) {
+        continue;
+      }
+      $first = min($idx);
+      $run = null;
+      $next = null;
+      foreach ($runs as $r) {
+        if ($start[$r] < $first) {
+          $run = $r;
+        } else {
+          $next = $r;
+          break;
+        }
+      }
+      if ($run === null || $rows[$run]['pid'] >= $ppid || ($next !== null && $ppid >= $rows[$next]['pid'])) {
+        continue;
+      }
+      foreach ($idx as $i) {
+        $hits[$i] = ['run' => $run, 'pipe' => $ppid, 'root' => false];
+      }
+    }
+    return $hits;
+  }
+
+  public static function execList($dir)
+  {
+    // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
+    $pts = [];
+    foreach (self::records($dir, 'io.jsonl') as $r) {
+      if (($r['kind'] ?? '') === 'tty_in' || ($r['kind'] ?? '') === 'tty_out') {
+        $pts[$r['tgid'] ?? $r['pid'] ?? 0][(int)($r['aux'] ?? 0)] = true;
+      }
+    }
+    $rows = [];
+    foreach (self::records($dir, 'exec.jsonl') as $r) {
+      if (!isset($r['t'])) {
+        continue;
+      }
+      $own = $pts[$r['tgid'] ?? $r['pid'] ?? 0] ?? [];
+      ksort($own);
+      $rows[] = [
+        't' => $r['t'] / self::NS,
+        'uid' => $r['uid'] ?? null,
+        'pid' => $r['pid'] ?? null,
+        'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
+        'ppid' => $r['ppid'] ?? null,
+        'pts' => implode(',', array_keys($own)),
+        'exe' => $r['exe'] ?? '',
+        'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
+      ];
+    }
+    usort($rows, function ($a, $b) {
+      return $a['t'] <=> $b['t'];
+    });
+    $first = $rows ? $rows[0]['t'] : 0;
+    $prev = null;
+    $healthcheck = self::healthcheckRows($rows);
+    foreach ($rows as $i => $row) {
+      $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : '';
+      $rows[$i]['run'] = $healthcheck[$i]['run'] ?? null;
+      $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
+      $rows[$i]['root'] = $healthcheck[$i]['root'] ?? false;
+      $rows[$i]['offset'] = $row['t'] - $first;
+      $rows[$i]['gap'] = $prev === null ? null : $row['t'] - $prev;
+      $prev = $row['t'];
+    }
+    return $rows;
+  }
+
+  /**
+   * Run a command without a shell.
+   * @param string[] $argv
+   * @return int exit code, -1 on timeout or when the command could not start
+   */
+  public static function run(array $argv, &$stdout, &$stderr, $timeout = 1800)
+  {
+    $stdout = '';
+    $stderr = '';
+    $proc = @proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge(getenv(), ['PYTHONIOENCODING' => 'utf-8', 'PYTHONDONTWRITEBYTECODE' => '1']));
+    if (!is_resource($proc)) {
+      $stderr = 'failed to start ' . $argv[0];
+      return -1;
+    }
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
+    $deadline = time() + $timeout;
+    $open = [1 => $pipes[1], 2 => $pipes[2]];
+    while ($open) {
+      $r = array_values($open);
+      $w = null;
+      $e = null;
+      if (stream_select($r, $w, $e, 1) === false) {
+        break;
+      }
+      foreach ($r as $s) {
+        $chunk = fread($s, 65536);
+        $which = ($s === $pipes[1]) ? 1 : 2;
+        if ($chunk === false || ($chunk === '' && feof($s))) {
+          unset($open[$which]);
+        } elseif ($which === 1) {
+          $stdout .= $chunk;
+        } else {
+          $stderr .= $chunk;
+        }
+      }
+      if (time() > $deadline) {
+        proc_terminate($proc, 9);
+        $stderr .= "\ntimed out after {$timeout}s";
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($proc);
+        return -1;
+      }
+    }
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return proc_close($proc);
+  }
+
+  private static function tool($name)
+  {
+    return self::toolsPath() . '/' . $name;
+  }
+
+  /**
+   * Run the analyzer on a bundle.
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @return array|null the analyzer result for the bundle, null on failure (message in $error)
+   */
+  public static function analyze($bundle, &$error = null, array $ignore = [])
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $argv = [self::python(), self::tool('analyze.py'), '--json'];
+    foreach ($ignore as $entry) {
+      // the = form, so a command line starting with a dash is not taken for an option
+      $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
+      $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
+    }
+    $argv[] = self::path() . '/' . $bundle;
+    $rc = self::run($argv, $out, $err);
+    $j = json_decode($out, true);
+    if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
+      $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
+      return null;
+    }
+    return $j[0];
+  }
+
+  /**
+   * Convert a bundle into replay files in its cache directory.
+   * @return bool true on success, the tool output is returned in $output
+   */
+  public static function convert($bundle, &$output = null)
+  {
+    if (self::toolsPath() === '') {
+      $output = 'audit_tools_path is not set';
+      return false;
+    }
+    $dir = self::cacheDir($bundle);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+      $output = "cannot create $dir";
+      return false;
+    }
+    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
+    $output = trim($out . "\n" . $err);
+    return $rc === 0;
+  }
+}

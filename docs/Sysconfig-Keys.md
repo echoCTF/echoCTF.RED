@@ -114,6 +114,10 @@ These are the system configuration keys used by the platform applications. Any k
 * `offense_csp`: The offense domain CSP policy
 * `moderator_csp_header`: The moderator CSP policy header name (eg `Content-Security-Policy-Report-Only`)
 * `moderator_csp`: The moderator domain CSP policy
+* `audit_path`: Directory with the synced ctf-audit bundles, as seen by the console (default `/home/moderatorUI/ctf-audit`). See [Audit](console-commands/Audit.md)
+* `audit_chroot_path`: The same directory as seen from inside the chroot the moderator interface runs in (default `/ctf-audit`)
+* `audit_tools_path`: Directory with the audit tools used by `audit/import`. Required for the import
+* `audit_python`: Python command used to run the audit tools (default `python3`)
 * `pflog_min`/`pflog_max`: min/max number of pflog interfaces to use for the match findings. Allows for splitting the findings load into multiple processes.
 
 * `player_delete_inactive_after`: Delete players with status=9 (inactive) after X days. Can use SQL interval values eg. `10 DAY`.

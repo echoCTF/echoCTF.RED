@@ -1,0 +1,396 @@
+<?php
+
+namespace app\modules\moderation\controllers;
+
+use Yii;
+use yii\helpers\ArrayHelper;
+use yii\web\NotFoundHttpException;
+use app\components\AuditBundle;
+use app\modules\activity\models\PlayerTargetTraffic;
+use app\modules\frontend\models\Player;
+use app\modules\gameplay\models\Target;
+use app\modules\moderation\models\Abuser;
+use app\modules\moderation\models\AuditCommandSearch;
+use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\models\AuditSessionSearch;
+use app\modules\moderation\models\AuditTargetIgnore;
+use app\modules\moderation\models\AuditTimelineSearch;
+
+/**
+ * Review of the ctf-audit session bundles imported by `backend audit/import`.
+ * The web interface only reads the bundle files, it never runs the audit tools.
+ */
+class AuditController extends \app\components\BaseController
+{
+  public function behaviors()
+  {
+    return ArrayHelper::merge(parent::behaviors(), [
+      'access' => [
+        'rules' => [
+          // BaseController lets any logged in user reach index and view, the audit data is admin only
+          'authActions' => ['allow' => false],
+        ],
+      ],
+      'verbs' => [
+        'actions' => [
+          'review' => ['POST'],
+          'set-deleted' => ['POST'],
+          'delete' => ['POST'],
+          'bulk' => ['POST'],
+          'attach' => ['POST'],
+          'attach-target' => ['POST'],
+          'attach-player' => ['POST'],
+          'verdict' => ['POST'],
+          'ignore-add' => ['POST'],
+          'ignore-remove' => ['POST'],
+        ],
+      ],
+    ]);
+  }
+
+  protected function findModel($id)
+  {
+    if (($model = AuditSession::findOne((int)$id)) === null) {
+      throw new NotFoundHttpException('The requested session does not exist.');
+    }
+    return $model;
+  }
+
+  public function actionIndex()
+  {
+    $searchModel = new AuditSessionSearch();
+    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+    return $this->render('index', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
+  }
+
+  public function actionView($id)
+  {
+    $model = $this->findModel($id);
+    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    $cache = AuditBundle::chrootCacheDir($model->bundle);
+
+    $casts = [];
+    $others = [];
+    $hidden = [];
+    if (is_dir($cache)) {
+      foreach (scandir($cache) as $n) {
+        if (!AuditBundle::validArtifactName($n)) {
+          continue;
+        }
+        if (substr($n, -5) === '.cast') {
+          // only pts and network streams get a player, the rest of the kinds
+          // (pipe, misc) are just counted, they are noise in a listing
+          if (AuditBundle::playableArtifact($n)) {
+            $casts[] = $n;
+          } else {
+            $kind = AuditBundle::artifactKind($n);
+            $hidden[$kind] = ($hidden[$kind] ?? 0) + 1;
+          }
+        } elseif ($n !== 'timeline.txt' && AuditBundle::artifactKind($n) === 'pts') {
+          $others[] = $n;
+        }
+      }
+    }
+    $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
+    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
+    $timelineSearch = new AuditTimelineSearch();
+    $timelineProvider = $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams);
+
+    // the position in the time ordered list, it stays the same when the grid is sorted or filtered
+    $commands = AuditBundle::execList($dir);
+    foreach ($commands as $i => $c) {
+      $commands[$i]['n'] = $i + 1;
+    }
+    $commandSearch = new AuditCommandSearch();
+    $commandProvider = $commandSearch->search($commands, Yii::$app->request->queryParams);
+
+    return $this->render('view', [
+      'model' => $model,
+      'commands' => $commands,
+      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
+        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
+      // the exact entries of the ignore list of the target, the commands of the grid are compared with them
+      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+        return !$e['regex'];
+      }), 'command'),
+      'commandSearch' => $commandSearch,
+      'commandProvider' => $commandProvider,
+      'casts' => $casts,
+      'others' => $others,
+      'hidden' => $hidden,
+      'timeline' => $timeline,
+      'timelineRows' => $timelineRows,
+      'timelineSearch' => $timelineSearch,
+      'timelineProvider' => $timelineProvider,
+    ]);
+  }
+
+  /**
+   * Stream a converted replay file. The session is looked up by id and the file name must be one
+   * the converter produces, so no request value is used as a path.
+   */
+  public function actionArtifact($id, $name)
+  {
+    $model = $this->findModel($id);
+    if (!AuditBundle::validArtifactName($name)) {
+      throw new NotFoundHttpException('File not found.');
+    }
+    $file = AuditBundle::chrootCacheDir($model->bundle) . '/' . $name;
+    if (!is_file($file)) {
+      throw new NotFoundHttpException('File not found.');
+    }
+    if (substr($name, -5) === '.cast') {
+      return Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
+    }
+    return Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
+  }
+
+  /**
+   * Download the raw session bundle (meta.json, io/exec jsonl, chain.log and
+   * any replay casts the sensor tooling wrote next to them) as a zip archive
+   * for offline analysis with the ctf-audit python tools. The web interface
+   * runs chrooted, so the archive is built from the chroot path.
+   */
+  public function actionBundle($id)
+  {
+    $model = $this->findModel($id);
+    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    if (!is_dir($dir)) {
+      throw new NotFoundHttpException('The bundle directory does not exist.');
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'audit-');
+    $zip = new \ZipArchive();
+    if ($zip->open($tmp, \ZipArchive::OVERWRITE | \ZipArchive::CREATE) !== true) {
+      @unlink($tmp);
+      throw new \yii\web\ServerErrorHttpException('Cannot create the bundle archive.');
+    }
+    foreach (scandir($dir) as $n) {
+      $file = $dir . '/' . $n;
+      if (is_file($file)) {
+        $zip->addFile($file, $n);
+      }
+    }
+    $zip->close();
+    register_shutdown_function(function () use ($tmp) { @unlink($tmp); });
+    return Yii::$app->response->sendFile($tmp, $model->bundle . '.zip', ['mimeType' => 'application/zip']);
+  }
+
+  public function actionReview($id)
+  {
+    $model = $this->findModel($id);
+    $status = (string)Yii::$app->request->post('review_status');
+    if (!isset(AuditSession::REVIEW_STATUSES[$status])) {
+      throw new \yii\web\BadRequestHttpException('Invalid review status.');
+    }
+    $model->review_status = $status;
+    $model->save(false);
+    Yii::$app->session->setFlash('success', 'Review status saved.');
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Add a command line of the session to the ignore list of its target, as an exact entry.
+   */
+  public function actionIgnoreAdd($id)
+  {
+    $model = $this->findModel($id);
+    $cmd = (string)Yii::$app->request->post('cmd');
+    if ($model->target_id === null || $cmd === '') {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the command is empty.');
+    }
+    $entry = AuditTargetIgnore::findOne(['target_id' => $model->target_id, 'command' => $cmd]);
+    if ($entry !== null) {
+      Yii::$app->session->setFlash('info', 'The target already ignores this command.');
+    } else {
+      $entry = new AuditTargetIgnore(['target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0]);
+      if ($entry->save()) {
+        Yii::$app->session->setFlash('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+      } else {
+        Yii::$app->session->setFlash('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
+      }
+    }
+    return $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * Remove an exact command line of the session from the ignore list of its target.
+   */
+  public function actionIgnoreRemove($id)
+  {
+    $model = $this->findModel($id);
+    $cmd = (string)Yii::$app->request->post('cmd');
+    if ($model->target_id === null || $cmd === '') {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the command is empty.');
+    }
+    $n = AuditTargetIgnore::deleteAll(['target_id' => $model->target_id, 'command' => $cmd, 'regex' => 0]);
+    Yii::$app->session->setFlash($n ? 'success' : 'info', $n ? 'Removed from the ignore list of the target, the sessions of the target change when they are imported again with --force=1.' : 'The target did not ignore this command.');
+    return $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * @return string the page the request came from when it is the view of the session (keeps the grid state), else the view
+   */
+  private function backToView($model)
+  {
+    $view = \yii\helpers\Url::to(['view', 'id' => $model->id], true);
+    $back = Yii::$app->request->referrer;
+    $same = is_string($back) && strpos($back, $view) === 0 && in_array(substr($back, strlen($view), 1), ['', '&', '#'], true);
+    return $same ? $back : $view;
+  }
+
+  /**
+   * Hide the session from the listing, the record and its files are kept.
+   */
+  public function actionSetDeleted($id)
+  {
+    $model = $this->findModel($id);
+    $model->review_status = 'deleted';
+    $model->save(false);
+    Yii::$app->session->setFlash('success', 'Session ' . $model->bundle . ' set as deleted.');
+    return $this->redirect(Yii::$app->request->referrer ?: ['index']);
+  }
+
+  /**
+   * Remove the record from the database. The bundle files are kept and the bundle is not imported again.
+   */
+  public function actionDelete($id)
+  {
+    $model = $this->findModel($id);
+    $bundle = $model->bundle;
+    $model->purge();
+    Yii::$app->session->setFlash('success', 'Session ' . $bundle . ' deleted from the database, its files are kept.');
+    $back = Yii::$app->request->post('back') === 'index' ? null : Yii::$app->request->referrer;
+    return $this->redirect($back ?: ['index']);
+  }
+
+  /**
+   * Apply one operation to every session that matches the filters of the index grid, on all its pages.
+   * The filters are posted as AuditSessionSearch[...], the operation as op:
+   * set-deleted, delete, verdict:<verdict> or status:<review status>.
+   */
+  public function actionBulk()
+  {
+    $req = Yii::$app->request;
+    $filters = $req->post('AuditSessionSearch', []);
+    $filters = is_array($filters) ? $filters : [];
+    $back = ['index', 'AuditSessionSearch' => $filters];
+    $op = (string)$req->post('op');
+    list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
+    if (!(($name === 'set-deleted' || $name === 'delete') && $value === null)
+      && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
+      && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
+      Yii::$app->session->setFlash('error', 'Choose an operation.');
+      return $this->redirect($back);
+    }
+
+    $search = new AuditSessionSearch();
+    $ids = $search->matching(['AuditSessionSearch' => $filters])->select('s.id')->column();
+    $db = AuditSession::getDb();
+    $trans = $db->beginTransaction();
+    try {
+      foreach (array_chunk($ids, 500) as $chunk) {
+        if ($name === 'delete') {
+          foreach (AuditSession::findAll($chunk) as $m) {
+            $m->purge();
+          }
+        } elseif ($name === 'set-deleted') {
+          AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
+        } elseif ($name === 'verdict') {
+          AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
+        } else {
+          AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+      return $this->redirect($back);
+    }
+    Yii::$app->session->setFlash('success', count($ids) . ' session(s) updated.');
+    return $this->redirect($back);
+  }
+
+  /**
+   * Record the session as an abuser entry of a player.
+   */
+  public function actionAttach($id)
+  {
+    $model = $this->findModel($id);
+    $req = Yii::$app->request;
+    $who = trim((string)$req->post('player'));
+    $player = $who === '' ? null : (ctype_digit($who) ? Player::findOne((int)$who) : Player::findOne(['username' => $who]));
+    if ($player === null) {
+      Yii::$app->session->setFlash('error', 'Player not found.');
+      return $this->redirect(['view', 'id' => $model->id]);
+    }
+    $abuser = new Abuser([
+      'player_id' => $player->id,
+      'title' => trim((string)$req->post('title')) ?: 'Audit session ' . $model->bundle,
+      'body' => (string)$req->post('body'),
+      'reason' => 'audit_session',
+      'model' => 'audit_session',
+      'model_id' => $model->id,
+    ]);
+    if ($abuser->save()) {
+      Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
+    } else {
+      Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Set the target of the session.
+   */
+  public function actionAttachTarget($id)
+  {
+    $model = $this->findModel($id);
+    $post = Yii::$app->request->post('AuditSession', []);
+    $tid = is_array($post) ? trim((string)($post['target_id'] ?? '')) : '';
+    $target = ctype_digit($tid) ? Target::findOne((int)$tid) : null;
+    if ($target === null) {
+      Yii::$app->session->setFlash('error', 'Target not found.');
+    } else {
+      $model->target_id = $target->id;
+      $model->save(false);
+      Yii::$app->session->setFlash('success', 'Session attached to target ' . $target->name . '.');
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Set the player of the session, without creating an abuser entry.
+   */
+  public function actionAttachPlayer($id)
+  {
+    $model = $this->findModel($id);
+    $post = Yii::$app->request->post('AuditSession', []);
+    $pid = is_array($post) ? trim((string)($post['player_id'] ?? '')) : '';
+    $player = ctype_digit($pid) ? Player::findOne((int)$pid) : null;
+    if ($player === null) {
+      Yii::$app->session->setFlash('error', 'Player not found.');
+    } else {
+      $model->player_id = $player->id;
+      $model->save(false);
+      Yii::$app->session->setFlash('success', 'Session attached to player ' . $player->username . '.');
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Change the verdict of the session.
+   */
+  public function actionVerdict($id)
+  {
+    $model = $this->findModel($id);
+    $verdict = (string)Yii::$app->request->post('verdict');
+    if (!isset(AuditSession::VERDICTS[$verdict])) {
+      throw new \yii\web\BadRequestHttpException('Invalid verdict.');
+    }
+    $model->verdict = $verdict;
+    $model->save(false);
+    Yii::$app->session->setFlash('success', 'Verdict saved.');
+    return $this->redirect(['view', 'id' => $model->id]);
+  }
+}

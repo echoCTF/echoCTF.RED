@@ -175,6 +175,10 @@ class ConfigureForm extends Model
   public $offense_csp;
   public $moderator_csp_header;
   public $moderator_csp;
+  public $audit_path;
+  public $audit_chroot_path;
+  public $audit_tools_path;
+  public $audit_python;
   public $profile_improvements_disabled;
 
   public $keys = [
@@ -343,6 +347,10 @@ class ConfigureForm extends Model
     'offense_csp',
     'moderator_csp_header',
     'moderator_csp',
+    'audit_path',
+    'audit_chroot_path',
+    'audit_tools_path',
+    'audit_python',
     'profile_improvements_disabled',
   ];
 
@@ -408,6 +416,10 @@ class ConfigureForm extends Model
         'offense_csp',
         'moderator_csp_header',
         'moderator_csp',
+        'audit_path',
+        'audit_chroot_path',
+        'audit_tools_path',
+        'audit_python',
       ], 'string'],
       [[
         'offense_registered_tag',
@@ -463,6 +475,10 @@ class ConfigureForm extends Model
         'offense_csp',
         'moderator_csp_header',
         'moderator_csp',
+        'audit_path',
+        'audit_chroot_path',
+        'audit_tools_path',
+        'audit_python',
       ], 'trim'],
       [
         [
