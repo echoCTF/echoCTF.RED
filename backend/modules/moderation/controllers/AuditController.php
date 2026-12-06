@@ -9,6 +9,7 @@ use app\components\AuditBundle;
 use app\modules\frontend\models\Player;
 use app\modules\gameplay\models\Target;
 use app\modules\moderation\models\Abuser;
+use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
 
@@ -87,9 +88,19 @@ class AuditController extends \app\components\BaseController
     }
     $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
 
+    // the position in the time ordered list, it stays the same when the grid is sorted or filtered
+    $commands = AuditBundle::execList($dir);
+    foreach ($commands as $i => $c) {
+      $commands[$i]['n'] = $i + 1;
+    }
+    $commandSearch = new AuditCommandSearch();
+    $commandProvider = $commandSearch->search($commands, Yii::$app->request->queryParams);
+
     return $this->render('view', [
       'model' => $model,
-      'commands' => AuditBundle::execList($dir),
+      'commands' => $commands,
+      'commandSearch' => $commandSearch,
+      'commandProvider' => $commandProvider,
       'casts' => $casts,
       'others' => $others,
       'hidden' => $hidden,

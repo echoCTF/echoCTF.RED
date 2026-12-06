@@ -2,7 +2,9 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\grid\GridView;
 use yii\widgets\ActiveForm;
+use yii\widgets\Pjax;
 use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
@@ -10,6 +12,8 @@ use app\modules\moderation\models\AuditSession;
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
 /* @var $commands array */
+/* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
+/* @var $commandProvider yii\data\ArrayDataProvider */
 /* @var $casts string[] */
 /* @var $others string[] */
 /* @var $hidden array */
@@ -164,36 +168,35 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <h4>Commands (0)</h4>
     <p class="text-muted">No exec records readable for this session.</p>
   <?php else : ?>
-    <details class="mb-3">
-    <summary>Commands (<?= count($commands) ?>)</summary>
-    <table class="table table-sm table-striped font-monospace">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Offset</th>
-          <th>Gap</th>
-          <th>uid</th>
-          <th>pid</th>
-          <th>ppid</th>
-          <th>comm</th>
-          <th>Command</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($commands as $i => $c) : ?>
-          <tr>
-            <td><?= $i + 1 ?></td>
-            <td>+<?= number_format($c['offset'], 3) ?></td>
-            <td><?= $c['gap'] === null ? '' : number_format($c['gap'], 3) ?></td>
-            <td><?= Html::encode((string)$c['uid']) ?></td>
-            <td><?= Html::encode((string)$c['pid']) ?></td>
-            <td><?= Html::encode((string)$c['ppid']) ?></td>
-            <td><?= Html::encode($c['comm']) ?></td>
-            <td><?= Html::encode($c['cmd']) ?></td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
+    <?php $req = Yii::$app->request; ?>
+    <details class="mb-3"<?= ($commandSearch->hasFilter() || $req->get('sort') !== null || $req->get('page') !== null) ? ' open' : '' ?>>
+      <summary>Commands (<?= count($commands) ?>)</summary>
+      <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000]); ?>
+      <?= GridView::widget([
+        'dataProvider' => $commandProvider,
+        'filterModel' => $commandSearch,
+        'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
+        'columns' => [
+          ['attribute' => 'n', 'label' => '#'],
+          [
+            'attribute' => 'offset',
+            'label' => 'Offset',
+            'value' => function ($c) { return '+' . number_format($c['offset'], 3); },
+          ],
+          [
+            'attribute' => 'gap',
+            'label' => 'Gap',
+            'value' => function ($c) { return $c['gap'] === null ? '' : number_format($c['gap'], 3); },
+          ],
+          'uid',
+          'pid',
+          'ppid',
+          'pts',
+          'comm',
+          ['attribute' => 'cmd', 'label' => 'Command'],
+        ],
+      ]) ?>
+      <?php Pjax::end(); ?>
     </details>
   <?php endif; ?>
 

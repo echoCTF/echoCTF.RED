@@ -210,16 +210,26 @@ class AuditBundle
    */
   public static function execList($dir)
   {
+    // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
+    $pts = [];
+    foreach (self::records($dir, 'io.jsonl') as $r) {
+      if (($r['kind'] ?? '') === 'tty_in' || ($r['kind'] ?? '') === 'tty_out') {
+        $pts[$r['tgid'] ?? $r['pid'] ?? 0][(int)($r['aux'] ?? 0)] = true;
+      }
+    }
     $rows = [];
     foreach (self::records($dir, 'exec.jsonl') as $r) {
       if (!isset($r['t'])) {
         continue;
       }
+      $own = $pts[$r['tgid'] ?? $r['pid'] ?? 0] ?? [];
+      ksort($own);
       $rows[] = [
         't' => $r['t'] / self::NS,
         'uid' => $r['uid'] ?? null,
         'pid' => $r['pid'] ?? null,
         'ppid' => $r['ppid'] ?? null,
+        'pts' => implode(',', array_keys($own)),
         'comm' => $r['comm'] ?? '',
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
       ];
