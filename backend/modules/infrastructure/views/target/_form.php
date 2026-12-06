@@ -139,6 +139,11 @@ use yii\bootstrap5\ActiveForm;
         <?= $form->field($model, 'weight')->textInput(['maxlength' => true])->hint('Enter a number to be used as weight for ordering') ?>
       </div>
     </div>
+    <div class="row">
+      <div class="col-md-4">
+        <?= $form->field($model, 'audit_ignore_start_ms')->textInput(['maxlength' => true])->hint('Audit: milliseconds from the first exec of a session that the analysis leaves out, the startup of the container (0 = none)') ?>
+      </div>
+    </div>
 
     <?= $form->field($model, 'parameters')->textarea(['rows' => 6])->hint('Add extra docker parameters as json object (eg. <code>{"hostConfig":{"Memory":"512"}}</code>). To disable the image healthcheck use <code>{"Healthcheck":{"Test":["NONE"]}}</code>') ?>
 

@@ -34,6 +34,12 @@ use app\widgets\BooleanTransform as BT;
             <td><?=$model->first_headshot_points?></td>
           </tr>
 <?php endif; ?>
+<?php if($model->audit_ignore_start_ms>0):?>
+          <tr>
+            <td><i class="fas fa-stopwatch"></i> Audit ignore start (ms)</td>
+            <td><?=$model->audit_ignore_start_ms?></td>
+          </tr>
+<?php endif; ?>
 
         <tr>
           <td><i class="fas fa-battery-half"></i> Difficulty</td>

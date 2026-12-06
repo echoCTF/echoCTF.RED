@@ -68,6 +68,17 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return int milliseconds from the first exec of a session of the target that the analysis leaves out
+   */
+  public static function startMs($targetId)
+  {
+    if ($targetId === null) {
+      return 0;
+    }
+    return (int)(new \yii\db\Query())->select('audit_ignore_start_ms')->from('target')->where(['id' => (int)$targetId])->scalar(static::getDb());
+  }
+
+  /**
    * The commands of a session that run many times, the candidates for the ignore list.
    * @param array[] $rows rows of AuditBundle::execList(), the healthcheck rows are not counted
    * @param string[] $ignored exact command lines the target already ignores

@@ -91,7 +91,7 @@ class AuditController extends Controller
       $session->started_at = $from === null ? null : date('Y-m-d H:i:s', (int)$from);
       $session->ended_at = $to === null ? null : date('Y-m-d H:i:s', (int)$to);
 
-      $result = AuditBundle::analyze($name, $error, AuditTargetIgnore::forTarget($targetId));
+      $result = AuditBundle::analyze($name, $error, AuditTargetIgnore::forTarget($targetId), AuditTargetIgnore::startMs($targetId));
       if ($result === null) {
         $this->stderr("$name: analysis failed: $error\n");
         $stats['failed']++;

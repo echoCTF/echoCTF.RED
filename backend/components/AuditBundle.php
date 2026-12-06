@@ -586,7 +586,7 @@ class AuditBundle
    * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
    * @return array|null the analyzer result for the bundle, null on failure (message in $error)
    */
-  public static function analyze($bundle, &$error = null, array $ignore = [])
+  public static function analyze($bundle, &$error = null, array $ignore = [], $startMs = 0)
   {
     if (self::toolsPath() === '') {
       $error = 'audit_tools_path is not set';
@@ -597,6 +597,9 @@ class AuditBundle
       // the = form, so a command line starting with a dash is not taken for an option
       $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
       $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
+    }
+    if ((int)$startMs > 0) {
+      $argv[] = '--ignore-start-ms=' . (int)$startMs;
     }
     $argv[] = self::path() . '/' . $bundle;
     $rc = self::run($argv, $out, $err);
