@@ -346,6 +346,134 @@ class AuditBundle
     return $hits;
   }
 
+  /** @var float seconds: execs of one parent that start this close to each other are guessed to be one pipeline */
+  const PIPELINE_GUESS_GAP = 0.005;
+
+  /**
+   * The execs that are the stages of one pipeline.
+   * 1. When the bundle has pipe data (an exec with `in` or `out`, written by the sensor), the pipelines are exact:
+   *    the stages of one parent where the pipe on the stdout of one is the pipe on the stdin of another.
+   * 2. A bundle without any pipe data has no way to tell, so execs of one parent that each start within
+   *    PIPELINE_GUESS_GAP of the previous one are guessed to be a pipeline.
+   * The execs in $skip (the healthcheck) are left out.
+   * @param array $rows rows of execList() sorted by t, with ppid, t, in and out
+   * @param array $skip row index => anything, the rows to leave out
+   * @return array row index => ['chain' => row index of the first stage, 'exact' => bool, 'stage' => position]
+   */
+  public static function pipelineRows($rows, $skip = [])
+  {
+    $exact = false;
+    foreach ($rows as $r) {
+      if ($r['in'] !== null || $r['out'] !== null) {
+        $exact = true;
+        break;
+      }
+    }
+    return $exact ? self::exactPipelines($rows, $skip) : self::guessedPipelines($rows, $skip);
+  }
+
+  private static function exactPipelines($rows, $skip)
+  {
+    $writers = [];
+    foreach ($rows as $i => $r) {
+      if (!isset($skip[$i]) && $r['out'] !== null && $r['ppid'] !== null) {
+        $writers[$r['out']][] = $i;
+      }
+    }
+    $next = [];
+    $prev = [];
+    $parent = [];
+    $find = function ($i) use (&$parent, &$find) {
+      return ($parent[$i] ?? $i) === $i ? $i : ($parent[$i] = $find($parent[$i]));
+    };
+    foreach ($rows as $j => $r) {
+      if (isset($skip[$j]) || $r['in'] === null || $r['ppid'] === null) {
+        continue;
+      }
+      foreach ($writers[$r['in']] ?? [] as $i) {
+        if ($i !== $j && $rows[$i]['ppid'] === $r['ppid']) {
+          $next[$i][] = $j;
+          $prev[$j][] = $i;
+          $parent[$find($i)] = $find($j);
+        }
+      }
+    }
+    $members = [];
+    foreach (array_keys($next + $prev) as $i) {
+      $members[$find($i)][] = $i;
+    }
+    $out = [];
+    foreach ($members as $idx) {
+      sort($idx);
+      // the order of the pipeline: a stage comes after the stages that feed it, ties in order of time
+      $done = [];
+      $order = [];
+      while (count($order) < count($idx)) {
+        $added = false;
+        foreach ($idx as $i) {
+          if (isset($done[$i])) {
+            continue;
+          }
+          $ready = true;
+          foreach ($prev[$i] ?? [] as $p) {
+            if (!isset($done[$p])) {
+              $ready = false;
+            }
+          }
+          if ($ready) {
+            $done[$i] = true;
+            $order[] = $i;
+            $added = true;
+            break;
+          }
+        }
+        if (!$added) {
+          // a loop of pipes, keep the order of time
+          foreach ($idx as $i) {
+            if (!isset($done[$i])) {
+              $done[$i] = true;
+              $order[] = $i;
+            }
+          }
+        }
+      }
+      foreach ($order as $pos => $i) {
+        $out[$i] = ['chain' => $idx[0], 'exact' => true, 'stage' => $pos];
+      }
+    }
+    return $out;
+  }
+
+  private static function guessedPipelines($rows, $skip)
+  {
+    $last = [];
+    $start = [];
+    $members = [];
+    foreach ($rows as $i => $r) {
+      if (isset($skip[$i]) || $r['ppid'] === null) {
+        continue;
+      }
+      $p = $r['ppid'];
+      if (isset($last[$p]) && $r['t'] - $rows[$last[$p]]['t'] <= self::PIPELINE_GUESS_GAP) {
+        $members[$start[$p]][] = $i;
+      } else {
+        $start[$p] = $i;
+        $members[$i] = [$i];
+      }
+      $last[$p] = $i;
+    }
+    $out = [];
+    foreach ($members as $idx) {
+      if (count($idx) < 2) {
+        continue;
+      }
+      foreach ($idx as $pos => $i) {
+        $out[$i] = ['chain' => $idx[0], 'exact' => false, 'stage' => $pos];
+      }
+    }
+    return $out;
+  }
+
   public static function execList($dir)
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
@@ -368,6 +496,9 @@ class AuditBundle
         'pid' => $r['pid'] ?? null,
         'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
         'ppid' => $r['ppid'] ?? null,
+        // inode of the pipe on stdin and stdout, written by the sensor when that fd is a pipe
+        'in' => isset($r['in']) ? (int)$r['in'] : null,
+        'out' => isset($r['out']) ? (int)$r['out'] : null,
         'pts' => implode(',', array_keys($own)),
         'exe' => $r['exe'] ?? '',
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
@@ -379,7 +510,11 @@ class AuditBundle
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
     $healthcheck = self::healthcheckRows($rows);
+    $pipelines = self::pipelineRows($rows, $healthcheck);
     foreach ($rows as $i => $row) {
+      $rows[$i]['chain'] = $pipelines[$i]['chain'] ?? null;
+      $rows[$i]['exact'] = $pipelines[$i]['exact'] ?? false;
+      $rows[$i]['stage'] = $pipelines[$i]['stage'] ?? 0;
       $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : '';
       $rows[$i]['run'] = $healthcheck[$i]['run'] ?? null;
       $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
