@@ -160,10 +160,12 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
   <?= Html::submitButton('Add abuser entry', ['class' => 'btn btn-warning']) ?>
   <?= Html::endForm() ?>
 
-  <h4>Commands (<?= count($commands) ?>)</h4>
   <?php if (!$commands) : ?>
+    <h4>Commands (0)</h4>
     <p class="text-muted">No exec records readable for this session.</p>
   <?php else : ?>
+    <details class="mb-3">
+    <summary>Commands (<?= count($commands) ?>)</summary>
     <table class="table table-sm table-striped font-monospace">
       <thead>
         <tr>
@@ -190,6 +192,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         <?php endforeach; ?>
       </tbody>
     </table>
+    </details>
   <?php endif; ?>
 
   <?php if ($timeline !== null) : ?>
