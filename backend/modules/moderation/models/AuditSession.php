@@ -35,6 +35,8 @@ class AuditSession extends \yii\db\ActiveRecord
   const VERDICTS = [
     'OK' => 'OK',
     'REVIEW' => 'REVIEW',
+    'REVIEW-BLIND' => 'REVIEW-BLIND',
+    'REVIEW-GAPS' => 'REVIEW-GAPS',
     'LIKELY-AGENT' => 'LIKELY-AGENT',
   ];
 

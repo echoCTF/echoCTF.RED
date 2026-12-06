@@ -26,7 +26,7 @@ $this->params['breadcrumbs'][] = $this->title;
       if ($m->verdict === 'LIKELY-AGENT') {
         return ['class' => 'table-danger'];
       }
-      if ($m->verdict === 'REVIEW') {
+      if (strpos((string)$m->verdict, 'REVIEW') === 0) {
         return ['class' => 'table-warning'];
       }
       return [];
@@ -64,7 +64,7 @@ $this->params['breadcrumbs'][] = $this->title;
       ],
       [
         'attribute' => 'verdict',
-        'filter' => ['OK' => 'OK', 'REVIEW' => 'REVIEW', 'LIKELY-AGENT' => 'LIKELY-AGENT'],
+        'filter' => AuditSession::VERDICTS,
       ],
       [
         'attribute' => 'review_status',

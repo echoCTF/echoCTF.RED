@@ -23,7 +23,7 @@ $this->params['breadcrumbs'][] = $model->bundle;
 if ($casts) {
   \app\assets\AuditAsset::register($this);
 }
-$badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : ($model->verdict === 'REVIEW' ? 'warning text-dark' : 'success');
+$badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model->verdict, 'REVIEW') === 0 ? 'warning text-dark' : 'success');
 ?>
 <div class="audit-view">
   <h1><?= Html::encode($this->title) ?>
