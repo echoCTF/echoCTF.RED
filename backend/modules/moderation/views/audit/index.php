@@ -40,7 +40,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'attribute' => 'bundle',
         'format' => 'raw',
         'value' => function ($m) {
-          return Html::a(Html::encode($m->bundle), ['view', 'id' => $m->id]);
+          return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace']);
         },
       ],
       [
