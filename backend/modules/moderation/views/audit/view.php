@@ -216,6 +216,10 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <?php $req = Yii::$app->request; ?>
     <details class="mb-3" <?= ($commandSearch->hasFilter() || $req->get('sort') !== null || $req->get('page') !== null) ? ' open' : '' ?>>
       <summary>Commands (<?= count($commands) ?>)</summary>
+      <?php if ($model->target_id !== null) : ?>
+        <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+          <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
+      <?php endif; ?>
       <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000]); ?>
       <?= GridView::widget([
         'dataProvider' => $commandProvider,

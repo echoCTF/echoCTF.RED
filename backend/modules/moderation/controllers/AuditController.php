@@ -43,6 +43,7 @@ class AuditController extends \app\components\BaseController
           'verdict' => ['POST'],
           'ignore-add' => ['POST'],
           'ignore-remove' => ['POST'],
+          'repeated-add' => ['POST'],
         ],
       ],
     ]);
@@ -225,6 +226,69 @@ class AuditController extends \app\components\BaseController
     $n = AuditTargetIgnore::deleteAll(['target_id' => $model->target_id, 'command' => $cmd, 'regex' => 0]);
     Yii::$app->session->setFlash($n ? 'success' : 'info', $n ? 'Removed from the ignore list of the target, the sessions of the target change when they are imported again with --force=1.' : 'The target did not ignore this command.');
     return $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * @return int[] the commands of the session that ran more than $min times and that the target does not ignore yet
+   */
+  private function repeatedCommands($model, $min)
+  {
+    $rows = AuditBundle::execList(AuditBundle::chrootPath() . '/' . $model->bundle);
+    $ignored = array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+      return !$e['regex'];
+    }), 'command');
+    return AuditTargetIgnore::repeated($rows, $ignored, $min);
+  }
+
+  /**
+   * The commands of the session that ran more than a number of times, to pick from for the ignore list of its target.
+   */
+  public function actionRepeated($id, $min = 3)
+  {
+    $model = $this->findModel($id);
+    if ($model->target_id === null) {
+      throw new \yii\web\BadRequestHttpException('The session has no target.');
+    }
+    $min = max(1, (int)$min);
+    return $this->render('repeated', ['model' => $model, 'min' => $min, 'repeated' => $this->repeatedCommands($model, $min)]);
+  }
+
+  /**
+   * Add the picked commands as exact entries to the ignore list of the target. Only commands that the
+   * session lists as repeated are accepted, the posted text is not trusted.
+   */
+  public function actionRepeatedAdd($id)
+  {
+    $model = $this->findModel($id);
+    if ($model->target_id === null) {
+      throw new \yii\web\BadRequestHttpException('The session has no target.');
+    }
+    $min = max(1, (int)Yii::$app->request->post('min', 3));
+    $allowed = $this->repeatedCommands($model, $min);
+    $picked = Yii::$app->request->post('cmds', []);
+    $added = 0;
+    $errors = [];
+    foreach (is_array($picked) ? $picked : [] as $cmd) {
+      if (!is_string($cmd) || !isset($allowed[$cmd])) {
+        continue;
+      }
+      $entry = new AuditTargetIgnore(['target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0]);
+      if ($entry->save()) {
+        $added++;
+      } else {
+        $errors[] = implode(' ', $entry->getErrorSummary(true));
+      }
+    }
+    if ($added) {
+      Yii::$app->session->setFlash('success', $added . ' command(s) added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+    }
+    if ($errors) {
+      Yii::$app->session->setFlash('error', 'Not added: ' . implode(' ', array_unique($errors)));
+    }
+    if (!$added && !$errors) {
+      Yii::$app->session->setFlash('info', 'Nothing was picked.');
+    }
+    return $this->redirect(['view', 'id' => $model->id]);
   }
 
   /**
