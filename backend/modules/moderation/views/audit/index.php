@@ -113,8 +113,17 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       ],
       [
         'class' => 'yii\grid\ActionColumn',
-        'template' => '{view} {traffic} {set-deleted} {delete}',
+        'template' => '{view} {repeated} {traffic} {set-deleted} {delete}',
         'buttons' => [
+          'repeated' => function ($url, $m) {
+            if ($m->target_id === null) {
+              return '';
+            }
+            return Html::a('<i class="bi bi-arrow-repeat"></i>', ['repeated', 'id' => $m->id], [
+              'title' => 'Repeated commands',
+              'aria-label' => 'Repeated commands',
+            ]);
+          },
           'traffic' => function ($url, $m) {
             if ($m->player_id === null || $m->target_id === null) {
               return '';

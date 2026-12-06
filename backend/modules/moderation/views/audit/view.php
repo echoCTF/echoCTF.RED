@@ -99,8 +99,25 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
   <h4>Evidence</h4>
   <?php if ($model->evidenceList) : ?>
     <ul>
-      <?php foreach ($model->evidenceList as $line) : ?>
-        <li><?= Html::encode($line) ?></li>
+      <?php $details = $model->evidenceDetails; ?>
+      <?php foreach ($model->evidenceList as $i => $line) : ?>
+        <li><?= Html::encode($line) ?>
+          <?php $d = $details[$i] ?? null; ?>
+          <?php if (is_array($d) && !empty($d['items'])) : ?>
+            <details class="mb-2">
+              <summary class="text-muted">Show the <?= count($d['items']) ?><?= (int)($d['total'] ?? 0) > count($d['items']) ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
+              <table class="table table-sm table-bordered w-auto">
+                <?php foreach ($d['items'] as $it) : ?>
+                  <tr>
+                    <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)($it['t'] ?? 0), 1000000000))) ?></td>
+                    <td class="text-nowrap text-muted"><?= Html::encode((string)($it['note'] ?? '')) ?></td>
+                    <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode((string)($it['text'] ?? '')) ?></code></td>
+                  </tr>
+                <?php endforeach; ?>
+              </table>
+            </details>
+          <?php endif; ?>
+        </li>
       <?php endforeach; ?>
     </ul>
   <?php else : ?>
@@ -216,6 +233,10 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <?php $req = Yii::$app->request; ?>
     <details class="mb-3" <?= ($commandSearch->hasFilter() || $req->get('sort') !== null || $req->get('page') !== null) ? ' open' : '' ?>>
       <summary>Commands (<?= count($commands) ?>)</summary>
+      <?php if ($model->target_id !== null) : ?>
+        <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+          <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
+      <?php endif; ?>
       <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000]); ?>
       <?= GridView::widget([
         'dataProvider' => $commandProvider,

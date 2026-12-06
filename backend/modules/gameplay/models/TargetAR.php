@@ -46,6 +46,7 @@ use yii\db\Expression;
  * @property bool $dynamic_treasures
  * @property int $headshot_points
  * @property int $first_headshot_points
+ * @property int $audit_ignore_start_ms Milliseconds from the first exec of an audit session that the analysis leaves out
  * @property string $created_at The date this record was created_at
  *
  * @property Finding[] $findings
@@ -85,6 +86,7 @@ class TargetAR extends \yii\db\ActiveRecord
         'attributeTypes' => [
           'headshot_points' => AttributeTypecastBehavior::TYPE_INTEGER,
           'first_headshot_points' => AttributeTypecastBehavior::TYPE_INTEGER,
+          'audit_ignore_start_ms' => AttributeTypecastBehavior::TYPE_INTEGER,
           'suggested_xp' => AttributeTypecastBehavior::TYPE_INTEGER,
           'required_xp' => AttributeTypecastBehavior::TYPE_INTEGER,
           'weight' => AttributeTypecastBehavior::TYPE_INTEGER,
@@ -112,6 +114,8 @@ class TargetAR extends \yii\db\ActiveRecord
       [['name', 'fqdn'], 'required'],
       [['dynamic_treasures', 'ip', 'timer', 'active', 'rootable', 'difficulty', 'suggested_xp', 'required_xp', 'weight', 'healthcheck', 'writeup_allowed', 'player_spin', 'headshot_spin', 'instance_allowed', 'require_findings', 'headshot_points', 'first_headshot_points'], 'integer'],
       [['headshot_points', 'first_headshot_points'], 'default', 'value' => 0],
+      [['audit_ignore_start_ms'], 'integer', 'min' => 0, 'max' => 4294967295],
+      [['audit_ignore_start_ms'], 'default', 'value' => 0],
       [['ipoctet'], 'ip'],
       [['name', 'fqdn', 'purpose', 'net', 'server', 'image', 'dns', 'category'], 'string', 'max' => 255],
       [['image'], 'filter', 'filter' => 'strtolower'],
@@ -154,6 +158,7 @@ class TargetAR extends \yii\db\ActiveRecord
       'required_xp' => 'Required XP',
       'timer' => 'Timer',
       'weight' => 'Weight',
+      'audit_ignore_start_ms' => 'Audit ignore start (ms)',
       'category' => 'Category',
       'player_type' => 'Player Type'
     ];

@@ -103,6 +103,16 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return array[] what is behind each evidence line, in the same order as getEvidenceList(): null or
+   * ['kind' => string, 'total' => int, 'items' => [['t' => ns, 'text' => string, 'note' => ?string]]]
+   */
+  public function getEvidenceDetails()
+  {
+    $d = $this->featureData['evidence_details'] ?? [];
+    return is_array($d) ? $d : [];
+  }
+
+  /**
    * @return array analyzer features
    */
   public function getFeatureData()
