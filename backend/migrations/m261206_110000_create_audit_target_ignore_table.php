@@ -15,6 +15,7 @@ class m261206_110000_create_audit_target_ignore_table extends Migration
       'target_id' => $this->integer(11)->notNull(),
       'command' => $this->text()->notNull(),
       'tree' => $this->boolean()->notNull()->defaultValue(false),
+      'regex' => $this->boolean()->notNull()->defaultValue(false),
     ]);
     $this->createIndex('idx-audit_target_ignore-target_id', '{{%audit_target_ignore}}', 'target_id');
     $this->addForeignKey('fk-audit_target_ignore-target_id', '{{%audit_target_ignore}}', 'target_id', 'target', 'id', 'CASCADE', 'CASCADE');

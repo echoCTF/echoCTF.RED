@@ -18,6 +18,7 @@ class m261202_100000_create_audit_session_table extends Migration
       'started_at' => $this->dateTime()->null(),
       'ended_at' => $this->dateTime()->null(),
       'score' => $this->smallInteger()->null(),
+      'casts' => $this->smallInteger()->unsigned()->null(),
       'verdict' => $this->string(16)->null(),
       'evidence' => $this->text()->null(),
       'features' => $this->db->getSchema()->createColumnSchemaBuilder('MEDIUMTEXT')->null(),
