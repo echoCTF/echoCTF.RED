@@ -39,9 +39,14 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         'value' => function ($m) { return Html::tag('code', Html::encode($m->command)); },
       ],
       [
+        'attribute' => 'regex',
+        'filter' => [0 => 'Exact', 1 => 'Regular expression'],
+        'value' => function ($m) { return $m->regex ? 'Regular expression' : 'Exact'; },
+      ],
+      [
         'attribute' => 'tree',
-        'filter' => [0 => 'Exact only', 1 => 'With tree'],
-        'value' => function ($m) { return $m->tree ? 'With tree' : 'Exact only'; },
+        'filter' => [0 => 'Match only', 1 => 'With tree'],
+        'value' => function ($m) { return $m->tree ? 'With tree' : 'Match only'; },
       ],
       [
         'class' => 'yii\grid\ActionColumn',

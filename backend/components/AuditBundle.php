@@ -448,7 +448,7 @@ class AuditBundle
 
   /**
    * Run the analyzer on a bundle.
-   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool] each
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
    * @return array|null the analyzer result for the bundle, null on failure (message in $error)
    */
   public static function analyze($bundle, &$error = null, array $ignore = [])
@@ -460,7 +460,8 @@ class AuditBundle
     $argv = [self::python(), self::tool('analyze.py'), '--json'];
     foreach ($ignore as $entry) {
       // the = form, so a command line starting with a dash is not taken for an option
-      $argv[] = (!empty($entry['tree']) ? '--ignore-exec-tree=' : '--ignore-exec=') . $entry['command'];
+      $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
+      $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
     }
     $argv[] = self::path() . '/' . $bundle;
     $rc = self::run($argv, $out, $err);
