@@ -83,21 +83,14 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return string|null time from started_at to ended_at as 1h 02m 03s, null when either is missing
+   * @return int|null seconds from started_at to ended_at, null when either is missing
    */
   public function getLifetime()
   {
     if ($this->started_at === null || $this->ended_at === null) {
       return null;
     }
-    $s = max(0, strtotime($this->ended_at) - strtotime($this->started_at));
-    if ($s >= 3600) {
-      return sprintf('%dh %02dm %02ds', intdiv($s, 3600), intdiv($s % 3600, 60), $s % 60);
-    }
-    if ($s >= 60) {
-      return sprintf('%dm %02ds', intdiv($s, 60), $s % 60);
-    }
-    return $s . 's';
+    return max(0, strtotime($this->ended_at) - strtotime($this->started_at));
   }
 
   public function getPlayer()
