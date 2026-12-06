@@ -20,13 +20,13 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string '1' leaves the healthcheck rows out of the list */
   public $hide_healthcheck;
-  public $comm;
+  public $exe;
   public $cmd;
 
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'comm', 'cmd', 'hide_healthcheck'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck'], 'safe'],
     ];
   }
 
@@ -35,7 +35,7 @@ class AuditCommandSearch extends Model
    */
   public function hasFilter()
   {
-    foreach (['uid', 'pid', 'ppid', 'pts', 'comm', 'cmd'] as $a) {
+    foreach (['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd'] as $a) {
       if ($this->$a !== null && trim((string)$this->$a) !== '') {
         return true;
       }
@@ -67,7 +67,7 @@ class AuditCommandSearch extends Model
   /**
    * @param array $rows rows of AuditBundle::execList(), each with the key n set to its position.
    *   The rows of one healthcheck run are returned as one row with the key members, the stages of the
-   *   flag pipeline as one member. The row shows the uid, pid, ppid, pts and comm of the healthcheck.sh.
+   *   flag pipeline as one member. The row shows the uid, pid, ppid, pts and exe of the healthcheck.sh.
    * @param array $params request parameters
    * @return ArrayDataProvider
    */
@@ -75,7 +75,7 @@ class AuditCommandSearch extends Model
   {
     $this->load($params);
     $exact = ['uid', 'pid', 'ppid'];
-    $like = ['comm', 'cmd'];
+    $like = ['exe', 'cmd'];
     if ($this->hide_healthcheck === '1') {
       $rows = array_values(array_filter($rows, function ($r) {
         return $r['group'] === '';
@@ -157,7 +157,7 @@ class AuditCommandSearch extends Model
       'pagination' => ['pageSize' => self::PAGE_SIZE],
       'sort' => [
         'defaultOrder' => ['n' => SORT_ASC],
-        'attributes' => ['n', 'offset', 'gap', 'uid', 'pid', 'ppid', 'pts', 'comm', 'cmd'],
+        'attributes' => ['n', 'offset', 'gap', 'uid', 'pid', 'ppid', 'pts', 'exe', 'cmd'],
       ],
     ]);
   }

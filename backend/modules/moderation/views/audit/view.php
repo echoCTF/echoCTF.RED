@@ -247,7 +247,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
           ['attribute' => 'pid', 'headerOptions' => ['style' => 'width:90px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
           ['attribute' => 'ppid', 'headerOptions' => ['style' => 'width:90px']],
           ['attribute' => 'pts', 'headerOptions' => ['style' => 'width:70px']],
-          ['attribute' => 'comm', 'headerOptions' => ['style' => 'width:150px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
+          ['attribute' => 'exe', 'label' => 'Exe', 'headerOptions' => ['style' => 'width:200px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
           [
             'attribute' => 'cmd',
             'label' => 'Command',

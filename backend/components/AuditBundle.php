@@ -225,7 +225,7 @@ class AuditBundle
 
   /**
    * Exec records in time order with the gap in seconds since the previous one.
-   * @return array of [offset, gap, uid, pid, comm, cmd]
+   * @return array of [offset, gap, uid, pid, exe, cmd]
    */
   /**
    * Events of the timeline.jsonl that convert.py writes next to timeline.txt.
@@ -369,7 +369,7 @@ class AuditBundle
         'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
         'ppid' => $r['ppid'] ?? null,
         'pts' => implode(',', array_keys($own)),
-        'comm' => $r['comm'] ?? '',
+        'exe' => $r['exe'] ?? '',
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
       ];
     }
