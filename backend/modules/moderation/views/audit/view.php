@@ -178,31 +178,35 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       <?= GridView::widget([
         'dataProvider' => $commandProvider,
         'filterModel' => $commandSearch,
-        'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
+        // fixed widths for the short columns, the command takes the rest and wraps
+        'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
         'rowOptions' => function ($c) {
           return ($c['group'] ?? '') === '' ? [] : ['class' => 'table-secondary'];
         },
         'columns' => [
-          ['attribute' => 'n', 'label' => '#'],
+          ['attribute' => 'n', 'label' => '#', 'headerOptions' => ['style' => 'width:60px']],
           [
             'attribute' => 'offset',
             'label' => 'Offset',
+            'headerOptions' => ['style' => 'width:90px'],
             'value' => function ($c) { return '+' . number_format($c['offset'], 3); },
           ],
           [
             'attribute' => 'gap',
             'label' => 'Gap',
+            'headerOptions' => ['style' => 'width:80px'],
             'value' => function ($c) { return $c['gap'] === null ? '' : number_format($c['gap'], 3); },
           ],
-          'uid',
-          'pid',
-          'ppid',
-          'pts',
-          'comm',
+          ['attribute' => 'uid', 'headerOptions' => ['style' => 'width:60px']],
+          ['attribute' => 'pid', 'headerOptions' => ['style' => 'width:90px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
+          ['attribute' => 'ppid', 'headerOptions' => ['style' => 'width:90px']],
+          ['attribute' => 'pts', 'headerOptions' => ['style' => 'width:70px']],
+          ['attribute' => 'comm', 'headerOptions' => ['style' => 'width:150px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
           [
             'attribute' => 'cmd',
             'label' => 'Command',
             'format' => 'raw',
+            'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
             'value' => function ($c) {
               if (($c['group'] ?? '') === '') {
                 return Html::encode($c['cmd']);
