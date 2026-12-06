@@ -179,6 +179,9 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         'dataProvider' => $commandProvider,
         'filterModel' => $commandSearch,
         'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
+        'rowOptions' => function ($c) {
+          return ($c['group'] ?? '') === '' ? [] : ['class' => 'table-secondary'];
+        },
         'columns' => [
           ['attribute' => 'n', 'label' => '#'],
           [
@@ -196,7 +199,21 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
           'ppid',
           'pts',
           'comm',
-          ['attribute' => 'cmd', 'label' => 'Command'],
+          [
+            'attribute' => 'cmd',
+            'label' => 'Command',
+            'format' => 'raw',
+            'value' => function ($c) {
+              if (($c['group'] ?? '') === '') {
+                return Html::encode($c['cmd']);
+              }
+              $lines = '';
+              foreach ($c['members'] as $m) {
+                $lines .= '<div>' . Html::encode('#' . $m['n'] . ' +' . number_format($m['offset'], 3) . ' pid ' . $m['pid'] . ' ppid ' . $m['ppid'] . '  ' . $m['cmd']) . '</div>';
+              }
+              return '<details><summary>' . Html::encode($c['cmd']) . '</summary>' . $lines . '</details>';
+            },
+          ],
         ],
       ]) ?>
       <?php Pjax::end(); ?>

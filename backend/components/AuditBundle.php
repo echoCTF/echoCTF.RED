@@ -238,6 +238,95 @@ class AuditBundle
     return $rows;
   }
 
+  /** Same rule as healthcheck_execs() in ctf-audit tools/analyze.py */
+  const HEALTHCHECK_RE = '#^(?:/bin/(?:ba)?sh (?:-c )?)?/usr/local/sbin/healthcheck\.sh$#';
+  const RUNC_INIT_CMD = 'runc init';
+  /** the pipeline of the healthcheck that checks the flag, in the order of its stages */
+  const HEALTHCHECK_PIPELINE = ['env', 'grep ETSCTF_FLAG', 'sha256sum', 'awk {print $1}'];
+
+  /**
+   * The execs of the container healthchecks, grouped in runs:
+   * 1. every healthcheck.sh run and every exec whose ppid is the pid of one of those, exact parent
+   *    links only. Mirrors healthcheck_execs() of ctf-audit tools/analyze.py.
+   * 2. the `runc init` that is directly followed (in time order) by the healthcheck.sh run. No pid links
+   *    them. A `runc init` followed by anything else is not part of a run.
+   * 3. the stages of the flag pipeline, `env | grep ETSCTF_FLAG | sha256sum | awk '{print $1}'`. They run
+   *    in a subshell whose exec was not recorded, so their ppid is a pid that is not in the data. The
+   *    four execs that share such a ppid and are exactly those four commands are one pipeline. It belongs
+   *    to the last run that started before it, when its ppid is above the pid of that run and below the
+   *    pid of the next run.
+   * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid and cmd
+   * @return array row index => ['run' => row index of the first healthcheck.sh of the run,
+   *   'pipe' => ppid of the pipeline or null, 'root' => true for that first healthcheck.sh]
+   */
+  public static function healthcheckRows($rows)
+  {
+    $marked = [];
+    $hits = [];
+    foreach ($rows as $i => $r) {
+      if ($r['cmd'] === self::RUNC_INIT_CMD) {
+        continue;
+      }
+      if ($r['ppid'] !== null && isset($marked[$r['ppid']])) {
+        // a child, also a healthcheck.sh run started by the sh -c wrapper of the same healthcheck
+        $marked[$r['tgid']] = $marked[$r['ppid']];
+        $hits[$i] = ['run' => $marked[$r['ppid']], 'pipe' => null, 'root' => false];
+      } elseif (preg_match(self::HEALTHCHECK_RE, $r['cmd']) === 1) {
+        $marked[$r['tgid']] = $i;
+        $hits[$i] = ['run' => $i, 'pipe' => null, 'root' => true];
+      }
+    }
+    foreach ($rows as $i => $r) {
+      if ($r['cmd'] === self::RUNC_INIT_CMD && isset($hits[$i + 1]) && $hits[$i + 1]['root']) {
+        $hits[$i] = ['run' => $i + 1, 'pipe' => null, 'root' => false];
+      }
+    }
+
+    $start = [];
+    foreach ($hits as $i => $h) {
+      $start[$h['run']] = min($start[$h['run']] ?? $i, $i);
+    }
+    $runs = array_keys($start);
+    sort($runs);
+    $seen = [];
+    foreach ($rows as $r) {
+      $seen[$r['tgid']] = true;
+    }
+    $groups = [];
+    foreach ($rows as $i => $r) {
+      if (!isset($hits[$i]) && $r['ppid'] !== null && !isset($seen[$r['ppid']])) {
+        $groups[$r['ppid']][] = $i;
+      }
+    }
+    $expected = self::HEALTHCHECK_PIPELINE;
+    sort($expected);
+    foreach ($groups as $ppid => $idx) {
+      $cmds = array_map(function ($i) use ($rows) { return $rows[$i]['cmd']; }, $idx);
+      sort($cmds);
+      if ($cmds !== $expected) {
+        continue;
+      }
+      $first = min($idx);
+      $run = null;
+      $next = null;
+      foreach ($runs as $r) {
+        if ($start[$r] < $first) {
+          $run = $r;
+        } else {
+          $next = $r;
+          break;
+        }
+      }
+      if ($run === null || $rows[$run]['pid'] >= $ppid || ($next !== null && $ppid >= $rows[$next]['pid'])) {
+        continue;
+      }
+      foreach ($idx as $i) {
+        $hits[$i] = ['run' => $run, 'pipe' => $ppid, 'root' => false];
+      }
+    }
+    return $hits;
+  }
+
   public static function execList($dir)
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
@@ -258,6 +347,7 @@ class AuditBundle
         't' => $r['t'] / self::NS,
         'uid' => $r['uid'] ?? null,
         'pid' => $r['pid'] ?? null,
+        'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
         'ppid' => $r['ppid'] ?? null,
         'pts' => implode(',', array_keys($own)),
         'comm' => $r['comm'] ?? '',
@@ -269,7 +359,12 @@ class AuditBundle
     });
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
+    $healthcheck = self::healthcheckRows($rows);
     foreach ($rows as $i => $row) {
+      $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : '';
+      $rows[$i]['run'] = $healthcheck[$i]['run'] ?? null;
+      $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
+      $rows[$i]['root'] = $healthcheck[$i]['root'] ?? false;
       $rows[$i]['offset'] = $row['t'] - $first;
       $rows[$i]['gap'] = $prev === null ? null : $row['t'] - $prev;
       $prev = $row['t'];
