@@ -112,8 +112,17 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       ],
       [
         'class' => 'yii\grid\ActionColumn',
-        'template' => '{view} {set-deleted} {delete}',
+        'template' => '{view} {traffic} {set-deleted} {delete}',
         'buttons' => [
+          'traffic' => function ($url, $m) {
+            if ($m->player_id === null || $m->target_id === null) {
+              return '';
+            }
+            return Html::a('<i class="bi bi-bar-chart-fill"></i>', ['/activity/player-target-traffic/index', 'PlayerTargetTrafficSearch' => ['player_id' => $m->player_id, 'target_id' => $m->target_id]], [
+              'title' => 'Traffic of the player and the target',
+              'aria-label' => 'Traffic of the player and the target',
+            ]);
+          },
           'set-deleted' => function ($url, $m) {
             if ($m->review_status === 'deleted') {
               return '';
