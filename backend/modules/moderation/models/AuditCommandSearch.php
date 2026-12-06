@@ -18,13 +18,15 @@ class AuditCommandSearch extends Model
   public $pid;
   public $ppid;
   public $pts;
+  /** @var string '1' leaves the healthcheck rows out of the list */
+  public $hide_healthcheck;
   public $comm;
   public $cmd;
 
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'comm', 'cmd'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'comm', 'cmd', 'hide_healthcheck'], 'safe'],
     ];
   }
 
@@ -38,7 +40,7 @@ class AuditCommandSearch extends Model
         return true;
       }
     }
-    return false;
+    return $this->hide_healthcheck === '1';
   }
 
   private function matches($r, $exact, $like)
@@ -74,6 +76,11 @@ class AuditCommandSearch extends Model
     $this->load($params);
     $exact = ['uid', 'pid', 'ppid'];
     $like = ['comm', 'cmd'];
+    if ($this->hide_healthcheck === '1') {
+      $rows = array_values(array_filter($rows, function ($r) {
+        return $r['group'] === '';
+      }));
+    }
     $all = $rows;
     $matching = [];
     foreach ($all as $r) {
