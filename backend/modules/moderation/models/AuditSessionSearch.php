@@ -43,6 +43,10 @@ class AuditSessionSearch extends AuditSession
           'review_status',
           'started_at',
           'ended_at',
+          'lifetime' => [
+            'asc' => ['TIMESTAMPDIFF(SECOND, s.started_at, s.ended_at)' => SORT_ASC],
+            'desc' => ['TIMESTAMPDIFF(SECOND, s.started_at, s.ended_at)' => SORT_DESC],
+          ],
           'analyzed_at',
           'username' => ['asc' => ['p.username' => SORT_ASC], 'desc' => ['p.username' => SORT_DESC]],
           'target_name' => ['asc' => ['t.name' => SORT_ASC], 'desc' => ['t.name' => SORT_DESC]],

@@ -62,6 +62,11 @@ $this->params['breadcrumbs'][] = $this->title;
       'started_at',
       'ended_at',
       [
+        'attribute' => 'lifetime',
+        'filter' => false,
+        'value' => function ($m) { return $m->lifetime; },
+      ],
+      [
         'attribute' => 'score',
         'filter' => Html::activeTextInput($searchModel, 'min_score', ['class' => 'form-control', 'type' => 'number', 'placeholder' => 'min']),
       ],
