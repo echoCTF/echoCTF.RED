@@ -4,10 +4,11 @@ Import the ctf-audit session bundles that were synced onto the moderator server,
 ## import
 Add the bundles that have no `audit_session` row yet.
 
-Usage: `./backend/yii audit/import [--bundle=NAME] [--force=1]`
+Usage: `./backend/yii audit/import [--bundle=NAME] [--force=1] [--incomplete=1]`
 
 * `--bundle`: only import this bundle
 * `--force`: analyze and convert bundles that are already imported again
+* `--incomplete`: also import the bundles whose `meta.json` has no player or no target, or names one that does not exist. They are skipped without it
 
 For every new bundle it
 * reads `meta.json` for the player and the target, and the first and last record for the start and end time
@@ -21,5 +22,5 @@ The command needs `audit_tools_path` set on the configure page and runs from cro
 ```
 bundle1: score 55 LIKELY-AGENT
 bundle2: no meta.json yet, still recording
-imported=1 skipped=12 purged=2 live=1 failed=0
+imported=1 skipped=12 purged=2 incomplete=3 live=1 failed=0
 ```

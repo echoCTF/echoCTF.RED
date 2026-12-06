@@ -22,6 +22,8 @@ class AuditController extends Controller
   public $bundle = '';
   /** @var int redo the analysis and the conversion of bundles that are already imported */
   public $force = 0;
+  /** @var int also import bundles that have no player or no target */
+  public $incomplete = 0;
 
   public function options($actionID)
   {
@@ -29,6 +31,7 @@ class AuditController extends Controller
     if ($actionID === 'import') {
       $options[] = 'bundle';
       $options[] = 'force';
+      $options[] = 'incomplete';
     }
     return $options;
   }
@@ -48,7 +51,7 @@ class AuditController extends Controller
       return ExitCode::USAGE;
     }
 
-    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'live' => 0, 'failed' => 0];
+    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0];
     foreach (AuditBundle::bundles() as $name) {
       if ($this->bundle !== '' && $name !== $this->bundle) {
         continue;
@@ -70,11 +73,19 @@ class AuditController extends Controller
         continue;
       }
 
+      $playerId = $this->existingId('player', $meta['player_id'] ?? null);
+      $targetId = $this->existingId('target', $meta['target_id'] ?? null);
+      if (!$this->incomplete && ($playerId === null || $targetId === null)) {
+        $this->stdout("$name: no player or no target, not imported (use --incomplete=1)\n");
+        $stats['incomplete']++;
+        continue;
+      }
+
       if ($session === null) {
         $session = new AuditSession(['bundle' => $name]);
       }
-      $session->player_id = $this->existingId('player', $meta['player_id'] ?? null);
-      $session->target_id = $this->existingId('target', $meta['target_id'] ?? null);
+      $session->player_id = $playerId;
+      $session->target_id = $targetId;
       list($from, $to) = AuditBundle::timeRange($dir);
       $session->started_at = $from === null ? null : date('Y-m-d H:i:s', (int)$from);
       $session->ended_at = $to === null ? null : date('Y-m-d H:i:s', (int)$to);
@@ -100,7 +111,7 @@ class AuditController extends Controller
         $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
       }
     }
-    $this->stdout(sprintf("imported=%d skipped=%d purged=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['live'], $stats['failed']));
+    $this->stdout(sprintf("imported=%d skipped=%d purged=%d incomplete=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['incomplete'], $stats['live'], $stats['failed']));
     return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
   }
 
