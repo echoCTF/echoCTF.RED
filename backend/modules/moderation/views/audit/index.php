@@ -11,7 +11,7 @@ use app\modules\moderation\models\AuditSession;
 
 $this->title = 'Audit Sessions';
 $this->params['breadcrumbs'][] = ['label' => 'Moderation'];
-$this->params['breadcrumbs'][] = $this->title;
+$this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
 ?>
 <div class="audit-index">
   <h1><?= Html::encode($this->title) ?></h1>
