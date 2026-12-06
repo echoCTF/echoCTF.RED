@@ -223,7 +223,12 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         // fixed widths for the short columns, the command takes the rest and wraps
         'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
         'rowOptions' => function ($c) {
-          return ($c['group'] ?? '') === '' ? [] : ['class' => 'table-secondary'];
+          $g = $c['group'] ?? '';
+          if ($g === 'PIPELINE?') {
+            // a guess (no pipe data in the bundle): pink
+            return ['style' => '--bs-table-bg:#ffd6e7;background-color:#ffd6e7'];
+          }
+          return ($g === '' || $g === 'PIPELINE') ? [] : ['class' => 'table-secondary'];
         },
         'columns' => [
           ['attribute' => 'n', 'label' => '#', 'headerOptions' => ['style' => 'width:60px']],
@@ -254,7 +259,8 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
             'format' => 'raw',
             'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
             'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
-              . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'uncheck' => '0', 'value' => '1']),
+              . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+              . Html::activeCheckbox($commandSearch, 'guess_pipelines', ['label' => 'Guess pipelines', 'uncheck' => '0', 'value' => '1']),
             'value' => function ($c) {
               if (($c['group'] ?? '') === '') {
                 return Html::encode($c['cmd']);

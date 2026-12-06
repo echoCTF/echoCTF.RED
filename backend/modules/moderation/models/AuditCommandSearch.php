@@ -20,13 +20,15 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string '1' leaves the healthcheck rows out of the list */
   public $hide_healthcheck;
+  /** @var string '1' guesses the pipelines of a bundle without pipe data, otherwise they are plain commands */
+  public $guess_pipelines;
   public $exe;
   public $cmd;
 
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck', 'guess_pipelines'], 'safe'],
     ];
   }
 
@@ -40,7 +42,7 @@ class AuditCommandSearch extends Model
         return true;
       }
     }
-    return $this->hide_healthcheck === '1';
+    return $this->hide_healthcheck === '1' || $this->guess_pipelines === '1';
   }
 
   private function matches($r, $exact, $like)
@@ -81,6 +83,15 @@ class AuditCommandSearch extends Model
         return $r['group'] === '';
       }));
     }
+    if ($this->guess_pipelines !== '1') {
+      // the guessed pipelines are plain commands
+      $rows = array_map(function ($r) {
+        if ($r['chain'] !== null && !$r['exact']) {
+          $r['chain'] = null;
+        }
+        return $r;
+      }, $rows);
+    }
     $all = $rows;
     $matching = [];
     foreach ($all as $r) {
@@ -90,13 +101,19 @@ class AuditCommandSearch extends Model
     }
     // the stages of a pipeline stay together, the pipeline is listed when one of them matches
     $pipes = [];
+    $chains = [];
     foreach ($all as $r) {
       if ($r['pipe'] !== null && isset($matching[$r['n']])) {
         $pipes[$r['pipe']] = true;
       }
+      if ($r['chain'] !== null && isset($matching[$r['n']])) {
+        $chains[$r['chain']] = true;
+      }
     }
-    $rows = array_values(array_filter($all, function ($r) use ($matching, $pipes) {
-      return isset($matching[$r['n']]) || ($r['pipe'] !== null && isset($pipes[$r['pipe']]));
+    $rows = array_values(array_filter($all, function ($r) use ($matching, $pipes, $chains) {
+      return isset($matching[$r['n']])
+        || ($r['pipe'] !== null && isset($pipes[$r['pipe']]))
+        || ($r['chain'] !== null && isset($chains[$r['chain']]));
     }));
 
     // the execs of one healthcheck run that match the filters become one row that expands to them
@@ -149,7 +166,35 @@ class AuditCommandSearch extends Model
       $row['members'] = $items;
       $plain[] = $row;
     }
-    $rows = $plain;
+
+    // the stages of one pipeline become one row that expands to them
+    $stages = [];
+    $rows = [];
+    foreach ($plain as $r) {
+      if ($r['chain'] === null) {
+        $rows[] = $r;
+      } else {
+        $stages[$r['chain']][] = $r;
+      }
+    }
+    foreach ($stages as $members) {
+      usort($members, function ($a, $b) {
+        return $a['stage'] <=> $b['stage'];
+      });
+      $count = count($members);
+      $row = $members[0];
+      $row['group'] = $row['exact'] ? 'PIPELINE' : 'PIPELINE?';
+      $row['cmd'] = ($row['exact'] ? 'PIPELINE (' : 'PIPELINE? (5 ms rule, ') . $count . ' command' . ($count === 1 ? '' : 's') . '): '
+        . implode(' | ', array_column($members, 'cmd'));
+      $row['exe'] = implode(' | ', array_column($members, 'exe'));
+      $row['pid'] = implode(',', array_column($members, 'pid'));
+      $first = $members[array_search(min(array_column($members, 'n')), array_column($members, 'n'))];
+      $row['n'] = $first['n'];
+      $row['offset'] = $first['offset'];
+      $row['gap'] = $first['gap'];
+      $row['members'] = $members;
+      $rows[] = $row;
+    }
 
     return new ArrayDataProvider([
       'allModels' => $rows,
