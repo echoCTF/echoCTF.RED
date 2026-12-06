@@ -6,6 +6,7 @@ use Yii;
 use yii\helpers\ArrayHelper;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
+use app\modules\activity\models\PlayerTargetTraffic;
 use app\modules\frontend\models\Player;
 use app\modules\gameplay\models\Target;
 use app\modules\moderation\models\Abuser;
@@ -103,6 +104,8 @@ class AuditController extends \app\components\BaseController
     return $this->render('view', [
       'model' => $model,
       'commands' => $commands,
+      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
+        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandProvider,
       'casts' => $casts,
