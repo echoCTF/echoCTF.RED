@@ -96,7 +96,7 @@ $duration = function ($seconds) use ($fmt) {
         'attribute' => 'target',
         'format' => 'raw',
         'value' => function ($row) {
-          return Html::a(Html::encode($row['target']), ['/infrastructure/target/view', 'id' => $row['target_id']], ['data-pjax' => 0])
+          return Html::a(Html::encode($row['target']), ['/infrastructure/target/full-view', 'id' => $row['target_id']], ['data-pjax' => 0])
             . '<br><small class="text-muted">' . (int) $row['target_solves'] . ' solves</small>';
         },
       ],
