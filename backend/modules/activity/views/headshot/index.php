@@ -43,6 +43,20 @@ yii\bootstrap5\Modal::end();
         'value' => 'target.name',
       ],
       'timer',
+      [
+        'attribute' => 'target_timer',
+        'label' => 'Timer',
+        'filter' => ['1' => 'yes', '0' => 'no'],
+        'value' => function ($model) {
+          return $model->target->timer ? 'yes' : 'no';
+        },
+      ],
+      [
+        'attribute' => 'academic',
+        'class' => 'app\components\columns\AcademicColumn',
+        'value' => 'player.academicShort',
+        'contentOptions' => ['class' => 'small'],
+      ],
       'first',
       [
         'attribute' => 'rating',
