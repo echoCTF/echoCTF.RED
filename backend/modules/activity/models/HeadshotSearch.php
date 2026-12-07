@@ -23,8 +23,8 @@ class HeadshotSearch extends Headshot
     public function rules()
     {
         return [
-            [['player_id', 'target_id','timer','first','rating','academic','target_timer'], 'integer'],
-            [['created_at', 'username', 'fqdn', 'ipoctet','name'], 'safe'],
+            [['player_id', 'target_id','first','rating','academic','target_timer'], 'integer'],
+            [['timer', 'created_at', 'username', 'fqdn', 'ipoctet','name'], 'safe'],
         ];
     }
     public function attributes()
@@ -71,11 +71,11 @@ class HeadshotSearch extends Headshot
             'player_id' => $this->player_id,
             'target_id' => $this->target_id,
             'first' => $this->first,
-            'headshot.timer' => $this->timer,
             'rating' => $this->rating,
             'player.academic' => $this->academic,
             'target.timer' => $this->target_timer,
         ]);
+        $query->andFilterCompare('headshot.timer', $this->timer);
         $query->andFilterWhere(['like', 'headshot.created_at', $this->created_at]);
         $query->andFilterWhere(['like', 'player.username', $this->username]);
         $query->andFilterWhere(['like', 'target.name', $this->name]);

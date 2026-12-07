@@ -20,9 +20,9 @@ class PlayerBandwidthSearch extends PlayerBandwidth
   public function rules()
   {
     return [
-      [['id', 'player_id', 'bytes_received', 'bytes_sent', 'duration'], 'integer'],
+      [['id', 'player_id'], 'integer'],
       [['vpn_local_address', 'username'], 'filter', 'filter' => 'trim'],
-      [['ts', 'username', 'vpn_local_address'], 'safe'],
+      [['ts', 'username', 'vpn_local_address', 'bytes_received', 'bytes_sent', 'duration'], 'safe'],
     ];
   }
 
@@ -73,10 +73,10 @@ class PlayerBandwidthSearch extends PlayerBandwidth
     $query->andFilterWhere([
       'id' => $this->id,
       'player_id' => $this->player_id,
-      'bytes_received' => $this->bytes_received,
-      'bytes_sent' => $this->bytes_sent,
-      'duration' => $this->duration,
     ]);
+    $query->andFilterCompare('bytes_received', $this->bytes_received);
+    $query->andFilterCompare('bytes_sent', $this->bytes_sent);
+    $query->andFilterCompare('duration', $this->duration);
     if ($validator->validate($this->vpn_local_address) !== false) {
       [$ip, $mask] = explode('/', $this->vpn_local_address, 2);
       if (filter_var($mask, FILTER_VALIDATE_IP)) {
