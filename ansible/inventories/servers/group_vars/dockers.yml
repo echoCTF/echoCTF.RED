@@ -64,7 +64,9 @@ pre_apt:
  - python3-requests
  - python3-docker
  - sudo
- - rsync
+ - bpftool
+ - unzip
+ - zip
 
 post_apt:
  - docker-ce
