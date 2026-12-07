@@ -9,7 +9,7 @@ use Yii;
  *
  * @property int $id
  * @property string $bundle
- * @property int|null $bundle_version layout version of the bundle, 1 for bundles that carry no version
+ * @property int $bundle_version layout version of the bundle, the column defaults to 1
  * @property int|null $player_id
  * @property int|null $target_id
  * @property string|null $started_at
