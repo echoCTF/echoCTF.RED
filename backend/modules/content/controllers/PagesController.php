@@ -5,6 +5,7 @@ namespace app\modules\content\controllers;
 use Yii;
 use app\modules\content\models\Pages;
 use app\modules\content\models\PagesSearch;
+use app\modules\settings\models\UrlRoute;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
@@ -71,6 +72,14 @@ class PagesController extends \app\components\BaseController
     $model = new Pages();
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
+      if ($model->createRoute) {
+        $route = new UrlRoute(['source' => '<slug:' . $model->slug . '>', 'destination' => 'static-page/view']);
+        if ($route->save()) {
+          Yii::$app->session->addFlash('success', Yii::t('app', 'URL route created for the slug.'));
+        } else {
+          Yii::$app->session->addFlash('warning', Yii::t('app', 'The page was created but the URL route was not: {errors}', ['errors' => implode(' ', $route->getErrorSummary(true))]));
+        }
+      }
       return $this->redirect(['view', 'id' => $model->id]);
     }
 
