@@ -85,6 +85,8 @@ class AuditController extends Controller
       if ($session === null) {
         $session = new AuditSession(['bundle' => $name]);
       }
+      // bundles written before the sensor recorded a version are version 1
+      $session->bundle_version = isset($meta['bundle_version']) && ctype_digit((string)$meta['bundle_version']) ? (int)$meta['bundle_version'] : 1;
       $session->player_id = $playerId;
       $session->target_id = $targetId;
       list($from, $to) = AuditBundle::timeRange($dir);

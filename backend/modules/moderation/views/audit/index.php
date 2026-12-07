@@ -17,7 +17,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
   <h1><?= Html::encode($this->title) ?></h1>
 
   <?php
-  $filterFields = ['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'min_score', 'min_casts'];
+  $filterFields = ['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'bundle_version', 'lifetime', 'casts', 'score'];
   $total = $dataProvider->getTotalCount();
   $ops = [
     'set-deleted' => 'Set deleted',
@@ -74,6 +74,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
           return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace']);
         },
       ],
+      ['attribute' => 'bundle_version', 'label' => 'Bundle version'],
       [
         'attribute' => 'username',
         'label' => 'Player',
@@ -87,21 +88,14 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       'ended_at',
       [
         'attribute' => 'lifetime',
-        'filter' => false,
         'format' => 'raw',
         'value' => function ($m) {
           $s = $m->lifetime;
           return $s === null ? '' : Html::tag('span', $s, ['title' => Yii::$app->formatter->asDuration($s)]);
         },
       ],
-      [
-        'attribute' => 'casts',
-        'filter' => Html::activeTextInput($searchModel, 'min_casts', ['class' => 'form-control', 'type' => 'number', 'min' => 0, 'placeholder' => 'min']),
-      ],
-      [
-        'attribute' => 'score',
-        'filter' => Html::activeTextInput($searchModel, 'min_score', ['class' => 'form-control', 'type' => 'number', 'placeholder' => 'min']),
-      ],
+      'casts',
+      'score',
       [
         'attribute' => 'verdict',
         'filter' => AuditSession::VERDICTS,

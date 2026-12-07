@@ -46,6 +46,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     Player: <?= $model->player_id === null ? '-' : ProfileLink::widget(['player_id' => $model->player_id, 'username' => $model->player->username ?? '', 'actions' => false]) ?>
     &middot; Target: <?= $model->target === null ? '-' : Html::a(Html::encode($model->target->name), ['/infrastructure/target/full-view', 'id' => $model->target_id]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
+    &middot; bundle version <?= Html::encode($model->bundle_version) ?>
     &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
   </p>
 

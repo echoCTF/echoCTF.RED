@@ -9,6 +9,7 @@ use Yii;
  *
  * @property int $id
  * @property string $bundle
+ * @property int $bundle_version layout version of the bundle, the column defaults to 1
  * @property int|null $player_id
  * @property int|null $target_id
  * @property string|null $started_at
@@ -52,7 +53,7 @@ class AuditSession extends \yii\db\ActiveRecord
   {
     return [
       [['bundle'], 'required'],
-      [['player_id', 'target_id', 'score', 'casts'], 'integer'],
+      [['player_id', 'target_id', 'score', 'casts', 'bundle_version'], 'integer'],
       [['review_status'], 'in', 'range' => array_keys(self::REVIEW_STATUSES)],
     ];
   }
