@@ -98,6 +98,33 @@
       group: root
       mode: '0440'
 
+  - name: Download Go
+    when:
+      - versions is defined
+      - versions.go is defined
+    ansible.builtin.get_url:
+      url: https://go.dev/dl/go{{versions.go|default('1.27.0')}}.linux-amd64.tar.gz
+      dest: /tmp/go{{versions.go|default('1.27.0')}}.linux-amd64.tar.gz
+      mode: '0644'
+
+  - name: Extract Go to /usr/local
+    when:
+      - versions is defined
+      - versions.go is defined
+    ansible.builtin.unarchive:
+      src: /tmp/go{{versions.go|default('1.27.0')}}.linux-amd64.tar.gz
+      dest: /usr/local
+      remote_src: true
+      creates: /usr/local/go/bin/go
+
+  - name: Add Go to the system-wide PATH
+    when:
+      - versions is defined
+      - versions.go is defined
+    ansible.builtin.lineinfile:
+      path: /etc/profile
+      line: 'export PATH=$PATH:/usr/local/go/bin'
+
 - name: Configure docker servers for echoCTF
   hosts: all
   gather_facts: true
