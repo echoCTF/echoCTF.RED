@@ -39,6 +39,7 @@ class AuditSessionSearch extends AuditSession
         'attributes' => [
           'id',
           'bundle',
+          'bundle_version',
           'score',
           'casts',
           'verdict',

@@ -74,6 +74,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
           return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace']);
         },
       ],
+      ['attribute' => 'bundle_version', 'label' => 'Bundle version', 'filter' => false],
       [
         'attribute' => 'username',
         'label' => 'Player',
