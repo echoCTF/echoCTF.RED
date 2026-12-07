@@ -43,6 +43,7 @@ class DockerContainer extends Model
   public $rootable;
   public $difficulty;
   public $player_type;
+  public $healthcheck;
   private $container;
   private $client;
   private $docker;
@@ -217,45 +218,52 @@ class DockerContainer extends Model
   }
 
   /**
-   * Build the container healthcheck override from the target `parameters` json.
-   * It overrides the HEALTHCHECK of the image, eg. to disable it altogether:
+   * Build the container healthcheck override from the target `healthcheck` flag
+   * and the target `parameters` json. A target with healthcheck = 0 gets
+   * {"Test":["NONE"]} on its own, the `parameters` Healthcheck is merged over it
+   * so the last one wins, eg. to disable the HEALTHCHECK of the image:
    * {"Healthcheck":{"Test":["NONE"]}}
    * Supported keys: Test, Interval, Timeout, StartPeriod, StartInterval (nanoseconds) and Retries.
    *
-   * @return HealthConfig|null null when the parameters do not override the healthcheck
+   * @return HealthConfig|null null when neither the target nor the parameters override the healthcheck
    */
   public function getHealthConfig()
   {
-    if (empty($this->parameters)) {
+    $hc = [];
+    if ($this->healthcheck !== null && !$this->healthcheck) {
+      $hc['Test'] = ['NONE'];
+    }
+    if (!empty($this->parameters)) {
+      try {
+        $decoded = \yii\helpers\Json::decode($this->parameters, true);
+      } catch (\Throwable $e) {
+        $decoded = null;
+      }
+      if (is_array($decoded) && isset($decoded['Healthcheck']) && is_array($decoded['Healthcheck'])) {
+        $hc = array_merge($hc, $decoded['Healthcheck']);
+      }
+    }
+    if (empty($hc)) {
       return null;
     }
-    try {
-      $decoded = \yii\helpers\Json::decode($this->parameters, false);
-    } catch (\Throwable $e) {
-      return null;
-    }
-    if (!is_object($decoded) || !isset($decoded->Healthcheck) || !is_object($decoded->Healthcheck)) {
-      return null;
-    }
-    $hc = $decoded->Healthcheck;
     $config = new HealthConfig();
-    if (isset($hc->Test) && is_array($hc->Test)) {
-      $config->setTest(array_map('strval', $hc->Test));
+    if (isset($hc['Test']) && is_array($hc['Test'])) {
+      $config->setTest(array_map('strval', $hc['Test']));
     }
-    if (isset($hc->Interval)) {
-      $config->setInterval(intval($hc->Interval));
+    if (isset($hc['Interval'])) {
+      $config->setInterval(intval($hc['Interval']));
     }
-    if (isset($hc->Timeout)) {
-      $config->setTimeout(intval($hc->Timeout));
+    if (isset($hc['Timeout'])) {
+      $config->setTimeout(intval($hc['Timeout']));
     }
-    if (isset($hc->Retries)) {
-      $config->setRetries(intval($hc->Retries));
+    if (isset($hc['Retries'])) {
+      $config->setRetries(intval($hc['Retries']));
     }
-    if (isset($hc->StartPeriod)) {
-      $config->setStartPeriod(intval($hc->StartPeriod));
+    if (isset($hc['StartPeriod'])) {
+      $config->setStartPeriod(intval($hc['StartPeriod']));
     }
-    if (isset($hc->StartInterval)) {
-      $config->setStartInterval(intval($hc->StartInterval));
+    if (isset($hc['StartInterval'])) {
+      $config->setStartInterval(intval($hc['StartInterval']));
     }
     return $config;
   }
