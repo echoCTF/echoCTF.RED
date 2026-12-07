@@ -20,7 +20,7 @@ use yii\grid\GridView;
       'attribute' => 'timer',
       'format' => 'html',
       'value' => function ($model) {
-        return Html::tag('abbr', Yii::$app->formatter->asDuration($model->timer), ['title'=> $model->timer]);
+        return Html::tag('abbr', Yii::$app->formatter->asDuration($model->timer), ['title' => $model->timer]);
       }
     ],
     'first:boolean',
@@ -29,12 +29,16 @@ use yii\grid\GridView;
       'attribute' => 'created_at',
       'format' => 'html',
       'value' => function ($model) {
-        return Html::tag('abbr', $model->created_at_ago, ['title'=> $model->created_at]);
+        return Html::tag('abbr', $model->created_at_ago, ['title' => $model->created_at]);
       }
     ],
     [
       'class' => 'yii\grid\ActionColumn',
       'template' => '{delete} {zero}',
+      'urlCreator' => function ($action, $model, $key, $index) {
+        return Url::to(['/activity/headshot/' . $action, 'player_id' => $model->player_id, 'target_id' => $model->target_id]);
+      },
+
       'header' => Html::a(
         '<i class="fab fa-creative-commons-zero"></i>',
         ['/activity/headshot/zero-filtered'],
