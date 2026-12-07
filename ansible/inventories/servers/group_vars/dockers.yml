@@ -68,6 +68,8 @@ pre_apt:
  - unzip
  - zip
 
+#versions:
+#  go: 1.27.4
 post_apt:
  - docker-ce
 
