@@ -12,14 +12,12 @@ class AuditSessionSearch extends AuditSession
 {
   public $username;
   public $target_name;
-  public $min_score;
-  public $min_casts;
 
   public function rules()
   {
     return [
-      [['id', 'player_id', 'target_id', 'min_score', 'min_casts'], 'integer'],
-      [['bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at'], 'safe'],
+      [['id', 'player_id', 'target_id'], 'integer'],
+      [['bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'score', 'casts', 'lifetime', 'bundle_version'], 'safe'],
     ];
   }
 
@@ -96,11 +94,10 @@ class AuditSessionSearch extends AuditSession
     $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
-    if ($this->min_score !== null && $this->min_score !== '') {
-      $query->andWhere(['>=', 's.score', (int)$this->min_score]);
-    }
-    if ($this->min_casts !== null && $this->min_casts !== '') {
-      $query->andWhere(['>=', 's.casts', (int)$this->min_casts]);
-    }
+    // a number, or an operator and a number: 5, =5, >5, >=5, <5, <=5, !=5
+    $query->andFilterCompare('s.bundle_version', $this->bundle_version);
+    $query->andFilterCompare('s.lifetime', $this->lifetime);
+    $query->andFilterCompare('s.casts', $this->casts);
+    $query->andFilterCompare('s.score', $this->score);
   }
 }
