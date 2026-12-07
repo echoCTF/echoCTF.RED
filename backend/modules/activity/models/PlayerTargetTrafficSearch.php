@@ -16,9 +16,9 @@ class PlayerTargetTrafficSearch extends PlayerTargetTraffic
   public function rules()
   {
     return [
-      [['player_id', 'target_id', 'packets_sent', 'packets_received', 'bytes_sent', 'bytes_received'], 'integer'],
+      [['player_id', 'target_id'], 'integer'],
       [['username', 'target_name'], 'filter', 'filter' => 'trim'],
-      [['username', 'target_name', 'first_seen', 'last_seen'], 'safe'],
+      [['username', 'target_name', 'first_seen', 'last_seen', 'packets_sent', 'packets_received', 'bytes_sent', 'bytes_received'], 'safe'],
     ];
   }
 
@@ -55,11 +55,10 @@ class PlayerTargetTrafficSearch extends PlayerTargetTraffic
     $query->andFilterWhere([
       'player_target_traffic.player_id' => $this->player_id,
       'player_target_traffic.target_id' => $this->target_id,
-      'player_target_traffic.packets_sent' => $this->packets_sent,
-      'player_target_traffic.packets_received' => $this->packets_received,
-      'player_target_traffic.bytes_sent' => $this->bytes_sent,
-      'player_target_traffic.bytes_received' => $this->bytes_received,
     ]);
+    foreach (['packets_sent', 'packets_received', 'bytes_sent', 'bytes_received'] as $attr) {
+      $query->andFilterCompare('player_target_traffic.' . $attr, $this->$attr);
+    }
 
     $query->andFilterWhere(['like', 'player.username', $this->username]);
     $query->andFilterWhere(['like', 'target.name', $this->target_name]);

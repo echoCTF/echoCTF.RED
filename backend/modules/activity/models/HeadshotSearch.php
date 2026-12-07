@@ -15,19 +15,21 @@ class HeadshotSearch extends Headshot
   public $fqdn;
   public $ipoctet;
   public $name;
+  public $academic;
+  public $target_timer;
     /**
      * {@inheritdoc}
      */
     public function rules()
     {
         return [
-            [['player_id', 'target_id','timer','first','rating'], 'integer'],
-            [['created_at', 'username', 'fqdn', 'ipoctet','name'], 'safe'],
+            [['player_id', 'target_id','first','rating','academic','target_timer'], 'integer'],
+            [['timer', 'created_at', 'username', 'fqdn', 'ipoctet','name'], 'safe'],
         ];
     }
     public function attributes()
     {
-        return array_merge(parent::attributes(), ['username', 'name']);
+        return array_merge(parent::attributes(), ['username', 'name', 'academic', 'target_timer']);
     }
     /**
      * {@inheritdoc}
@@ -69,9 +71,11 @@ class HeadshotSearch extends Headshot
             'player_id' => $this->player_id,
             'target_id' => $this->target_id,
             'first' => $this->first,
-            'headshot.timer' => $this->timer,
             'rating' => $this->rating,
+            'player.academic' => $this->academic,
+            'target.timer' => $this->target_timer,
         ]);
+        $query->andFilterCompare('headshot.timer', $this->timer);
         $query->andFilterWhere(['like', 'headshot.created_at', $this->created_at]);
         $query->andFilterWhere(['like', 'player.username', $this->username]);
         $query->andFilterWhere(['like', 'target.name', $this->name]);
@@ -88,6 +92,14 @@ class HeadshotSearch extends Headshot
                   'name' => [
                       'asc' => ['target.name' => SORT_ASC],
                       'desc' => ['target.name' => SORT_DESC],
+                  ],
+                  'academic' => [
+                      'asc' => ['player.academic' => SORT_ASC],
+                      'desc' => ['player.academic' => SORT_DESC],
+                  ],
+                  'target_timer' => [
+                      'asc' => ['target.timer' => SORT_ASC],
+                      'desc' => ['target.timer' => SORT_DESC],
                   ],
                   'ipoctet' => [
                       'asc' => ['target.ip' => SORT_ASC],

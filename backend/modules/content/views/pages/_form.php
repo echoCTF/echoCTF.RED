@@ -20,6 +20,10 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'body')->textArea(['maxlength' => true,'rows'=>20,'style'=>'font-family: monospace']) ?>
 
+    <?php if ($model->isNewRecord): ?>
+    <?= $form->field($model, 'createRoute')->checkbox()->hint('Create the URL route for the slug (<code>&lt;slug:myurl&gt;</code> => <code>static-page/view</code>) so the page becomes visible in the frontend') ?>
+    <?php endif; ?>
+
     <div class="form-group">
         <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>
     </div>

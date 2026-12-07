@@ -18,6 +18,11 @@ use Yii;
 class Pages extends \yii\db\ActiveRecord
 {
     /**
+     * @var bool Create the URL route (`<slug:slug>` => `static-page/view`) on page creation
+     */
+    public $createRoute = false;
+
+    /**
      * {@inheritdoc}
      */
     public static function tableName()
@@ -33,6 +38,7 @@ class Pages extends \yii\db\ActiveRecord
         return [
             [['slug'], 'required'],
             [['metatags', 'body','slug'], 'string'],
+            [['createRoute'], 'boolean'],
             [['created_at', 'updated_at'], 'safe'],
             [['title'], 'string', 'max' => 255],
         ];
@@ -49,6 +55,7 @@ class Pages extends \yii\db\ActiveRecord
             'title' => Yii::t('app', 'Title'),
             'slug' => Yii::t('app', 'Slug'),
             'body' => Yii::t('app', 'Body'),
+            'createRoute' => Yii::t('app', 'Create URL route'),
             'created_at' => Yii::t('app', 'Created At'),
             'updated_at' => Yii::t('app', 'Updated At'),
         ];
