@@ -129,7 +129,7 @@ class HeadshotController extends \app\components\BaseController
   {
     $this->findModel($player_id, $target_id)->delete();
 
-    return $this->redirect(['index']);
+    return $this->redirectBack();
   }
 
   /**
