@@ -72,7 +72,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Abuser', 'url' => ['index']];
             'data-method' => 'POST',
             'data' => [
               'method' => 'post',
-              'params' => $searchModel->attributes,
+              'params' => Yii::$app->request->get('AbuserSearch', []),
               'confirm' => 'Are you sure you want to delete the currently filtered records?',
             ],
           ]
