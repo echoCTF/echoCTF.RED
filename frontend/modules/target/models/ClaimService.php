@@ -3,7 +3,6 @@
 namespace app\modules\target\models;
 
 use Yii;
-use yii\helpers\Html;
 use app\models\Player;
 use app\models\PlayerTreasure;
 use app\modules\target\models\TargetPlayerState as TPS;
@@ -123,15 +122,15 @@ class ClaimService
         try {
           $points = intval(Yii::$app->sys->claim_rate_penalty);
           $penalize = $points > 0 && Yii::$app->sys->apply_abuse_penalties !== false;
-          $message = fn(string $flag) => Yii::t('app', 'Submitted flag [{flag}] too fast: {count} submissions within {window} seconds, the limit is {limit}', ['flag' => $flag, 'count' => $count, 'window' => $window, 'limit' => $limit]);
-          $flag = mb_substr($code, 0, 60);
+          $details = ['count' => $count, 'window' => $window, 'limit' => $limit];
           if ($penalize) {
-            FailedClaimHandler::penalize((int) $player->id, -$points, mb_substr($message(Html::encode($flag)), 0, 255));
+            // the stream is public, so its message does not include the flag
+            FailedClaimHandler::penalize((int) $player->id, -$points, Yii::t('app', 'Submitted flags too fast: {count} submissions within {window} seconds, the limit is {limit}', $details));
           }
           FailedClaimHandler::logAbuse([
             'player_id' => (int) $player->id,
             'title' => $code,
-            'body' => $message($flag),
+            'body' => Yii::t('app', 'Submitted flag [{flag}] too fast: {count} submissions within {window} seconds, the limit is {limit}', ['flag' => mb_substr($code, 0, 60)] + $details),
             'reason' => 'rapid_claim',
             'model' => 'failed_claim',
             'points' => $penalize ? -$points : 0,
