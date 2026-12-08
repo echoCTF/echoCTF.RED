@@ -69,7 +69,7 @@ class GroupingFilter extends \yii\db\ActiveRecord
     return [
       'id' => Yii::t('app', 'ID'),
       'name' => Yii::t('app', 'Name'),
-      'filter' => Yii::t('app', 'Filter'),
+      'filter' => Yii::t('app', 'Filter Type'),
       'value' => Yii::t('app', 'Value'),
       'grouping' => Yii::t('app', 'Grouping'),
       'priority' => Yii::t('app', 'Priority'),
