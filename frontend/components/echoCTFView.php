@@ -11,7 +11,6 @@ class echoCTFView extends \yii\web\View
 {
   public $loadLayoutOverrides = false;
   public $_layout_title;
-  public $_title;
   public $_url;
   public $_fluid;
   public $_image;
@@ -59,10 +58,17 @@ class echoCTFView extends \yii\web\View
     return $this->_image;
   }
 
+  /**
+   * The title used by the social tags, title is null on pjax requests
+   */
+  private function socialTitle()
+  {
+    return trim($this->title !== null ? $this->title : \Yii::$app->sys->event_name);
+  }
+
   public function getOg_title()
   {
-    if ($this->_title === null)
-      return ['property' => 'og:title', 'content' => trim($this->title)];
+    return ['property' => 'og:title', 'content' => $this->socialTitle()];
   }
 
   public function getOg_description()
@@ -97,7 +103,7 @@ class echoCTFView extends \yii\web\View
 
   public function getTwitter_title()
   {
-    return ['name' => 'twitter:title', 'content' => $this->title];
+    return ['name' => 'twitter:title', 'content' => $this->socialTitle()];
   }
 
   public function getTwitter_description()
