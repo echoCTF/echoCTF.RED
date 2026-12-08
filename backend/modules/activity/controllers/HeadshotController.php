@@ -180,11 +180,17 @@ class HeadshotController extends \app\components\BaseController
     $transaction = $db->beginTransaction();
     try {
       $model = $this->findModel($player_id, $target_id);
-      $model->zero();
+      $model->zero(Yii::$app->request->post('message'));
 
-      // Send a notification to the player about what just happened.
-      $model->player->notify('swal:error', 'Headshot and points zeroed out!!!', 'Your timer and points for the headshot on target ' . $model->target->name . ' have been zeroed out. Feel free to contact the moderators for any clarification as to why this happened.');
+      // Send a notification to the player about what just happened, when asked to.
+      if (Yii::$app->request->post('notify')) {
+        $model->player->notify('swal:error', 'Headshot and points zeroed out!!!', 'Your timer and points for the headshot on target ' . $model->target->name . ' have been zeroed out. Feel free to contact the moderators for any clarification as to why this happened.');
+      }
       $transaction->commit();
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Zeroed the headshot of [{player}] on [{target}].', [
+        'player' => Html::encode($model->player->username),
+        'target' => Html::encode($model->target->name),
+      ]));
     } catch (\Throwable $e) {
       $transaction->rollBack();
       \Yii::$app->getSession()->setFlash('error', Yii::t('app', 'Failed to zero out headshot details. {exception}', ['exception' => Html::encode($e->getMessage())]));

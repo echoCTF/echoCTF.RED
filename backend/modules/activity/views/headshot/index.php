@@ -85,12 +85,10 @@ yii\bootstrap5\Modal::end();
         'buttons' => [
           'zero' => function ($url, $model) {
             return Html::a('<i class="fab fa-creative-commons-zero"></i>', ['/activity/headshot/zero', 'player_id' => $model->player_id, 'target_id' => $model->target_id], [
-              'class' => '',
+              'class' => 'zero-headshot',
               'title' => 'Zero out headshot and points',
-              'data' => [
-                'confirm' => 'This operation zeroes out the current headshot timer and points for the player, it also activates the writeup for this player & target (if any). Are you absolutely sure you absolutely sure about this?',
-                'method' => 'post',
-              ],
+              'data-pjax' => '0',
+              'data-description' => 'This operation zeroes out the current headshot timer and points for the player, it also activates the writeup for this player & target (if any). Are you absolutely sure you absolutely sure about this?',
             ]);
           },
         ]
@@ -101,5 +99,7 @@ yii\bootstrap5\Modal::end();
   ]); ?>
 
   <?php Pjax::end(); ?>
+
+  <?= $this->render('_zero_modal', ['notifyDefault' => true]) ?>
 
 </div>

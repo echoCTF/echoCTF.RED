@@ -93,7 +93,7 @@ class Stream extends StreamAR
 
   public function getAbuseMessage()
   {
-    if ($this->player->teamPlayer) {
+    if (\Yii::$app->sys->team_required === true && $this->player->teamPlayer) {
       $prefix = sprintf(
         "<img src='/images/avatars/team/%d.png' class='rounded' width='25px'> <b><code>%s</code></b> %s",
         $this->player->team->id,
@@ -109,7 +109,7 @@ class Stream extends StreamAR
       );
     }
 
-    return sprintf(\Yii::t('app', "%s %s %s"), $prefix, $this->title, $this->suffix);
+    return sprintf("%s %s%s", $prefix, $this->title, $this->suffix);
   }
 
   public function getHeadshotMessage()
