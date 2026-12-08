@@ -494,7 +494,7 @@ class PlayerController extends \app\components\BaseController
         $model->bandwidthExclusion->delete();
         Yii::$app->session->setFlash('success', Yii::t('app', 'Bandwidth recording enabled for player [{username}].', ['username' => Html::encode($model->username)]));
       } else {
-        (new \app\modules\activity\models\PlayerBandwidthExclusion(['player_id' => $model->id]))->save(false);
+        (new \app\modules\frontend\models\PlayerBandwidthExclusion(['player_id' => $model->id]))->save(false);
         Yii::$app->session->setFlash('success', Yii::t('app', 'Bandwidth recording disabled for player [{username}].', ['username' => Html::encode($model->username)]));
       }
     } catch (\Throwable $e) {

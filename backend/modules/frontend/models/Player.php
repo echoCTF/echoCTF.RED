@@ -5,7 +5,6 @@ namespace app\modules\frontend\models;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\Expression;
-use app\modules\activity\models\PlayerBandwidthExclusion;
 use app\modules\activity\models\PlayerQuestion;
 use app\modules\activity\models\PlayerTreasure;
 use app\modules\activity\models\SpinQueue;

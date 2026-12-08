@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\activity\models;
+namespace app\modules\frontend\models;
 
 use Yii;
 
@@ -12,6 +12,8 @@ use Yii;
  *
  * @property int $player_id
  * @property string $created_at
+ *
+ * @property Player $player
  */
 class PlayerBandwidthExclusion extends \yii\db\ActiveRecord
 {
@@ -32,8 +34,17 @@ class PlayerBandwidthExclusion extends \yii\db\ActiveRecord
       [['player_id'], 'required'],
       [['player_id'], 'integer'],
       [['player_id'], 'unique'],
+      [['player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['player_id' => 'id']],
       [['created_at'], 'safe'],
     ];
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery
+   */
+  public function getPlayer()
+  {
+    return $this->hasOne(Player::class, ['id' => 'player_id']);
   }
 
   /**
