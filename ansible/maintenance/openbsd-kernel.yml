@@ -1,0 +1,70 @@
+#!/usr/bin/env ansible-playbook
+# Switch the OpenBSD kernel between the single processor (bsd.sp) and the
+# multiprocessor (bsd.mp) kernel. The change is only staged, the new kernel is
+# used on the next reboot.
+#
+# The kernel defaults to mp, pass -e kernel=sp to use the single processor kernel.
+#
+# Usage:
+#   ansible-playbook maintenance/openbsd-kernel.yml -e kernel=sp --limit vpn
+#   ansible-playbook maintenance/openbsd-kernel.yml --limit vpn
+---
+- name: Switch the OpenBSD kernel between bsd.sp and bsd.mp
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    kernel: mp
+    relink_dirs:
+      sp: /usr/share/relink/kernel/GENERIC
+      mp: /usr/share/relink/kernel/GENERIC.MP
+  tasks:
+  - name: Ensure kernel is sp or mp
+    ansible.builtin.assert:
+      that:
+      - kernel in ['sp', 'mp']
+      fail_msg: "kernel must be sp or mp (-e kernel=sp or -e kernel=mp)"
+    run_once: true
+
+  - name: Check the wanted kernel exists
+    ansible.builtin.stat:
+      path: "/bsd.{{ kernel }}"
+      get_checksum: true
+    register: wanted
+
+  - name: Fail when the wanted kernel is missing
+    ansible.builtin.fail:
+      msg: "/bsd.{{ kernel }} does not exist on {{ inventory_hostname }}"
+    when: not wanted.stat.exists
+
+  - name: Check the current kernel
+    ansible.builtin.stat:
+      path: /bsd
+      get_checksum: true
+    register: current
+
+  - name: Check the relink objects of the wanted kernel
+    ansible.builtin.stat:
+      path: "{{ relink_dirs[kernel] }}"
+    register: relink
+
+  - name: Warn when the relink objects of the wanted kernel are missing
+    ansible.builtin.debug:
+      msg: "{{ relink_dirs[kernel] }} is missing on {{ inventory_hostname }}, the kernel cannot be relinked at boot"
+    when: not relink.stat.exists
+
+  - name: Put the wanted kernel in place as /bsd
+    ansible.builtin.copy:
+      src: "/bsd.{{ kernel }}"
+      dest: /bsd
+      remote_src: true
+      owner: root
+      group: wheel
+      mode: preserve
+    when: not current.stat.exists or current.stat.checksum != wanted.stat.checksum
+
+  - name: Report
+    ansible.builtin.debug:
+      msg: >-
+        {{ inventory_hostname }}: /bsd is now bsd.{{ kernel }}, reboot to use it
+        {{ '(no change was needed)' if current.stat.exists and current.stat.checksum == wanted.stat.checksum else '' }}
