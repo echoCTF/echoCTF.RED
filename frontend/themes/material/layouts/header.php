@@ -13,7 +13,7 @@ use yii\helpers\Url;
 <nav class="navbar navbar-expand-lg navbar-transparent navbar-absolute fixed-top">
   <div class="container-fluid">
     <div class="navbar-wrapper">
-      <a class="navbar-brand" href="<?= Html::encode(Yii::$app->request->url) ?>"><?= Html::encode($this->title) ?></a>
+      <a class="navbar-brand" href="<?= Html::encode(Yii::$app->request->url) ?>"><?= Html::encode($this->layout_title) ?></a>
     </div>
     <?php if (!Yii::$app->user->isGuest): ?>
       <div class="justify-content-end">
