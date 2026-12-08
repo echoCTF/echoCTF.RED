@@ -2,7 +2,7 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
-use kartik\tabs\TabsX;
+use app\components\tabsx\TabsX;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\frontend\models\Profile */
