@@ -16,6 +16,7 @@ use yii\data\ArrayDataProvider;
 $this->title = $model->name;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Servers'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
+$isDocker = $model->service === 'docker';
 \yii\web\YiiAsset::register($this);
 ?>
 <div class="server-view">
@@ -65,7 +66,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'content' => $this->render('view/_usage', ['disk' => $disk, 'info' => $info, 'error' => $error]),
             'headerOptions' => ['style' => 'font-weight:bold'],
             'options' => ['id' => 'usage-tab'],
-            'active' => true,
+            'active' => $isDocker,
+            'visible' => $isDocker,
           ],
           [
             'label' => '<i class="fas fa-server"></i> ' . Yii::t('app', 'Instances'),
@@ -108,12 +110,14 @@ $this->params['breadcrumbs'][] = $this->title;
             'headerOptions' => ['style' => 'font-weight:bold'],
             'linkOptions' => ['data-url' => Url::to(['containers', 'id' => $model->id])],
             'options' => ['id' => 'containers-tab'],
+            'visible' => $isDocker,
           ],
           [
             'label' => '<i class="fas fa-layer-group"></i> ' . Yii::t('app', 'Images'),
             'headerOptions' => ['style' => 'font-weight:bold'],
             'linkOptions' => ['data-url' => Url::to(['images', 'id' => $model->id])],
             'options' => ['id' => 'images-tab'],
+            'visible' => $isDocker,
           ],
         ],
       ]) ?>
