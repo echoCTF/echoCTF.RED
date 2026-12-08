@@ -180,7 +180,7 @@ class HeadshotController extends \app\components\BaseController
     $transaction = $db->beginTransaction();
     try {
       $model = $this->findModel($player_id, $target_id);
-      $model->zero();
+      $model->zero(Yii::$app->request->post('message'));
 
       // Send a notification to the player about what just happened.
       $model->player->notify('swal:error', 'Headshot and points zeroed out!!!', 'Your timer and points for the headshot on target ' . $model->target->name . ' have been zeroed out. Feel free to contact the moderators for any clarification as to why this happened.');
