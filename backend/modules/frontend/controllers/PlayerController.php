@@ -59,6 +59,7 @@ class PlayerController extends \app\components\BaseController
           'reset-player-progress' => ['POST'],
           'toggle-academic' => ['POST'],
           'toggle-active' => ['POST'],
+          'toggle-bandwidth' => ['POST'],
           'approve' => ['POST'],
           'reject' => ['POST'],
           'set-deleted' => ['POST'],
@@ -477,6 +478,30 @@ class PlayerController extends \app\components\BaseController
     }
 
     return $this->redirect(['index']);
+  }
+
+  /**
+   * Toggles whether the VPN bandwidth of a player is recorded.
+   * @param integer $id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionToggleBandwidth($id)
+  {
+    $model = $this->findModel($id);
+    try {
+      if ($model->bandwidthExclusion !== null) {
+        $model->bandwidthExclusion->delete();
+        Yii::$app->session->setFlash('success', Yii::t('app', 'Bandwidth recording enabled for player [{username}].', ['username' => Html::encode($model->username)]));
+      } else {
+        (new \app\modules\frontend\models\PlayerBandwidthExclusion(['player_id' => $model->id]))->save(false);
+        Yii::$app->session->setFlash('success', Yii::t('app', 'Bandwidth recording disabled for player [{username}].', ['username' => Html::encode($model->username)]));
+      }
+    } catch (\Throwable $e) {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to toggle bandwidth recording for player [{username}] [{exception}]', ['username' => Html::encode($model->username), 'exception' => Html::encode($e->getMessage())]));
+    }
+
+    return $this->redirect(Yii::$app->request->referrer ?? ['index']);
   }
 
   /**

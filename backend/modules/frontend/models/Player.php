@@ -30,6 +30,62 @@ use yii\helpers\html;
  */
 class Player extends PlayerAR
 {
+  private $_skip_bandwidth;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function rules()
+  {
+    return array_merge(parent::rules(), [
+      [['skip_bandwidth'], 'boolean'],
+    ]);
+  }
+
+  /**
+   * Whether the bandwidth of the player is not recorded.
+   * @return bool
+   */
+  public function getSkip_bandwidth()
+  {
+    if ($this->_skip_bandwidth === null) {
+      $this->_skip_bandwidth = $this->id !== null && PlayerBandwidthExclusion::find()->where(['player_id' => $this->id])->exists();
+    }
+    return $this->_skip_bandwidth;
+  }
+
+  public function setSkip_bandwidth($value)
+  {
+    $this->_skip_bandwidth = (bool) $value;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function afterSave($insert, $changedAttributes)
+  {
+    parent::afterSave($insert, $changedAttributes);
+    if ($this->_skip_bandwidth === null) {
+      return;
+    }
+    if ($this->_skip_bandwidth) {
+      if (!PlayerBandwidthExclusion::find()->where(['player_id' => $this->id])->exists()) {
+        (new PlayerBandwidthExclusion(['player_id' => $this->id]))->save(false);
+      }
+    } else {
+      PlayerBandwidthExclusion::deleteAll(['player_id' => $this->id]);
+    }
+  }
+
+
+  /**
+   * The bandwidth exclusion row of the player, when the bandwidth is not recorded.
+   * @return \yii\db\ActiveQuery
+   */
+  public function getBandwidthExclusion()
+  {
+    return $this->hasOne(PlayerBandwidthExclusion::class, ['player_id' => 'id']);
+  }
 
   public function ban()
   {

@@ -30,6 +30,16 @@
         ]
       ],
       [
+        'label' => $model->owner->bandwidthExclusion !== null ? 'Record bandwidth for player' : 'Stop recording bandwidth for player',
+        'url' => ['player/toggle-bandwidth', 'id' => $model->player_id],
+        'linkOptions' => [
+          'data' => [
+            'confirm' => Yii::t('app', $model->owner->bandwidthExclusion !== null ? 'Are you sure you want to record the bandwidth of the player?' : 'Are you sure you want to stop recording the bandwidth of the player?'),
+            'method' => 'post',
+          ]
+        ]
+      ],
+      [
         'label' => 'Delete player',
         'url' => ['player/delete', 'id' => $model->player_id],
         'linkOptions' => [
