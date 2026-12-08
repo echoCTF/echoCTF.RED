@@ -24,6 +24,7 @@ if (!Yii::$app->user->isGuest) {
   // Short-lived cache for heavy dashboard counters
   $cachedCount = fn(string $key, callable $fn) => Yii::$app->cache->getOrSet(['dashboard-count', $key], $fn, 30);
   $presence = \app\modules\frontend\models\PlayerQuery::presenceCounts();
+  $wsCount = (new \app\services\WsServerClient(Yii::$app->params['serverPublisher']))->count();
   $lastHeadshot = \app\modules\activity\models\Headshot::find()->select(['headshot.*'])->orderBy(['created_at' => SORT_DESC])->limit(1)->one();
 }
 
@@ -75,6 +76,28 @@ if (!Yii::$app->user->isGuest) {
             ]); ?>
           </div>
 
+        </div>
+        <div class="row mt-4">
+          <div class="col-xl-3 col-lg-6">
+            <div class="card card-stats mb-4 mb-xl-0">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col">
+                    <h5 class="card-title text-uppercase text-muted mb-0">Connected players</h5>
+                    <span class="h2 font-weight-bold mb-0"><?= $wsCount === null ? 'n/a' : number_format($wsCount['players']) ?></span>
+                  </div>
+                  <div class="col-auto">
+                    <div class="icon icon-shape bg-primary text-white rounded-circle shadow">
+                      <i class="fas fa-plug"></i>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-3 mb-0 text-muted text-sm">
+                  <span class="text-nowrap"><?= $wsCount === null ? 'ws-server unavailable' : number_format($wsCount['connections']) . ' connections' ?></span>
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
         <br />
         <div class="row">
