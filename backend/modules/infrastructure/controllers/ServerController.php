@@ -7,6 +7,7 @@ use app\modules\infrastructure\models\Server;
 use app\modules\infrastructure\models\ServerSearch;
 use app\modules\infrastructure\models\DockerContainer;
 use yii\web\Controller;
+use yii\web\BadRequestHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
@@ -56,10 +57,12 @@ class ServerController extends \app\components\BaseController
       $disk = [];
       $info = [];
       $error = null;
-      try {
-        [$disk, $info] = $this->usageRows($model);
-      } catch (\Throwable $e) {
-        $error = $e->getMessage();
+      if ($model->service === 'docker') {
+        try {
+          [$disk, $info] = $this->usageRows($model);
+        } catch (\Throwable $e) {
+          $error = $e->getMessage();
+        }
       }
       return $this->render('view', [
           'model' => $model,
@@ -129,7 +132,7 @@ class ServerController extends \app\components\BaseController
    */
   public function actionContainers($id)
   {
-    $model = $this->findModel($id);
+    $model = $this->findDockerModel($id);
     $containers = [];
     $error = null;
     try {
@@ -151,7 +154,7 @@ class ServerController extends \app\components\BaseController
    */
   public function actionImages($id)
   {
-    $model = $this->findModel($id);
+    $model = $this->findDockerModel($id);
     $images = [];
     $error = null;
     try {
@@ -174,7 +177,7 @@ class ServerController extends \app\components\BaseController
    */
   public function actionPull($id)
   {
-    $model = $this->findModel($id);
+    $model = $this->findDockerModel($id);
     $image = trim((string) Yii::$app->request->post('image'));
     if (!preg_match('#^[A-Za-z0-9][A-Za-z0-9._/:@-]*$#', $image)) {
       Yii::$app->session->setFlash('error', Yii::t('app', 'Invalid image name.'));
@@ -344,6 +347,22 @@ class ServerController extends \app\components\BaseController
     }
 
       throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+  }
+
+  /**
+   * Finds the Server model of a docker server.
+   * @param integer $id
+   * @return Server the loaded model
+   * @throws NotFoundHttpException if the model cannot be found
+   * @throws BadRequestHttpException if the server is not a docker server
+   */
+  protected function findDockerModel($id)
+  {
+    $model = $this->findModel($id);
+    if ($model->service !== 'docker') {
+      throw new BadRequestHttpException(Yii::t('app', 'The server is not a docker server.'));
+    }
+    return $model;
   }
 
   public function actionAjaxSearch($term)
