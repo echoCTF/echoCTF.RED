@@ -799,7 +799,7 @@ class TargetController extends \app\components\BaseController
     return $containers;
   }
 
-  public function actionAjaxSearch($term, $load = false, $instance_allowed = null)
+  public function actionAjaxSearch($term, $load = false, $instance_allowed = null, $active = null)
   {
     \Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
     $results = [];
@@ -809,6 +809,9 @@ class TargetController extends \app\components\BaseController
         $pq->where(['or', ['like', 'name', $term . '%', false], ['LIKE', 'INET_NTOA(ip)', $term . '%', false]]);
         if ($instance_allowed !== null) {
           $pq->andWhere(['instance_allowed' => (int)$instance_allowed]);
+        }
+        if ($active !== null) {
+          $pq->andWhere(['active' => (int)$active]);
         }
       } else {
         $pq->where(['=', 'id', $term]);

@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use yii\helpers\ArrayHelper;
 use app\modules\gameplay\models\Target;
 
@@ -14,8 +15,11 @@ use app\modules\gameplay\models\Target;
 
     <?php $form=ActiveForm::begin();?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->all(), 'id', function($model) {
-        return sprintf("(id:%d) %s/%s", $model['id'], $model['fqdn'], $model['ipoctet']);}), ['prompt'=>'Select the target'])->Label('Target') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->label('Target') ?>
 
     <?= $form->field($model, 'volume')->textInput(['maxlength' => true])->hint('The host server directory you want to make available to the target(docker)') ?>
 

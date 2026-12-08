@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use yii\helpers\ArrayHelper;
 
 /* @var $this yii\web\View */
@@ -16,8 +17,11 @@ use yii\helpers\ArrayHelper;
     <?= $form->field($model, 'network_id')->dropDownList(ArrayHelper::map(app\modules\gameplay\models\Network::find()->all(), 'id', 'name'),
             ['prompt'=>'Select Network'])->Label('Network')->hint('The network this Target will belong') ?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(app\modules\gameplay\models\Target::find()->orderBy('name')->all(), 'id', 'name'),
-                    ['prompt'=>'Select Target'])->Label('Target')->hint('The Target to assign to the network') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->label('Target')->hint('The Target to assign to the network') ?>
 
     <?= $form->field($model, 'weight')->textInput() ?>
 

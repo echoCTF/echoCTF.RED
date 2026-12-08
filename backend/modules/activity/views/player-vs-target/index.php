@@ -20,7 +20,11 @@ yii\bootstrap5\Modal::end();
 ?>
 <?php $form = ActiveForm::begin(); ?>
 
-<?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->orderBy(['ip'=>SORT_ASC])->all(), 'id', function($model) { return $model->name.' / '.$model->ipoctet;},function($model) { return $model->server;}), ['prompt'=>'Select Target'])->hint('The target for the headshot.') ?>
+<?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->hint('The target for the headshot.') ?>
 
 <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
         'multiple' => false,
