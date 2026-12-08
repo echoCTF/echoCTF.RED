@@ -8,6 +8,7 @@ use app\modules\gameplay\models\Target;
 use app\modules\gameplay\models\Treasure;
 use app\modules\gameplay\models\Finding;
 use yii\base\UserException;
+use yii\helpers\Html;
 
 /**
  * This is the model class for table "headshot".
@@ -71,10 +72,35 @@ class Headshot extends \yii\db\ActiveRecord
     ];
   }
 
-  public function zero()
+  /**
+   * Zero the headshot timer and points.
+   * @param string|null $message optional moderator message, shown on the activity stream
+   */
+  public function zero($message = null)
   {
     $db=\Yii::$app->db;
     try {
+      $message = trim((string) $message);
+      if ($message !== '') {
+        $prefix = 'Headshot zeroed by the moderators: ';
+        $message = mb_substr($message, 0, 200);
+        // the stream renders the title unencoded, so encode it and keep the result within the column size
+        $title = $prefix . Html::encode($message);
+        while (mb_strlen($title) > 255) {
+          $message = mb_substr($message, 0, -1);
+          $title = $prefix . Html::encode($message);
+        }
+        $db->createCommand()->insert('stream', [
+          'player_id' => $this->player_id,
+          'model' => 'abuse',
+          'model_id' => new \yii\db\Expression('UNIX_TIMESTAMP()'),
+          'points' => 0,
+          'title' => $title,
+          'message' => $title,
+          'pubtitle' => $title,
+          'pubmessage' => $title,
+        ])->execute();
+      }
       $this->updateAttributes(['timer' => 0]);
       $treasure_ids = Treasure::find()->select('id')->where(['target_id' => $this->target_id])->column();
       $finding_ids = Finding::find()->select('id')->where(['target_id' => $this->target_id])->column();
