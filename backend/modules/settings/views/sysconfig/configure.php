@@ -86,6 +86,11 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-2"><?= $form->field($model, 'failed_claim_scan_players')->textInput(['placeholder' => '1000'])->hint('Players checked per minute for each queued wrong flag by the <code>ev_scan_failed_claims</code> event') ?></div>
     </div>
     <div class="row form-group">
+      <div class="col-sm-2"><?= $form->field($model, 'claim_rate_limit')->textInput(['placeholder' => '3'])->hint('Flag submissions allowed per <code>claim_rate_window</code>, right and wrong flags both count. Over the limit the submissions are refused. Empty to disable the flag submission rate limit') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_rate_window')->textInput(['placeholder' => '10'])->hint('Seconds of the flag submission rate limit window. Empty means <code>10</code>') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_rate_penalty')->textInput(['placeholder' => '0'])->hint('Points taken once per window from a player going over the limit (needs <code>apply_abuse_penalties</code>). Empty or <code>0</code> only refuses the submissions') ?></div>
+    </div>
+    <div class="row form-group">
       <div class="col-sm-2"><?= $form->field($model, 'plus_writeups')->textInput(['placeholder' => '0'])->hint('Writeup activations allowed on top of the player headshots') ?></div>
       <div class="col-sm-2"><?= $form->field($model, 'writeups_use_require_xp')->checkbox()->hint('Require the player score to be at least the target <code>required_xp</code> to activate writeups?') ?></div>
       <div class="col-sm-2"><?= $form->field($model, 'writeup_stuck_hours')->textInput(['placeholder' => '0'])->hint('Hours since the last own flag or finding on a target before writeups can be activated. Needs at least one. Empty or <code>0</code> to disable') ?></div>

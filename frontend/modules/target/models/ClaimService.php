@@ -22,6 +22,7 @@ class ClaimService
   const NO_FINDING = 'no_finding';
   const NO_NETWORK = 'no_network';
   const NO_CLAIMS_LEFT = 'no_claims_left';
+  const RATE_LIMITED = 'rate_limited';
 
   /**
    * Claims a flag for a player.
@@ -30,6 +31,10 @@ class ClaimService
    * encrypted flag. A code that matches a used up flag (appears = 0) is
    * NO_CLAIMS_LEFT. A code that matches nothing goes to
    * FailedClaimHandler::handleFailedClaim().
+   *
+   * Every submission, right or wrong, first goes through the rate limit
+   * (see rateLimited()). A limited submission is RATE_LIMITED and the code
+   * is not looked up.
    *
    * @param string $code raw code the player submitted, trimmed here
    * @param Player $player the claiming player
@@ -40,6 +45,9 @@ class ClaimService
   public static function claim(string $code, Player $player): array
   {
     $code = trim($code);
+    if (self::rateLimited($player, $code)) {
+      return self::result(self::RATE_LIMITED);
+    }
     $treasure = self::lookup($code, $player, false);
 
     if ($treasure === null) {
@@ -69,6 +77,64 @@ class ClaimService
 
     Yii::$app->counters->increment('claims');
     return self::save($treasure, $player);
+  }
+
+  /**
+   * The flag submission rate limit, a counter per player kept in memcache.
+   *
+   * Sysconfig keys, the limit is off unless claim_rate_limit is set:
+   * * claim_rate_limit: submissions allowed per window.
+   * * claim_rate_window: window in seconds, default 10.
+   * * claim_rate_penalty: points taken once per window from a player who goes
+   *   over the limit. Unset or 0 only refuses the submissions. Needs
+   *   apply_abuse_penalties not turned off.
+   *
+   * Every submission counts, right or wrong. Submissions over the limit are
+   * refused until the window ends. If memcache fails the submission is allowed.
+   *
+   * @param Player $player the claiming player
+   * @param string $code the submitted code, used for the abuse log
+   * @return bool true when the submission must be refused
+   */
+  private static function rateLimited(Player $player, string $code): bool
+  {
+    $limit = intval(Yii::$app->sys->claim_rate_limit);
+    if ($limit <= 0) {
+      return false;
+    }
+    $window = intval(Yii::$app->sys->claim_rate_window) > 0 ? intval(Yii::$app->sys->claim_rate_window) : 10;
+
+    try {
+      $memcache = Yii::$app->cache->memcache;
+      $key = 'claim_rate:' . $player->id;
+      if ($memcache->add($key, 1, $window)) {
+        return false;
+      }
+      $count = $memcache->increment($key);
+      if ($count === false || $count <= $limit) {
+        return false;
+      }
+
+      $points = intval(Yii::$app->sys->claim_rate_penalty);
+      if ($points > 0 && Yii::$app->sys->apply_abuse_penalties !== false && $memcache->add('claim_rate_penalty:' . $player->id, 1, $window)) {
+        $title = Yii::t('app', 'Submitted flags too fast');
+        FailedClaimHandler::penalize((int) $player->id, -$points, $title);
+        if (Yii::$app->sys->log_failed_claims) {
+          FailedClaimHandler::logAbuse([
+            'player_id' => (int) $player->id,
+            'title' => $code,
+            'reason' => 'rapid_claim',
+            'model' => 'failed_claim',
+            'points' => -$points,
+            'resolved' => 1,
+          ]);
+        }
+      }
+      return true;
+    } catch (\Throwable $e) {
+      Yii::error('claim rate limit failed: ' . $e->getMessage());
+      return false;
+    }
   }
 
   /**
