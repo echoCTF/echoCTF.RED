@@ -388,6 +388,9 @@ class DefaultController extends \app\components\BaseController
       case ClaimService::NO_CLAIMS_LEFT:
         Yii::$app->session->setFlash('warning', \Yii::t('app', 'Flag [{name}] has no claims left', ['name' => $name]));
         break;
+      case ClaimService::RATE_LIMITED:
+        Yii::$app->session->setFlash('warning', \Yii::t('app', 'You are submitting flags too fast. Wait a few seconds and try again.'));
+        break;
     }
     return $this->renderAjax('claim');
   }

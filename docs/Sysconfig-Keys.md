@@ -101,6 +101,9 @@ These are the system configuration keys used by the platform applications. Any k
 * `writeup_stuck_hours`: Hours since the player's last own flag or finding on a target before writeups can be activated. The player needs at least one. Unset or `0` disables the check. See [Writeup Activations](Writeup-Activations.md)
 * `writeup_cost_percent`: Percent (0-100) of the player's unclaimed points on a target charged to activate its writeups. The player score must be at least `writeup_cost_multiplier` times the cost, and remaining flags keep full points. Unset or `0`, or `stream_player_target_help` off, keeps the legacy 50% halving. See [Writeup Activations](Writeup-Activations.md)
 * `writeup_cost_multiplier`: How many times the writeup activation cost the player score must be to activate (eg. `3` means a score of at least 3x the cost, leaving at least 2x after paying). Unset means `3`. See [Writeup Activations](Writeup-Activations.md)
+* `claim_rate_limit`: Flag submissions allowed per `claim_rate_window` for a player. Right and wrong flags both count and submissions over the limit are refused. Unset disables the flag submission rate limit
+* `claim_rate_window`: Seconds of the flag submission rate limit window. Unset means `10`
+* `claim_rate_penalty`: Points taken once per window from a player who goes over `claim_rate_limit`, recorded in the stream. Needs `apply_abuse_penalties` not turned off. Unset or `0` only refuses the submissions. A player going over the limit is always written to the abuser table (reason `rapid_claim`), once per window
 * `avatar_generator`: If set to `Identicon` it will use that instead of Robohash
 * `avatar_robohash_set`: Choose the set for when robohash is configured
 * `mail_verification_token_validity`: How long will the mail verification tokens be active for. Can take intervals supported by php and `INTERVAL`, eg. 10 day, meaning 10 days from now

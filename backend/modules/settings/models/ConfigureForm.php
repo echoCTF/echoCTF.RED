@@ -166,6 +166,9 @@ class ConfigureForm extends Model
   public $writeup_cost_percent;
   public $writeup_cost_multiplier;
   public $writeups_use_require_xp;
+  public $claim_rate_limit;
+  public $claim_rate_window;
+  public $claim_rate_penalty;
   public $dashboard_news_total_pages;
   public $dashboard_news_records_per_page;
   public $target_restart_log_interval;
@@ -338,6 +341,9 @@ class ConfigureForm extends Model
     'writeup_cost_percent',
     'writeup_cost_multiplier',
     'writeups_use_require_xp',
+    'claim_rate_limit',
+    'claim_rate_window',
+    'claim_rate_penalty',
     'dashboard_news_total_pages',
     'dashboard_news_records_per_page',
     'target_restart_log_interval',
@@ -526,6 +532,8 @@ class ConfigureForm extends Model
       [['plus_writeups', 'writeup_stuck_hours'], 'integer', 'min' => 0],
       ['writeup_cost_percent', 'integer', 'min' => 0, 'max' => 100],
       ['writeup_cost_multiplier', 'integer', 'min' => 1],
+      [['claim_rate_limit', 'claim_rate_window'], 'integer', 'min' => 1],
+      ['claim_rate_penalty', 'integer', 'min' => 0],
       ['trusted_proxies', 'validateTrustedProxies'],
       ['proxy_ip_header', 'match', 'pattern' => '/^[A-Za-z0-9-]+$/', 'message' => 'Header name can only contain letters, digits and dashes.'],
       [[
