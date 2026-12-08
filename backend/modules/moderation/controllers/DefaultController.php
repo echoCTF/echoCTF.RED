@@ -232,6 +232,7 @@ class DefaultController extends \app\components\BaseController
       [':p' => $headshot->player_id, ':t' => $headshot->target_id]
     )->queryScalar());
 
+    $message = trim((string) \Yii::$app->request->post('message'));
     $fmt = \Yii::$app->formatter;
     $playerName = $headshot->player->username;
     $targetName = $headshot->target->name;
@@ -246,6 +247,9 @@ class DefaultController extends \app\components\BaseController
       $headshot->created_at,
       $streamPoints
     );
+    if ($message !== '') {
+      $body .= ' Moderator message: ' . Html::encode($message);
+    }
 
     $trans = $db->beginTransaction();
     try {
@@ -263,7 +267,10 @@ class DefaultController extends \app\components\BaseController
         throw new \yii\base\UserException(implode(' ', $abuser->getErrorSummary(true)));
       }
       // after the abuser entry, repopulate_team_stream inside zero() commits implicitly
-      $headshot->zero();
+      $headshot->zero($message);
+      if (\Yii::$app->request->post('notify')) {
+        $headshot->player->notify('swal:error', 'Headshot and points zeroed out!!!', 'Your timer and points for the headshot on target ' . $targetName . ' have been zeroed out. Feel free to contact the moderators for any clarification as to why this happened.');
+      }
       $trans->commit();
       \Yii::$app->session->setFlash('success', \Yii::t('app', 'Zeroed the headshot of [{player}] on [{target}], {points} stream points removed, logged as abuser entry #{id}.', [
         'points' => $streamPoints,
