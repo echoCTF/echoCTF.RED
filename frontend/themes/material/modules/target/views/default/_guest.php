@@ -38,6 +38,10 @@ $subtitle = implode(", ", array_filter($subtitleARR));
             ?>
             <h6 class="count h2 orbitron text-warning" data-to="<?= $avg ?>" data-speed="<?= $avg ?>"><?= Yii::$app->formatter->asTime($avg, 'HH:mm:ss') ?></h6>
             <p class="m-0px font-w-600"><i class="fas fa-hourglass-half"></i> <?= \Yii::t('app', 'Average time') ?></p>
+            <?php $range = Headshot::find()->solveTimeRange($target->id); ?>
+            <?php if ($range !== null) : ?>
+              <p class="m-0px"><small><?= \Yii::t('app', 'Median') ?> <?= Yii::$app->formatter->asTime($range['p50'], 'HH:mm:ss') ?><br><?= \Yii::t('app', 'Typical range') ?> <?= Yii::$app->formatter->asTime($range['p25'], 'HH:mm:ss') ?> - <?= Yii::$app->formatter->asTime($range['p75'], 'HH:mm:ss') ?></small></p>
+            <?php endif; ?>
           </div>
         </div>
 
