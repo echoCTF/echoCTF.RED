@@ -36,6 +36,8 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'status')->dropDownList($model::STATUSES, ['prompt' => 'Choose player status'])->hint('Account status') ?>
 
+    <?= $form->field($model, 'skip_bandwidth')->checkbox()->hint('Do not record the VPN bandwidth of this player') ?>
+
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

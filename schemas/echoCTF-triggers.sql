@@ -315,6 +315,7 @@ CREATE TRIGGER `tad_player` AFTER DELETE ON `player` FOR EACH ROW
       DELETE FROM player_counter_nf WHERE player_id=OLD.id;
       DELETE FROM profile WHERE player_id=OLD.id;
       DELETE FROM player_last WHERE id=OLD.id;
+      DELETE FROM player_bandwidth_exclusion WHERE player_id=OLD.id;
     END ;;
 
 DROP TRIGGER IF EXISTS tai_player_badge ;;
