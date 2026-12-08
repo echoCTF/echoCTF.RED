@@ -230,6 +230,7 @@ backend/yii sysconfig/set academic_1icon "anothersite.png"
 * `signup_VerifymailValidator` Enable or disable verifymail.io validator
 * `verifymail_key` The API key for verifymail.io
 * `signup_MXServersValidator` Enable/Disable validating `MX` and `IN A` DNS records for given domains. `0` Disables the check completely
+* `signup_GroupingFilterValidator` Enable/Disable automatic assignment of the player grouping (`academic`) on signup using the Grouping Filters. It also requires `academic_grouping` to be enabled. `0` Disables the check completely
 * `failed_login_ip` A number of failed logins are allowed per IP. `0` Disables the check completely
 * `failed_login_ip_timeout` timeout of failed login ip counter expires
 * `failed_login_username` A number of failed logins are allowed per username. `0` Disables the check completely

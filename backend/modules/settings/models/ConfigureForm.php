@@ -143,6 +143,7 @@ class ConfigureForm extends Model
   public $signup_HourRegistrationValidator;
   public $signup_TotalRegistrationsValidator;
   public $signup_MXServersValidator;
+  public $signup_GroupingFilterValidator;
   public $password_reset_email;
   public $verification_resend_email;
   public $username_length_min;
@@ -318,6 +319,7 @@ class ConfigureForm extends Model
     'signup_HourRegistrationValidator',
     'signup_TotalRegistrationsValidator',
     'signup_MXServersValidator',
+    'signup_GroupingFilterValidator',
     'password_reset_email',
     'verification_resend_email',
     'username_length_min',
@@ -635,6 +637,7 @@ class ConfigureForm extends Model
         'signup_HourRegistrationValidator',
         'signup_TotalRegistrationsValidator',
         'signup_MXServersValidator',
+        'signup_GroupingFilterValidator',
         'team_only_leaderboards',
         'player_request_delete_allow',
         'subscriptions_feature_api',
