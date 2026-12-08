@@ -15,8 +15,11 @@ use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 
     <?php $form=ActiveForm::begin();?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->all(), 'id', function($model) {
-        return sprintf("%s/%s (ID: %d)",  $model['name'], $model['ipoctet'],$model['id']);}), ['prompt'=>'Select the target'])->Label('Target') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->label('Target') ?>
 
     <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
         'multiple' => false,

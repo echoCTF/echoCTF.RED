@@ -16,7 +16,11 @@ use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->orderBy(['fqdn'=>SORT_ASC])->all(), 'id', 'fqdn'), ['prompt'=>'Select Target'])->hint('The target for the headshot.') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->hint('The target for the headshot.') ?>
 
     <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
         'multiple' => false,

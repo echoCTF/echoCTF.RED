@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use yii\helpers\ArrayHelper;
 use app\modules\gameplay\models\Target;
 
@@ -14,7 +15,11 @@ use app\modules\gameplay\models\Target;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->orderBy(['fqdn'=>SORT_ASC])->all(), 'id', 'fqdn'), ['prompt'=>'Select Target'])->hint('The target for these metadata') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->hint('The target for these metadata') ?>
 
     <?= $form->field($model, 'scenario')->textarea(['rows' => 6]) ?>
 

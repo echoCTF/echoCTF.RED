@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use yii\helpers\ArrayHelper;
 use app\modules\smartcity\models\Infrastructure;
 use app\modules\gameplay\models\Target;
@@ -18,8 +19,11 @@ use app\modules\gameplay\models\Target;
     <?= $form->field($model, 'infrastructure_id')->dropDownList(ArrayHelper::map(Infrastructure::find()->all(), 'id', 'name'),
             ['prompt'=>'Select Infrastructure'])->Label('Infrastructure')->hint('The infrastructure this target belongs') ?>
 
-    <?= $form->field($model, 'target_id')->dropDownList(ArrayHelper::map(Target::find()->all(), 'id', 'name'),
-            ['prompt'=>'Select Target'])->Label('Target')->hint('The target associated with the infrastructure') ?>
+    <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.']
+    ])->label('Target')->hint('The target associated with the infrastructure') ?>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
