@@ -178,7 +178,7 @@ yii\bootstrap5\Modal::end();
             return false;
           }
         ],
-        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-deleted} {notify}',
+        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-deleted} {toggle-bandwidth} {notify}',
         'header' => Html::a(
           '<i class="bi bi-person-fill-exclamation"></i>',
           ['ban-filtered'],
@@ -371,6 +371,17 @@ yii\bootstrap5\Modal::end();
               'title' => 'Set Deleted flag',
               'data' => [
                 'confirm' => 'Are you absolutely sure you want to set status to deleted for [' . Html::encode($model->username) . '] ?',
+                'method' => 'post',
+              ],
+            ]);
+          },
+          'toggle-bandwidth' => function ($url, $model) {
+            $excluded = $model->bandwidthExclusion !== null;
+            return Html::a('<i class="fas fa-network-wired' . ($excluded ? ' text-danger' : '') . '"></i>', ['toggle-bandwidth', 'id' => $model->id], [
+              'class' => '',
+              'title' => $excluded ? 'Bandwidth is not recorded, click to record it' : 'Bandwidth is recorded, click to stop recording it',
+              'data' => [
+                'confirm' => ($excluded ? 'Are you sure you want to record the bandwidth of [' : 'Are you sure you want to stop recording the bandwidth of [') . Html::encode($model->username) . '] ?',
                 'method' => 'post',
               ],
             ]);

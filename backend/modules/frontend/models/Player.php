@@ -79,6 +79,15 @@ class Player extends PlayerAR
   }
 
 
+  /**
+   * The bandwidth exclusion row of the player, when the bandwidth is not recorded.
+   * @return \yii\db\ActiveQuery
+   */
+  public function getBandwidthExclusion()
+  {
+    return $this->hasOne(PlayerBandwidthExclusion::class, ['player_id' => 'id']);
+  }
+
   public function ban()
   {
     $ban = new \app\modules\frontend\models\BannedPlayer;
