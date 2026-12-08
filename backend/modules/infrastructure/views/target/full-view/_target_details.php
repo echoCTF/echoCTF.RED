@@ -45,6 +45,17 @@ use app\widgets\BooleanTransform as BT;
           <td><i class="fas fa-battery-half"></i> Difficulty</td>
           <td><?= $model->difficultyString ?></td>
         </tr>
+<?php $range = $model->solveTimeRange; ?>
+<?php if ($range !== null) : ?>
+        <tr>
+          <td><i class="fas fa-stopwatch"></i> Median solve time</td>
+          <td><?= Yii::$app->formatter->asDuration($range['p50']) ?></td>
+        </tr>
+        <tr>
+          <td><i class="fas fa-stopwatch"></i> Typical solve range</td>
+          <td><?= Yii::$app->formatter->asDuration($range['p25']) ?> - <?= Yii::$app->formatter->asDuration($range['p75']) ?></td>
+        </tr>
+<?php endif; ?>
         <tr>
           <td><i class="fas fa-tag"></i> Category</td>
           <td><?= $model->category ?></td>
