@@ -53,7 +53,7 @@ if($headshot)
         if($headshot && $headshot->rating>=0) { echo "<center class='text-primary'>headshoter rating: ",$headshot->rated,"</center>";}
         ?>
       </div>
-      <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12">
+      <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12 versus-player-card">
         <?php Card::begin([
             'header'=>'header-icon',
             'type'=>'card-stats',
