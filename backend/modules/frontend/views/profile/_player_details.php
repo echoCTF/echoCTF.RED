@@ -92,6 +92,13 @@ use yii\helpers\Html;
           <td>status</td>
           <td><?=$model->owner->status==10? '<i class="fas fa-toggle-on text-success"></i>' :'<i class="fas fa-toggle-off text-info"></i>'?></td>
         </tr>
+
+        <?php $wsConnected = (new \app\services\WsServerClient(Yii::$app->params['serverPublisher']))->isConnected($model->player_id); ?>
+        <tr>
+          <td><span class="fas fa-plug text-warning"></span></td>
+          <td>ws connected</td>
+          <td><?= $wsConnected === null ? '<span class="text-muted">unavailable</span>' : ($wsConnected ? '<i class="fas fa-check text-success"></i>' : '<i class="fas fa-times text-muted"></i>') ?></td>
+        </tr>
       </tbody>
     </table>
   </div>
