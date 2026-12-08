@@ -40,7 +40,7 @@ if (!Yii::$app->user->isGuest) {
     <div class="body-content">
       <?php if (!Yii::$app->user->isGuest) : ?>
         <div class="row">
-          <div class="col-xl-3 col-lg-6">
+          <div class="col-xl col-lg-6">
             <?= StatsCardModel::widget([
               'icon' => 'fas fa-skull',
               'color' => 'danger',
@@ -48,7 +48,7 @@ if (!Yii::$app->user->isGuest) {
               'title' => Html::a('Headshots', ['/activity/headshot/index'])
             ]) ?>
           </div>
-          <div class="col-xl-3 col-lg-6">
+          <div class="col-xl col-lg-6">
             <?= StatsCardModel::widget([
               'icon' => 'fas fa-users',
               'color' => 'warning',
@@ -58,7 +58,7 @@ if (!Yii::$app->user->isGuest) {
               'title' => Html::a('Players', ['/frontend/player/index'])
             ]); ?>
           </div>
-          <div class="col-xl-3 col-lg-6">
+          <div class="col-xl col-lg-6">
             <?= StatsCardModel::widget([
               'icon' => 'fas fa-clipboard-list',
               'color' => 'info',
@@ -67,7 +67,7 @@ if (!Yii::$app->user->isGuest) {
               'title' => Html::a('Stream', ['/activity/stream/index'])
             ]); ?>
           </div>
-          <div class="col-xl-3 col-lg-6">
+          <div class="col-xl col-lg-6">
             <?= StatsCardModel::widget([
               'icon' => 'fas fa-question-circle',
               'color' => 'success',
@@ -75,11 +75,8 @@ if (!Yii::$app->user->isGuest) {
               'title' => Html::a('Activated Help', ['/activity/player-target-help/index'])
             ]); ?>
           </div>
-
-        </div>
-        <div class="row mt-4">
-          <div class="col-xl-3 col-lg-6">
-            <div class="card card-stats mb-4 mb-xl-0">
+          <div class="col-xl col-lg-6">
+            <div class="card card-stats h-100 mb-4 mb-xl-0">
               <div class="card-body">
                 <div class="row">
                   <div class="col">
