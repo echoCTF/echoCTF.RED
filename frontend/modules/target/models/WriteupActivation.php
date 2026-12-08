@@ -138,6 +138,61 @@ class WriteupActivation extends BaseObject
   }
 
   /**
+   * Rule 8. Activations the player has made and the number he is allowed.
+   * @return int[] [made, allowed]
+   */
+  public function activationCounts(): array
+  {
+    $headshots = intval(Headshot::find()->where(['player_id' => $this->player_id])->count());
+    $activations = intval(PTH::find()->where(['player_id' => $this->player_id])->count());
+    return [$activations, $headshots + intval(Yii::$app->sys->plus_writeups)];
+  }
+
+  /**
+   * The requirements that apply under the current platform configuration,
+   * built from the same helpers as check(). Rules turned off by the
+   * configuration are left out, admins have none.
+   * @return array[] each entry has a label (string) and met (bool)
+   */
+  public function requirements(): array
+  {
+    if ($this->isAdmin)
+      return [];
+
+    [$activations, $allowed] = $this->activationCounts();
+    $list = [[
+      'label' => Yii::t('app', 'Writeup activations used: {used} of {allowed} allowed', ['used' => $activations, 'allowed' => $allowed]),
+      'met' => $activations < $allowed,
+    ]];
+
+    $score = null;
+    if (self::useRequiredXp() && intval($this->target->required_xp) > 0) {
+      $score = $this->score();
+      $list[] = [
+        'label' => Yii::t('app', 'Score of at least {xp} points (yours: {score})', ['xp' => number_format($this->target->required_xp), 'score' => number_format($score)]),
+        'met' => $score >= intval($this->target->required_xp),
+      ];
+    }
+
+    if (self::stuckHours() > 0) {
+      $list[] = [
+        'label' => Yii::t('app', 'Last flag or finding on this target claimed at least {hours,plural,=1{one hour} other{# hours}} ago', ['hours' => self::stuckHours()]),
+        'met' => $this->isStuck() === true,
+      ];
+    }
+
+    if ($this->isPaid() && ($cost = $this->cost()) > 0) {
+      $score = $score ?? $this->score();
+      $need = self::requiredScore($cost);
+      $list[] = [
+        'label' => Yii::t('app', 'Score of at least {need} points to cover the cost of {cost} (yours: {score})', ['need' => number_format($need), 'cost' => number_format($cost), 'score' => number_format($score)]),
+        'met' => $score >= $need,
+      ];
+    }
+    return $list;
+  }
+
+  /**
    * Checks every activation rule.
    * @return string|null error message, null when activation is allowed
    */
@@ -169,9 +224,8 @@ class WriteupActivation extends BaseObject
     }
 
     // Rule 8
-    $headshots = intval(Headshot::find()->where(['player_id' => $pid])->count());
-    $activations = intval(PTH::find()->where(['player_id' => $pid])->count());
-    if ($activations >= ($headshots + intval(Yii::$app->sys->plus_writeups)))
+    [$activations, $allowed] = $this->activationCounts();
+    if ($activations >= $allowed)
       return Yii::t('app', 'You have activated too many writeups, headshot some of the targets first.');
 
     // target.required_xp
@@ -203,7 +257,14 @@ class WriteupActivation extends BaseObject
   public function confirmMessage(): string
   {
     if ($this->isPaid())
-      return Yii::t('app', 'Are you sure you want to enable access to writeups for this target? It will cost you {cost} points ({percent}% of your unclaimed points on this target). Remaining flags keep their full points.', ['cost' => number_format($this->cost()), 'percent' => self::costPercent()]);
-    return Yii::t('app', 'Are you sure you want to enable access to writeups for this target? Any remaining flags will have their points reduced by 50%.');
+      $message = Yii::t('app', 'Are you sure you want to enable access to writeups for this target? It will cost you {cost} points ({percent}% of your unclaimed points on this target). Remaining flags keep their full points.', ['cost' => number_format($this->cost()), 'percent' => self::costPercent()]);
+    else
+      $message = Yii::t('app', 'Are you sure you want to enable access to writeups for this target? Any remaining flags will have their points reduced by 50%.');
+
+    $requirements = $this->requirements();
+    if ($requirements === [])
+      return $message;
+    $items = array_map(fn($r) => ($r['met'] ? '✓ ' : '✗ ') . $r['label'], $requirements);
+    return $message . ' ' . Yii::t('app', 'Requirements: {list}.', ['list' => implode('; ', $items)]);
   }
 }
