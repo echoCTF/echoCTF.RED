@@ -127,6 +127,7 @@ Playbooks that assist in generating files based on target, docker and challenge 
 
 * `clean-docker.yml` Removes all containers and images from a docker server
 * `count-treasures.yml` Counts treasures per target as defined in the host_vars forward and reverse resolution.
+* `openbsd-kernel.yml` Switches an OpenBSD host between the `bsd.sp` and `bsd.mp` kernels (defaults to `mp`, use `-e kernel=sp` for the single processor kernel, select hosts with `--limit`). The change is staged, a reboot is needed to use it.
 * `password-change.yml` Updates the default password for user `pi` on Raspberry Pi systems.
 * `targets_vultr_dns.yml` Feeds vultr with DNS A records for the targets
 
