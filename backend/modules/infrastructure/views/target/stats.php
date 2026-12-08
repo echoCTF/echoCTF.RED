@@ -25,7 +25,17 @@ $this->params['breadcrumbs'][]=ucfirst(Yii::$app->controller->id) . ' Solving St
             'solvedBy',
             'solvedPct',
             'fastestSolve:duration',
-            'avgSolve:duration'
+            'avgSolve:duration',
+            'medianSolve:duration',
+            [
+                'label' => 'Typical range',
+                'value' => function ($row) {
+                    if ($row['p25Solve'] === null) {
+                        return null;
+                    }
+                    return Yii::$app->formatter->asDuration($row['p25Solve']) . ' - ' . Yii::$app->formatter->asDuration($row['p75Solve']);
+                },
+            ],
         ],
     ]);?>
 

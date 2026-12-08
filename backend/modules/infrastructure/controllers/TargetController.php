@@ -104,7 +104,7 @@ class TargetController extends \app\components\BaseController
   public function actionStatistics()
   {
     $stats = Yii::$app->db->createCommand('
-      select t1.name,t1.difficulty,
+      select t1.id,t1.name,t1.difficulty,
         coalesce(st.startedBy,0) as "startedBy",
         coalesce(hs.solvedBy,0) as "solvedBy",
         FORMAT(coalesce(hs.solvedBy,0)*100/nullif(st.startedBy,0),2) as "solvedPct",
@@ -128,10 +128,31 @@ class TargetController extends \app\components\BaseController
       ) as hs on hs.target_id=t1.id
     ')->queryAll();
 
+    // median and typical range (25th to 75th percentile) of the solve times, for the targets with at least 3 solves
+    // that have a timer and are not by players that asked for help on the target
+    $ranges = ArrayHelper::index(Yii::$app->db->createCommand('
+      select distinct target_id, p25, p50, p75 from (
+        select h.target_id,
+          PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY h.timer) OVER (PARTITION BY h.target_id) as p25,
+          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY h.timer) OVER (PARTITION BY h.target_id) as p50,
+          PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY h.timer) OVER (PARTITION BY h.target_id) as p75,
+          COUNT(*) OVER (PARTITION BY h.target_id) as n
+        from headshot as h
+        left join player_target_help as pth on pth.player_id=h.player_id and pth.target_id=h.target_id
+        where h.timer>0 and pth.player_id is null
+      ) as r where n>=3
+    ')->cache(60)->queryAll(), 'target_id');
+    foreach ($stats as &$row) {
+      $row['medianSolve'] = $ranges[$row['id']]['p50'] ?? null;
+      $row['p25Solve'] = $ranges[$row['id']]['p25'] ?? null;
+      $row['p75Solve'] = $ranges[$row['id']]['p75'] ?? null;
+    }
+    unset($row);
+
     $dataProvider = new ArrayDataProvider([
       'allModels' => $stats,
       'sort' => [
-        'attributes' => ['name', 'difficulty', 'startedBy', 'solvedBy', 'solvedPct', 'fastestSolve', 'avgSolve'],
+        'attributes' => ['name', 'difficulty', 'startedBy', 'solvedBy', 'solvedPct', 'fastestSolve', 'avgSolve', 'medianSolve'],
       ],
     ]);
     return $this->render('stats', [

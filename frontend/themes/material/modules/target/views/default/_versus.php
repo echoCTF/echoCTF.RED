@@ -125,7 +125,7 @@ $this->registerCssFile('@web/assets/hljs/styles/a11y-dark.min.css',['depends' =>
       </div>
     <?php endif; ?>
   </div>
-  <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12">
+  <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12 versus-player-card">
     <?php Card::begin([
       'header' => 'header-icon',
       'type' => 'card-stats',

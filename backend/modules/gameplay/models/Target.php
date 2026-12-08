@@ -353,4 +353,27 @@ class Target extends TargetAR
   {
     return $this->difficulties[$this->difficulty];
   }
+
+  /**
+   * The median and the typical range (25th to 75th percentile) of the solve times of the target.
+   * Only solves with a timer are counted, and players that asked for help on the target are left out.
+   * The result is cached for 60 seconds.
+   *
+   * @return array|null p25, p50 (the median) and p75 in seconds, null when the target has fewer than 3 such solves
+   */
+  public function getSolveTimeRange()
+  {
+    $row = Yii::$app->db->createCommand('
+      select distinct p25, p50, p75 from (
+        select
+          PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY h.timer) OVER () as p25,
+          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY h.timer) OVER () as p50,
+          PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY h.timer) OVER () as p75,
+          COUNT(*) OVER () as n
+        from headshot as h
+        left join player_target_help as pth on pth.player_id=h.player_id and pth.target_id=h.target_id
+        where h.target_id=:target_id and h.timer>0 and pth.player_id is null
+      ) as r where n>=3', [':target_id' => (int) $this->id])->cache(60)->queryOne();
+    return $row === false ? null : $row;
+  }
 }

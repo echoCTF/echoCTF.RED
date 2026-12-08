@@ -490,6 +490,17 @@ td.td-actions,
   border-radius: 4px;
 }
 
+/* the target card and the player card of the versus page have the same height */
+.target-card,
+.versus-player-card {
+  display: flex;
+}
+
+.target-card>.card,
+.versus-player-card>.card {
+  width: 100%;
+}
+
 
 details.headshotters summary::after {
   content: attr(data-open);

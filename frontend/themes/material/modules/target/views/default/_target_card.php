@@ -23,6 +23,11 @@ echo $target->treasureCategoriesFormatted;
 echo "</code>)</small><br/>";
 echo "<i class='fas fa-fire'></i> ", $target->total_findings, ": Service".($target->total_findings > 1 ? 's' : '')."<br/><i class='fas fa-calculator'></i> ", number_format($target->points), " pts";
 if($target->timer!==false && $target->timer_avg>0)
+{
   echo '<br/><i class="fas fa-stopwatch"></i> Avg. headshot: '.number_format($target->timer_avg / 60).' minutes';
+  $range=Headshot::find()->solveTimeRange($target->id);
+  if($range!==null)
+    echo '<br/><i class="fas fa-stopwatch"></i> Median headshot: '.number_format($range['p50'] / 60).' minutes <small>('.number_format($range['p25'] / 60).' - '.number_format($range['p75'] / 60).')</small>';
+}
 echo "</p>";
 Card::end();?>
