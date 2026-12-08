@@ -91,7 +91,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         'format' => 'raw',
         'value' => function ($m) {
           $s = $m->lifetime;
-          return $s === null ? '' : Html::tag('span', $s, ['title' => Yii::$app->formatter->asDuration($s)]);
+          return $s === null ? '' : Html::tag('abbr', $s, ['title' => Yii::$app->formatter->asDuration($s)]);
         },
       ],
       'casts',
