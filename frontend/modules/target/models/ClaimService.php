@@ -3,6 +3,7 @@
 namespace app\modules\target\models;
 
 use Yii;
+use yii\helpers\Html;
 use app\models\Player;
 use app\models\PlayerTreasure;
 use app\modules\target\models\TargetPlayerState as TPS;
@@ -90,7 +91,9 @@ class ClaimService
    *   apply_abuse_penalties not turned off.
    *
    * Every submission counts, right or wrong. Submissions over the limit are
-   * refused until the window ends. If memcache fails the submission is allowed.
+   * refused until the window ends. A player going over the limit is written
+   * to the abuser table once per window, with the penalty points when there
+   * are any. If memcache fails the submission is allowed.
    *
    * @param Player $player the claiming player
    * @param string $code the submitted code, used for the abuse log
@@ -115,19 +118,27 @@ class ClaimService
         return false;
       }
 
-      $points = intval(Yii::$app->sys->claim_rate_penalty);
-      if ($points > 0 && Yii::$app->sys->apply_abuse_penalties !== false && $memcache->add('claim_rate_penalty:' . $player->id, 1, $window)) {
-        $title = Yii::t('app', 'Submitted flags too fast');
-        FailedClaimHandler::penalize((int) $player->id, -$points, $title);
-        if (Yii::$app->sys->log_failed_claims) {
+      // once per window: the offender goes in the abuse log and loses the penalty points
+      if ($memcache->add('claim_rate_logged:' . $player->id, 1, $window)) {
+        try {
+          $points = intval(Yii::$app->sys->claim_rate_penalty);
+          $penalize = $points > 0 && Yii::$app->sys->apply_abuse_penalties !== false;
+          $message = fn(string $flag) => Yii::t('app', 'Submitted flag [{flag}] too fast: {count} submissions within {window} seconds, the limit is {limit}', ['flag' => $flag, 'count' => $count, 'window' => $window, 'limit' => $limit]);
+          $flag = mb_substr($code, 0, 60);
+          if ($penalize) {
+            FailedClaimHandler::penalize((int) $player->id, -$points, mb_substr($message(Html::encode($flag)), 0, 255));
+          }
           FailedClaimHandler::logAbuse([
             'player_id' => (int) $player->id,
             'title' => $code,
+            'body' => $message($flag),
             'reason' => 'rapid_claim',
             'model' => 'failed_claim',
-            'points' => -$points,
-            'resolved' => 1,
+            'points' => $penalize ? -$points : 0,
+            'resolved' => $penalize ? 1 : 0,
           ]);
+        } catch (\Throwable $e) {
+          Yii::error('claim rate limit abuse log failed: ' . $e->getMessage());
         }
       }
       return true;
