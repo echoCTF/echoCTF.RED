@@ -24,6 +24,7 @@ class SignupForm extends Model
   public $fullname;
   public $gdpr;
   public $captcha;
+  public $grouping = 0;
 
   /**
    * {@inheritdoc}
@@ -54,6 +55,9 @@ class SignupForm extends Model
       }],
       ['username', '\app\components\validators\TotalRegistrationsValidator',  'client_ip' => \Yii::$app->request->userIp, 'max' => Yii::$app->sys->signup_TotalRegistrationsValidator, 'when' => function ($model) {
         return Yii::$app->sys->signup_TotalRegistrationsValidator !== false;
+      }],
+      ['username', '\app\components\validators\GroupingFilterValidator', 'client_ip' => \Yii::$app->request->userIp, 'when' => function ($model) {
+        return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false;
       }],
       ['email',    '\app\components\validators\VerifymailValidator',          'when' => function ($model) {
         return (bool)Yii::$app->sys->signup_ValidatemailValidator && \Yii::$app->sys->disable_mail_validation !== true;
@@ -122,6 +126,7 @@ class SignupForm extends Model
     $player = new Player();
     $player->username = $this->username;
     $player->email = $this->email;
+    $player->academic = (int) $this->grouping;
     $player->fullname = $this->fullname;
     $player->setPassword($this->password);
     $player->generateAuthKey();
