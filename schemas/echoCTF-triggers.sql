@@ -219,7 +219,7 @@ CREATE TRIGGER tai_player AFTER INSERT ON player FOR EACH ROW
       INSERT INTO profile (id,player_id) VALUES (NEW.id,NEW.id);
     END IF;
     INSERT INTO player_last (id,on_pui) VALUES (NEW.id,now());
-    INSERT INTO player_spin (player_id,counter,total,perday,updated_at) values (NEW.id,0,0,memc_get('sysconfig:spins_per_day'),NOW());
+    INSERT INTO player_spin (player_id,counter,total,perday,max_instances,updated_at) values (NEW.id,0,0,memc_get('sysconfig:spins_per_day'),GREATEST(1,IFNULL(memc_get('sysconfig:max_target_instances'),1)),NOW());
     INSERT INTO player_score (player_id) VALUES (NEW.id);
   END ;;
 
