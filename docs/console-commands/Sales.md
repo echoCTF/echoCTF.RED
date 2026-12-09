@@ -2,7 +2,9 @@
 Commands related to the paying features of the platform.
 
 ## ExpireSubscriptions
-Find subscriptions that have expired for more than 4 hours and cause expirations.
+Find subscriptions that ended more than 24 hours ago (`interval` argument, in minutes) and cause expirations.
+`sub_vip` subscriptions have no grace period and expire as soon as their `ending` passes.
+Players connected to the VPN when their subscription expires are queued for a VPN disconnect (processed by `vpn/process-disconnect-queue`).
 
 Usage: `./backend/yii sales/expire-subscriptions`
 

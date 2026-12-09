@@ -72,6 +72,18 @@ The backend provides visibility to the Stripe data through the sales module. The
 5. Product Networks
 6. Webhook
 
+### VIP subscriptions (`sub_vip`)
+
+A `sub_vip` subscription is granted manually and is not backed by Stripe.
+
+1. Create it from the backend at `/sales/player-subscription/create` with Subscription ID `sub_vip` and a Price ID of `price_vip`
+2. It is skipped by the Stripe compare and sync (`StripeCompare()`, `StripeSync()`)
+3. `sales/expire-subscriptions` expires it as soon as its `ending` passes, other subscriptions get the 24 hour grace period
+4. A player connected to the VPN at expiry is queued for a VPN disconnect
+5. The sales dashboard counts it separately as VIP
+
+Keep in mind that any potential network access that you want this subscription to provide must be created manually through the backend.
+
 ### Testing
 
 1. Enable testing mode on your stripe dashboard and copy the details
@@ -95,6 +107,11 @@ Currently the following webhook types are used
 - _`invoice.payment_failed`_ currently disabled
 - _`checkout.session.completed`_ currently disabled
 - _`invoice.paid`_ currently disabled
+
+### VIP subscriptions (`sub_vip`)
+
+1. The update and customer portal card is not shown for a `sub_vip` subscription
+2. When the player cancels it, the subscription record is deleted directly without calling Stripe
 
 ### Testing:
 
