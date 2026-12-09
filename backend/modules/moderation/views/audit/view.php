@@ -77,25 +77,30 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       <?= Html::endForm() ?>
     </div>
   </div>
-  <h4>Attach to target</h4>
-  <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
-  <?= $form->field($model, 'target_id')->widget(AutocompleteAjax::class, [
-    'multiple' => false,
-    'url' => ['/infrastructure/target/ajax-search'],
-    'options' => ['placeholder' => 'Find target by name or ip.'],
-  ])->label(false) ?>
-  <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary mb-3']) ?>
-  <?php ActiveForm::end(); ?>
-
-  <h4>Attach session to player</h4>
-  <?php $form = ActiveForm::begin(['action' => ['attach-player', 'id' => $model->id], 'options' => ['style' => 'max-width:720px']]); ?>
-  <?= $form->field($model, 'player_id')->widget(AutocompleteAjax::class, [
-    'multiple' => false,
-    'url' => ['/frontend/player/ajax-search'],
-    'options' => ['placeholder' => 'Find player by email, username, id or profile.'],
-  ])->label(false) ?>
-  <?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary mb-3']) ?>
-  <?php ActiveForm::end(); ?>
+  <div class="row mb-3">
+    <div class="col-md-6">
+      <h4>Attach session to player</h4>
+      <?php $form = ActiveForm::begin(['action' => ['attach-player', 'id' => $model->id], 'options' => ['class' => 'd-flex gap-2 align-items-start']]); ?>
+      <?= $form->field($model, 'player_id', ['options' => ['class' => 'flex-grow-1 mb-0']])->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/frontend/player/ajax-search'],
+        'options' => ['placeholder' => 'Find player by email, username, id or profile.'],
+      ])->label(false) ?>
+      <?= Html::submitButton('Attach to player', ['class' => 'btn btn-primary text-nowrap']) ?>
+      <?php ActiveForm::end(); ?>
+    </div>
+    <div class="col-md-6">
+      <h4>Attach to target</h4>
+      <?php $form = ActiveForm::begin(['action' => ['attach-target', 'id' => $model->id], 'options' => ['class' => 'd-flex gap-2 align-items-start']]); ?>
+      <?= $form->field($model, 'target_id', ['options' => ['class' => 'flex-grow-1 mb-0']])->widget(AutocompleteAjax::class, [
+        'multiple' => false,
+        'url' => ['/infrastructure/target/ajax-search'],
+        'options' => ['placeholder' => 'Find target by name or ip.'],
+      ])->label(false) ?>
+      <?= Html::submitButton('Attach to target', ['class' => 'btn btn-primary text-nowrap']) ?>
+      <?php ActiveForm::end(); ?>
+    </div>
+  </div>
 
   <h4>Evidence</h4>
   <?php if ($model->evidenceList) : ?>
