@@ -69,14 +69,16 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       ['attribute' => 'id', 'headerOptions' => ['style' => 'width:70px']],
       [
         'attribute' => 'bundle',
+        'headerOptions' => ['style' => 'width:7em'],
         'format' => 'raw',
         'value' => function ($m) {
           return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace']);
         },
       ],
-      ['attribute' => 'bundle_version', 'label' => 'Bundle version'],
+      ['attribute' => 'bundle_version', 'label' => 'ver', 'headerOptions' => ['title' => 'Bundle Version', 'style' => 'width:4em']],
       [
         'attribute' => 'username',
+        'headerOptions' => ['style' => 'width:9em'],
         'label' => 'Player',
         'format' => 'raw',
         'value' => function ($m) {
@@ -84,10 +86,9 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         },
       ],
       ['class' => 'app\components\columns\TargetColumn'],
-      'started_at',
-      'ended_at',
       [
         'attribute' => 'lifetime',
+        'headerOptions' => ['style' => 'width:7em'],
         'format' => 'raw',
         'value' => function ($m) {
           $s = $m->lifetime;
@@ -102,9 +103,14 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       ],
       [
         'attribute' => 'review_status',
-        'value' => function ($m) { return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status; },
+        'value' => function ($m) {
+          return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status;
+        },
         'filter' => AuditSession::REVIEW_STATUSES,
       ],
+      'started_at',
+      'ended_at',
+
       [
         'class' => 'yii\grid\ActionColumn',
         'template' => '{view} {repeated} {traffic} {set-deleted} {delete}',
