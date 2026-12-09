@@ -7,6 +7,7 @@ use yii\helpers\Console;
 use app\modules\sales\models\Product;
 use app\modules\sales\models\PlayerProduct;
 use app\modules\sales\models\PlayerSubscription;
+use app\modules\activity\models\PlayerDisconnectQueue;
 use app\modules\sales\models\PlayerPaymentHistory;
 use app\modules\sales\models\PlayerCustomerSearch as PlayerCustomer;
 use yii\base\UserException;
@@ -25,8 +26,8 @@ class CronController extends Controller
   }
 
   /**
-   * Find subscriptions that have expired for more than 24 hours and clean them up
-   * TODO: Also disconnect from the VPN
+   * Find subscriptions that have expired for more than 24 hours (sub_vip expire immediately) and clean them up
+   * Connected players are queued for a VPN disconnect (see vpn/process-disconnect-queue)
    *
    * This operation is supposed to be run on the VPN Server
    */
@@ -59,6 +60,14 @@ class CronController extends Controller
           } else {
             // Only the networks of this subscription, not ones the player has from elsewhere
             $rec->cancel();
+          }
+
+          $player = $rec->player;
+          if ($player->last !== null && $player->last->vpn_local_address !== null && $player->disconnectQueue === null) {
+            $dq = new PlayerDisconnectQueue();
+            $dq->player_id = $player->id;
+            if (!$dq->save())
+              throw new UserException(\Yii::t('app', 'Failed to queue VPN disconnect for {username}', ['username' => $player->username]));
           }
 
           $rec->delete();
