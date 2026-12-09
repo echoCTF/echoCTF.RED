@@ -604,6 +604,7 @@ BEGIN
   DECLARE free_fail_allowance INT DEFAULT 0;
   DECLARE penalty_per_fail INT DEFAULT 0;
 
+  SET @row_number = 0;
   SET free_fail_allowance = memc_get('sysconfig:free_fail_allowance');
   SET penalty_per_fail   = memc_get('sysconfig:penalty_per_fail');
 
@@ -626,8 +627,8 @@ BEGIN
   INSERT INTO stream (player_id, model, model_id, points, title, message, pubtitle, pubmessage, ts)
   SELECT
       p.owner_id,
-      'team',
-      p.team_id,
+      'abuse',
+      @row_number := @row_number + 1 AS model_id,
       -1 * p.penalty,
       CONCAT('Got penalized for ', p.total_failed_claims, ' failed claims'),
       CONCAT('Got penalized for ', p.total_failed_claims, ' failed claims'),
@@ -785,6 +786,49 @@ CREATE PROCEDURE `VPN_BANDWIDTH_LOG`(IN usid BIGINT, IN assignedIP INT UNSIGNED,
 BEGIN
   IF (SELECT COUNT(*) FROM player WHERE id=usid AND status=10)>0 AND (SELECT COUNT(*) FROM player_bandwidth_exclusion WHERE player_id=usid)=0 THEN
     INSERT INTO player_bandwidth (player_id, vpn_local_address, bytes_received, bytes_sent, duration) VALUES (usid, assignedIP, bytesReceived, bytesSent, sessionDuration);
+  END IF;
+END;;
+
+DROP PROCEDURE IF EXISTS `player_ranks` ;;
+CREATE PROCEDURE `player_ranks`()
+BEGIN
+  DROP TABLE IF EXISTS player_rank_new;
+  CREATE TABLE player_rank_new (
+    `id` int(11) unsigned NOT NULL DEFAULT 0,
+    `player_id` int(11) NOT NULL,
+    PRIMARY KEY (`id`,`player_id`) USING BTREE,
+    UNIQUE KEY `player_id` (`player_id`) USING BTREE
+  ) ENGINE=MEMORY DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+  INSERT INTO player_rank_new (id, player_id)
+  SELECT ROW_NUMBER() OVER (PARTITION BY t2.academic ORDER BY t.points DESC, t.ts ASC, t.player_id ASC), t.player_id
+  FROM player_score t
+  JOIN player t2 ON t.player_id=t2.id
+  WHERE t2.active=1 AND t2.status=10;
+
+  RENAME TABLE player_rank TO player_rank_old, player_rank_new TO player_rank;
+  DROP TABLE player_rank_old;
+END;;
+
+DROP PROCEDURE IF EXISTS `team_ranks` ;;
+CREATE PROCEDURE `team_ranks`()
+BEGIN
+  IF (SELECT val FROM sysconfig WHERE id='teams') = 1 THEN
+    DROP TABLE IF EXISTS team_rank_new;
+    CREATE TABLE team_rank_new (
+      `id` int(11) NOT NULL DEFAULT 0,
+      `team_id` int(11) NOT NULL,
+      PRIMARY KEY (`id`,`team_id`) USING BTREE,
+      UNIQUE KEY `team_id` (`team_id`) USING BTREE
+    ) ENGINE=MEMORY DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+    INSERT INTO team_rank_new (id, team_id)
+    SELECT ROW_NUMBER() OVER (PARTITION BY t2.academic ORDER BY t.points DESC, t.ts ASC, t.team_id ASC), t.team_id
+    FROM team_score t
+    JOIN team t2 ON t.team_id=t2.id;
+
+    RENAME TABLE team_rank TO team_rank_old, team_rank_new TO team_rank;
+    DROP TABLE team_rank_old;
   END IF;
 END;;
 

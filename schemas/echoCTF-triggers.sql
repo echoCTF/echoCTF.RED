@@ -219,7 +219,7 @@ CREATE TRIGGER tai_player AFTER INSERT ON player FOR EACH ROW
       INSERT INTO profile (id,player_id) VALUES (NEW.id,NEW.id);
     END IF;
     INSERT INTO player_last (id,on_pui) VALUES (NEW.id,now());
-    INSERT INTO player_spin (player_id,counter,total,perday,updated_at) values (NEW.id,0,0,memc_get('sysconfig:spins_per_day'),NOW());
+    INSERT INTO player_spin (player_id,counter,total,perday,max_instances,updated_at) values (NEW.id,0,0,memc_get('sysconfig:spins_per_day'),GREATEST(1,IFNULL(memc_get('sysconfig:max_target_instances'),1)),NOW());
     INSERT INTO player_score (player_id) VALUES (NEW.id);
   END ;;
 
@@ -227,6 +227,8 @@ DROP TRIGGER IF EXISTS tau_player ;;
 CREATE TRIGGER `tau_player` AFTER UPDATE ON `player` FOR EACH ROW
 thisBegin:BEGIN
   DECLARE ltitle VARCHAR(30) DEFAULT 'Joined the platform';
+  DECLARE lmonth INT;
+  DECLARE lmonthly BIGINT DEFAULT NULL;
   IF (@TRIGGER_CHECKS = FALSE) THEN
     LEAVE thisBegin;
   END IF;
@@ -273,8 +275,18 @@ thisBegin:BEGIN
       DELETE FROM writeup_rating WHERE player_id=NEW.id;
       DELETE FROM player_target_help WHERE player_id=NEW.id;
     END IF;
-  ELSEIF NEW.status=10 AND OLD.status=0 THEN
+  ELSEIF NEW.status=10 AND (OLD.status=0 OR OLD.status=1) THEN
+    SET lmonth=EXTRACT(YEAR_MONTH FROM NOW());
+    SELECT points INTO lmonthly FROM player_score_monthly WHERE player_id=NEW.id AND dated_at=lmonth;
     INSERT INTO stream SELECT * FROM archived_stream WHERE player_id=NEW.id;
+    IF lmonthly IS NULL THEN
+      DELETE FROM player_score_monthly WHERE player_id=NEW.id AND dated_at=lmonth;
+    ELSE
+      UPDATE player_score_monthly SET points=lmonthly, ts=ts WHERE player_id=NEW.id AND dated_at=lmonth;
+    END IF;
+    INSERT INTO player_score_monthly (player_id, points, dated_at)
+      SELECT player_id, SUM(points), EXTRACT(YEAR_MONTH FROM ts) FROM archived_stream WHERE player_id=NEW.id AND points!=0 GROUP BY EXTRACT(YEAR_MONTH FROM ts)
+      ON DUPLICATE KEY UPDATE points=VALUES(points);
     DELETE FROM archived_stream WHERE player_id=NEW.id;
   ELSEIF NEW.status=10 AND (OLD.status=9 OR OLD.status=8) THEN
     DELETE FROM player_token WHERE player_id=NEW.id AND `type`='email_verification';
@@ -1007,7 +1019,7 @@ thisBegin:BEGIN
   END IF;
   SET stream_player_target_help=memc_get('sysconfig:stream_player_target_help');
   IF stream_player_target_help IS NOT NULL and stream_player_target_help=1 THEN
-    INSERT INTO stream (player_id,model,model_id,points,title,message,pubtitle,pubmessage,ts) VALUES (NEW.player_id,'player_target_help',NEW.target_id,0,'Activated writeups for {target}','','','',now());
+    INSERT INTO stream (player_id,model,model_id,points,title,message,pubtitle,pubmessage,ts) VALUES (NEW.player_id,'player_target_help',NEW.target_id,-1*NEW.cost,'Activated writeups for {target}','','','',now());
   END IF;
 END ;;
 
