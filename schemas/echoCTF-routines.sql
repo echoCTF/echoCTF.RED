@@ -604,6 +604,7 @@ BEGIN
   DECLARE free_fail_allowance INT DEFAULT 0;
   DECLARE penalty_per_fail INT DEFAULT 0;
 
+  SET @row_number = 0;
   SET free_fail_allowance = memc_get('sysconfig:free_fail_allowance');
   SET penalty_per_fail   = memc_get('sysconfig:penalty_per_fail');
 
@@ -626,8 +627,8 @@ BEGIN
   INSERT INTO stream (player_id, model, model_id, points, title, message, pubtitle, pubmessage, ts)
   SELECT
       p.owner_id,
-      'team',
-      p.team_id,
+      'abuse',
+      @row_number := @row_number + 1 AS model_id,
       -1 * p.penalty,
       CONCAT('Got penalized for ', p.total_failed_claims, ' failed claims'),
       CONCAT('Got penalized for ', p.total_failed_claims, ' failed claims'),
