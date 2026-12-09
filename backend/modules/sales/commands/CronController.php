@@ -25,7 +25,7 @@ class CronController extends Controller
   }
 
   /**
-   * Find subscriptions that have expired for more than 24 hours and clean them up
+   * Find subscriptions that have expired for more than 24 hours (sub_vip expire immediately) and clean them up
    * TODO: Also disconnect from the VPN
    *
    * This operation is supposed to be run on the VPN Server

@@ -21,7 +21,7 @@ class PlayerSubscriptionQuery extends \yii\db\ActiveQuery
 
     public function expired($interval=240)
     {
-        return $this->andWhere(['<=',new \yii\db\Expression("ending + INTERVAL $interval MINUTE"),new \yii\db\Expression("NOW()")]);
+        return $this->andWhere(['<=',new \yii\db\Expression("ending + INTERVAL IF([[subscription_id]]='sub_vip',0,".intval($interval).") MINUTE"),new \yii\db\Expression("NOW()")]);
     }
 
     /**
