@@ -594,15 +594,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = [self::python(), self::tool('analyze.py'), '--json'];
-    foreach ($ignore as $entry) {
-      // the = form, so a command line starting with a dash is not taken for an option
-      $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
-      $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
-    }
-    if ((int)$startMs > 0) {
-      $argv[] = '--ignore-start-ms=' . (int)$startMs;
-    }
+    $argv = array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignoreArgs($ignore, $startMs));
     $argv[] = self::path() . '/' . $bundle;
     $rc = self::run($argv, $out, $err);
     $j = json_decode($out, true);
@@ -611,6 +603,46 @@ class AuditBundle
       return null;
     }
     return $j[0];
+  }
+
+  /**
+   * The ignore options of analyze.py and story.py.
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @return string[]
+   */
+  private static function ignoreArgs(array $ignore, $startMs)
+  {
+    $argv = [];
+    foreach ($ignore as $entry) {
+      // the = form, so a command line starting with a dash is not taken for an option
+      $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
+      $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
+    }
+    if ((int)$startMs > 0) {
+      $argv[] = '--ignore-start-ms=' . (int)$startMs;
+    }
+    return $argv;
+  }
+
+  /**
+   * Build the story of a bundle: what the player did, in a readable order.
+   * @param array[] $ignore the ignore list of the target, as for analyze()
+   * @return string|null the story as JSON, null on failure (message in $error)
+   */
+  public static function story($bundle, &$error = null, array $ignore = [], $startMs = 0)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $argv = array_merge([self::python(), self::tool('story.py'), '--json'], self::ignoreArgs($ignore, $startMs));
+    $argv[] = self::path() . '/' . $bundle;
+    $rc = self::run($argv, $out, $err);
+    if ($rc !== 0 || !is_array(json_decode($out, true))) {
+      $error = trim($err) !== '' ? trim($err) : 'story exited ' . $rc;
+      return null;
+    }
+    return trim($out);
   }
 
   /**

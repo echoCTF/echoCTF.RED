@@ -104,6 +104,13 @@ class AuditController extends Controller
         $session->features = json_encode($result['features'] ?? new \stdClass());
         $session->analyzed_at = date('Y-m-d H:i:s');
       }
+
+      $story = AuditBundle::story($name, $error, AuditTargetIgnore::forTarget($targetId), AuditTargetIgnore::startMs($targetId));
+      if ($story === null) {
+        $this->stderr("$name: story failed: $error\n");
+      } else {
+        $session->story = $story;
+      }
       $session->save(false);
 
       if (!AuditBundle::convert($name, $output)) {

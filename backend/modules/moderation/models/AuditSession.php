@@ -20,6 +20,7 @@ use Yii;
  * @property string|null $verdict
  * @property string|null $evidence JSON list of strings
  * @property string|null $features JSON
+ * @property string|null $story JSON written by ctf-audit tools/story.py
  * @property string $review_status
  * @property string|null $analyzed_at
  *
@@ -111,6 +112,15 @@ class AuditSession extends \yii\db\ActiveRecord
   {
     $d = $this->featureData['evidence_details'] ?? [];
     return is_array($d) ? $d : [];
+  }
+
+  /**
+   * @return array the story of the session, see ctf-audit tools/story.py; empty when there is none
+   */
+  public function getStoryData()
+  {
+    $j = json_decode((string)$this->story, true);
+    return is_array($j) ? $j : [];
   }
 
   /**

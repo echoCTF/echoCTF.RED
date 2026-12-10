@@ -102,7 +102,15 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </div>
   </div>
 
-  <h4>Evidence</h4>
+  <h4>Story</h4>
+  <?php if ($model->storyData) : ?>
+    <?= $this->render('_story', ['story' => $model->storyData]) ?>
+  <?php else : ?>
+    <p class="text-muted">No story yet, it is written by <code>audit/import</code>.</p>
+  <?php endif; ?>
+
+  <details class="mb-3">
+  <summary>Evidence (<?= count($model->evidenceList) ?>)</summary>
   <?php if ($model->evidenceList) : ?>
     <ul>
       <?php $details = $model->evidenceDetails; ?>
@@ -129,6 +137,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
   <?php else : ?>
     <p class="text-muted">No evidence lines.</p>
   <?php endif; ?>
+  </details>
 
   <h4>Traffic
     <?php if ($model->player_id !== null && $model->target_id !== null) : ?>
@@ -170,7 +179,8 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </table>
   <?php endif; ?>
 
-  <h4>Replay <?= Html::a('Download bundle', ['bundle', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?></h4>
+  <details class="mb-3">
+  <summary>Replay (<?= count($casts) ?>) <?= Html::a('Download bundle', ['bundle', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?></summary>
   <?php if (!$casts && !$hidden) : ?>
     <p class="text-muted">Not converted yet.</p>
   <?php endif; ?>
@@ -223,6 +233,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       <?php endforeach; ?>
     </p>
   <?php endif; ?>
+  </details>
 
   <h4>Add abuser entry</h4>
   <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
