@@ -1,5 +1,6 @@
 <?php
 
+use yii\bootstrap5\Tabs;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\GridView;
@@ -103,19 +104,27 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </div>
   </div>
 
-  <h4>Story</h4>
-  <?php if ($model->storyData) : ?>
-    <?= $this->render('_story', ['story' => $model->storyData]) ?>
-  <?php else : ?>
-    <p class="text-muted">No story yet, it is written by <code>audit/import</code>.</p>
-  <?php endif; ?>
-
-  <h4>Summary</h4>
-  <?php if ($summary) : ?>
-    <?= $this->render('_summary', ['summary' => $summary]) ?>
-  <?php else : ?>
-    <p class="text-muted">No summary yet, it is written by <code>audit/import</code>.</p>
-  <?php endif; ?>
+  <?= Tabs::widget([
+    'options' => ['class' => 'mb-3'],
+    'items' => [
+      [
+        'label' => 'Session story',
+        'content' => '<div class="pt-3">' . ($model->storyData
+          ? $this->render('_story', ['story' => $model->storyData])
+          : '<p class="text-muted">No story yet, it is written by <code>audit/import</code>.</p>') . '</div>',
+      ],
+      [
+        'label' => 'Session summary',
+        'content' => '<div class="pt-3">' . ($summary
+          ? $this->render('_summary', ['summary' => $summary])
+          : '<p class="text-muted">No summary yet, it is written by <code>audit/import</code>.</p>') . '</div>',
+      ],
+      [
+        'label' => 'Add abuser entry',
+        'content' => '<div class="pt-3">' . $this->render('_abuser', ['model' => $model]) . '</div>',
+      ],
+    ],
+  ]) ?>
 
   <details class="mb-3">
   <summary>Evidence (<?= count($model->evidenceList) ?>)</summary>
@@ -242,14 +251,6 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </p>
   <?php endif; ?>
   </details>
-
-  <h4>Add abuser entry</h4>
-  <?= Html::beginForm(['attach', 'id' => $model->id], 'post', ['class' => 'mb-3', 'style' => 'max-width:720px']) ?>
-  <div class="mb-2"><?= Html::textInput('player', $model->player ? $model->player->username : '', ['class' => 'form-control', 'placeholder' => 'player username or id']) ?></div>
-  <div class="mb-2"><?= Html::textInput('title', 'Audit session ' . $model->bundle, ['class' => 'form-control']) ?></div>
-  <div class="mb-2"><?= Html::textarea('body', implode("\n", $model->evidenceList), ['class' => 'form-control', 'rows' => 5]) ?></div>
-  <?= Html::submitButton('Add abuser entry', ['class' => 'btn btn-warning']) ?>
-  <?= Html::endForm() ?>
 
   <?php if (!$commands) : ?>
     <h4>Commands (0)</h4>
