@@ -26,7 +26,7 @@ class AuditBundle
    * interactive ttys and the network streams. The remaining kinds (pipe,
    * misc) are only summarized as counts in the UI; their data stays in
    * timeline.txt and in the downloadable bundle. tcp streams were named sock
-   * before ctf-audit bundle version 4; sock stays for replay files converted
+   * before ctf-audit bundle version 3; sock stays for replay files converted
    * before that. */
   const PLAYABLE_KINDS = ['pts', 'tcp', 'sock', 'unix', 'udp'];
 
@@ -253,6 +253,8 @@ class AuditBundle
         'stream' => (string)($j['stream'] ?? ''),
         'bytes' => $j['bytes'] ?? null,
         'uid' => $j['uid'] ?? null,
+        // tcp and udp: the peer address (bundle_version 3)
+        'peer' => (string)($j['peer'] ?? ''),
         'text' => (string)($j['text'] ?? ''),
       ];
     }
@@ -268,16 +270,18 @@ class AuditBundle
 
   /**
    * The execs of the container healthchecks, grouped in runs:
-   * 1. every healthcheck.sh run and every exec whose ppid is the pid of one of those, exact parent
-   *    links only. Mirrors healthcheck_execs() of ctf-audit tools/analyze.py.
+   * 1. every healthcheck.sh run and every exec below one of those: its ppid, or in bundles with a
+   *    parents chain (bundle_version 3) any of its ancestors, is the pid of one of those. Exact links
+   *    only. Mirrors healthcheck_execs() of ctf-audit tools/analyze.py.
    * 2. the `runc init` that is directly followed (in time order) by the healthcheck.sh run. No pid links
    *    them. A `runc init` followed by anything else is not part of a run.
    * 3. the stages of the flag pipeline, `env | grep ETSCTF_FLAG | sha256sum | awk '{print $1}'`. They run
-   *    in a subshell whose exec was not recorded, so their ppid is a pid that is not in the data. The
+   *    in a subshell whose exec was not recorded, so their ppid is a pid that is not in the data. With a
+   *    parents chain they are linked by 1. Without it, the
    *    four execs that share such a ppid and are exactly those four commands are one pipeline. It belongs
    *    to the last run that started before it, when its ppid is above the pid of that run and below the
    *    pid of the next run.
-   * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid and cmd
+   * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid, ancestors and cmd
    * @return array row index => ['run' => row index of the first healthcheck.sh of the run,
    *   'pipe' => ppid of the pipeline or null, 'root' => true for that first healthcheck.sh]
    */
@@ -289,10 +293,17 @@ class AuditBundle
       if ($r['cmd'] === self::RUNC_INIT_CMD) {
         continue;
       }
-      if ($r['ppid'] !== null && isset($marked[$r['ppid']])) {
+      $up = null;
+      foreach ($r['ancestors'] ?? ($r['ppid'] === null ? [] : [$r['ppid']]) as $a) {
+        if (isset($marked[$a])) {
+          $up = $a;
+          break;
+        }
+      }
+      if ($up !== null) {
         // a child, also a healthcheck.sh run started by the sh -c wrapper of the same healthcheck
-        $marked[$r['tgid']] = $marked[$r['ppid']];
-        $hits[$i] = ['run' => $marked[$r['ppid']], 'pipe' => null, 'root' => false];
+        $marked[$r['tgid']] = $marked[$up];
+        $hits[$i] = ['run' => $marked[$up], 'pipe' => null, 'root' => false];
       } elseif (preg_match(self::HEALTHCHECK_RE, $r['cmd']) === 1) {
         $marked[$r['tgid']] = $i;
         $hits[$i] = ['run' => $i, 'pipe' => null, 'root' => true];
@@ -477,6 +488,23 @@ class AuditBundle
     return $out;
   }
 
+  /**
+   * The tgids above an exec record, nearest first: its ppid, then the rest of its parents chain.
+   * Mirrors ancestors() of ctf-audit tools/analyze.py.
+   * @param array $r a line of exec.jsonl
+   * @return int[]
+   */
+  public static function ancestors($r)
+  {
+    $out = isset($r['ppid']) ? [(int)$r['ppid']] : [];
+    foreach (isset($r['parents']) && is_array($r['parents']) ? $r['parents'] : [] as $p) {
+      if (isset($p['tgid']) && !in_array((int)$p['tgid'], $out, true)) {
+        $out[] = (int)$p['tgid'];
+      }
+    }
+    return $out;
+  }
+
   public static function execList($dir)
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
@@ -499,6 +527,13 @@ class AuditBundle
         'pid' => $r['pid'] ?? null,
         'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
         'ppid' => $r['ppid'] ?? null,
+        // the ppid, then the rest of the parents chain (bundle_version 3): the ancestors inside the
+        // container, forked subshells included
+        'ancestors' => self::ancestors($r),
+        // the parents chain as text, comm(tgid) nearest first, '' when the bundle has none
+        'parents' => implode(' < ', array_map(function ($p) {
+          return (string)($p['comm'] ?? '') . '(' . (int)($p['tgid'] ?? 0) . ')';
+        }, isset($r['parents']) && is_array($r['parents']) ? $r['parents'] : [])),
         // inode of the pipe on stdin and stdout, written by the sensor when that fd is a pipe
         'in' => isset($r['in']) ? (int)$r['in'] : null,
         'out' => isset($r['out']) ? (int)$r['out'] : null,

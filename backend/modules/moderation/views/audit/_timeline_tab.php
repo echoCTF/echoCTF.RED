@@ -46,6 +46,7 @@ use yii\widgets\Pjax;
             return ($e['uid'] ?? null) === null ? '' : $e['uid'];
           },
         ],
+        ['attribute' => 'peer', 'label' => 'Peer'],
         ['attribute' => 'text', 'label' => 'Event'],
       ],
     ]) ?>

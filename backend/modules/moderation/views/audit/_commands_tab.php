@@ -55,7 +55,14 @@ use yii\widgets\Pjax;
         ],
         ['attribute' => 'uid', 'headerOptions' => ['style' => 'width:60px']],
         ['attribute' => 'pid', 'headerOptions' => ['style' => 'width:90px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
-        ['attribute' => 'ppid', 'headerOptions' => ['style' => 'width:90px']],
+        [
+          'attribute' => 'ppid',
+          'headerOptions' => ['style' => 'width:90px'],
+          // the parents chain (bundle_version 3) on hover
+          'contentOptions' => function ($c) {
+            return ($c['parents'] ?? '') === '' ? [] : ['title' => $c['parents']];
+          },
+        ],
         ['attribute' => 'pts', 'headerOptions' => ['style' => 'width:70px']],
         ['attribute' => 'exe', 'label' => 'Exe', 'headerOptions' => ['style' => 'width:200px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
         [
