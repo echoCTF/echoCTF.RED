@@ -4,159 +4,8 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e728ff0f697d69505a825229369a7d67",
+    "content-hash": "4efa05f2baab317495d63003497a7b8c",
     "packages": [
-        {
-            "name": "beluga-php/docker-php",
-            "version": "v1.45.8",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/beluga-php/docker-php.git",
-                "reference": "83d008d67bdfdd6a7db306585995d647dc855b4b"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/beluga-php/docker-php/zipball/83d008d67bdfdd6a7db306585995d647dc855b4b",
-                "reference": "83d008d67bdfdd6a7db306585995d647dc855b4b",
-                "shasum": ""
-            },
-            "require": {
-                "beluga-php/docker-php-api": ">=7.1.45.5 <7.1.46",
-                "nyholm/psr7": "^1.8",
-                "php": ">=8.1",
-                "php-http/client-common": "^2.7",
-                "php-http/discovery": "^1.19",
-                "php-http/socket-client": "^2.3",
-                "psr/http-message": "^2.0",
-                "symfony/filesystem": "^6.3 || ^7.0 || ^8.0",
-                "symfony/process": "^6.3 || ^7.0 || ^8.0",
-                "symfony/serializer": "^6.3 || ^7.0 || ^8.0"
-            },
-            "conflict": {
-                "docker-php/docker-php": "*",
-                "nikic/php-parser": "<4.13",
-                "php-http/message": "<1.15"
-            },
-            "require-dev": {
-                "ergebnis/composer-normalize": "^2.42",
-                "friendsofphp/php-cs-fixer": "^3.8",
-                "php-parallel-lint/php-parallel-lint": "^1.2",
-                "phpstan/phpstan": "^1.10",
-                "phpunit/phpunit": "^10.5.46",
-                "psy/psysh": "^0.12.8",
-                "roave/security-advisories": "dev-latest"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "1.41": "1.41.x-dev",
-                    "1.42": "1.42.x-dev",
-                    "1.43": "1.43.x-dev",
-                    "1.44": "1.44.x-dev",
-                    "dev-master": "1.45.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Docker\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "A Docker PHP client",
-            "support": {
-                "issues": "https://github.com/beluga-php/docker-php/issues",
-                "source": "https://github.com/beluga-php/docker-php/tree/v1.45.8"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/flavioheleno",
-                    "type": "github"
-                }
-            ],
-            "abandoned": true,
-            "time": "2026-09-07T11:27:10+00:00"
-        },
-        {
-            "name": "beluga-php/docker-php-api",
-            "version": "v7.1.45.5",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/beluga-php/docker-php-api.git",
-                "reference": "5d1bca566322d489f6daba6c26ec6b85f621ee39"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/beluga-php/docker-php-api/zipball/5d1bca566322d489f6daba6c26ec6b85f621ee39",
-                "reference": "5d1bca566322d489f6daba6c26ec6b85f621ee39",
-                "shasum": ""
-            },
-            "require": {
-                "ext-mbstring": "*",
-                "jane-php/json-schema-runtime": "^7.5",
-                "jane-php/open-api-runtime": "^7.5",
-                "php": ">=8.1",
-                "php-http/client-common": "^2.7",
-                "php-http/discovery": "^1.19",
-                "php-http/multipart-stream-builder": "^1.3",
-                "psr/http-client": "^1.0",
-                "psr/http-client-implementation": "*",
-                "psr/http-factory": "^1.0",
-                "psr/http-factory-implementation": "*",
-                "psr/http-message": "^2.0",
-                "psr/http-message-implementation": "*",
-                "symfony/deprecation-contracts": "^3.3",
-                "symfony/options-resolver": "^6.4 || ^7.0 || ^8.0",
-                "symfony/serializer": "^6.4 || ^7.0 || ^8.0",
-                "symfony/validator": "^6.4 || ^7.0 || ^8.0"
-            },
-            "conflict": {
-                "docker-php/docker-php-api": "*"
-            },
-            "require-dev": {
-                "ergebnis/composer-normalize": "^2.42",
-                "friendsofphp/php-cs-fixer": "^3.8",
-                "jane-php/open-api-3": "^7.14",
-                "roave/security-advisories": "dev-latest"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "6.1.36": "6.1.36.x-dev",
-                    "6.1.41": "6.1.41.x-dev",
-                    "7.1.41": "7.1.41.x-dev",
-                    "7.1.42": "7.1.42.x-dev",
-                    "7.1.43": "7.1.43.x-dev",
-                    "7.1.44": "7.1.44.x-dev",
-                    "7.1.45": "7.1.45.x-dev",
-                    "dev-main": "7.1.46.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Docker\\API\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Docker API generated files from OpenAPI Specification",
-            "support": {
-                "issues": "https://github.com/beluga-php/docker-php-api/issues",
-                "source": "https://github.com/beluga-php/docker-php-api/tree/v7.1.45.5"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/flavioheleno",
-                    "type": "github"
-                }
-            ],
-            "abandoned": true,
-            "time": "2026-09-04T14:53:13+00:00"
-        },
         {
             "name": "bower-asset/inputmask",
             "version": "5.0.9",
@@ -379,6 +228,136 @@
                 }
             ],
             "time": "2023-12-20T15:40:13+00:00"
+        },
+        {
+            "name": "docker-php/docker-php",
+            "version": "v4.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/docker-php/docker-php.git",
+                "reference": "ed542424eb94bf4bd1c6655fe7e6c4b925c54d6f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/docker-php/docker-php/zipball/ed542424eb94bf4bd1c6655fe7e6c4b925c54d6f",
+                "reference": "ed542424eb94bf4bd1c6655fe7e6c4b925c54d6f",
+                "shasum": ""
+            },
+            "require": {
+                "docker-php/docker-php-api": ">=7.1.45.0 <7.1.58.0",
+                "nyholm/psr7": "^1.8",
+                "php": ">=8.2",
+                "php-http/client-common": "^2.7",
+                "php-http/discovery": "^1.19",
+                "php-http/socket-client": "^2.3",
+                "psr/http-message": "^2.0",
+                "symfony/filesystem": "^6.3 || ^7.0 || ^8.0",
+                "symfony/process": "^6.3 || ^7.0 || ^8.0",
+                "symfony/serializer": "^6.3 || ^7.0 || ^8.0"
+            },
+            "conflict": {
+                "beluga-php/docker-php": "*",
+                "jane-php/json-schema-runtime": "<7.14.4",
+                "jane-php/open-api-runtime": "<7.14.4",
+                "nikic/php-parser": "<4.13",
+                "php-http/message": "<1.16"
+            },
+            "require-dev": {
+                "ergebnis/composer-normalize": "^2.42",
+                "ext-curl": "*",
+                "friendsofphp/php-cs-fixer": "^3.8",
+                "guzzlehttp/guzzle": "^7.9 || ^8.0",
+                "php-parallel-lint/php-parallel-lint": "^1.2",
+                "phpstan/phpstan": "^1.10 || ^2.0",
+                "phpunit/phpunit": "^10.5.46",
+                "psy/psysh": "^0.12.8",
+                "roave/security-advisories": "dev-latest"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "4.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Docker\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "A Docker PHP client",
+            "support": {
+                "issues": "https://github.com/docker-php/docker-php/issues",
+                "source": "https://github.com/docker-php/docker-php/tree/v4.1.0"
+            },
+            "time": "2026-11-16T14:53:55+00:00"
+        },
+        {
+            "name": "docker-php/docker-php-api",
+            "version": "v7.1.57.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/docker-php/docker-php-api.git",
+                "reference": "89cdc0b96d8513b8b5a157b4c7a572153c0db25d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/docker-php/docker-php-api/zipball/89cdc0b96d8513b8b5a157b4c7a572153c0db25d",
+                "reference": "89cdc0b96d8513b8b5a157b4c7a572153c0db25d",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "jane-php/json-schema-runtime": "^7.14.4",
+                "jane-php/open-api-runtime": "^7.14.4",
+                "php": ">=8.2",
+                "php-http/client-common": "^2.7",
+                "php-http/discovery": "^1.19",
+                "php-http/multipart-stream-builder": "^1.3",
+                "psr/http-client": "^1.0",
+                "psr/http-client-implementation": "*",
+                "psr/http-factory": "^1.0",
+                "psr/http-factory-implementation": "*",
+                "psr/http-message": "^2.0",
+                "psr/http-message-implementation": "*",
+                "symfony/deprecation-contracts": "^3.3",
+                "symfony/options-resolver": "^6.4 || ^7.0 || ^8.0",
+                "symfony/serializer": "^6.4 || ^7.0 || ^8.0",
+                "symfony/validator": "^6.4 || ^7.0 || ^8.0"
+            },
+            "conflict": {
+                "beluga-php/docker-php-api": "*",
+                "php-http/message": "<1.16"
+            },
+            "require-dev": {
+                "ergebnis/composer-normalize": "^2.42",
+                "friendsofphp/php-cs-fixer": "^3.8",
+                "jane-php/open-api-3": "^7.14.4",
+                "roave/security-advisories": "dev-latest"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "7.1.45.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Docker\\API\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Docker API generated files from OpenAPI Specification",
+            "support": {
+                "source": "https://github.com/docker-php/docker-php-api/tree/v7.1.57.0"
+            },
+            "time": "2026-11-16T14:43:51+00:00"
         },
         {
             "name": "doctrine/lexer",
