@@ -25,8 +25,10 @@ class AuditBundle
   /** @var string[] artifact kinds a moderator can replay in the browser: the
    * interactive ttys and the network streams. The remaining kinds (pipe,
    * misc) are only summarized as counts in the UI; their data stays in
-   * timeline.txt and in the downloadable bundle. */
-  const PLAYABLE_KINDS = ['pts', 'sock', 'unix', 'udp'];
+   * timeline.txt and in the downloadable bundle. tcp streams were named sock
+   * before ctf-audit bundle version 4; sock stays for replay files converted
+   * before that. */
+  const PLAYABLE_KINDS = ['pts', 'tcp', 'sock', 'unix', 'udp'];
 
   private static function setting($key, $default)
   {
@@ -89,11 +91,11 @@ class AuditBundle
   public static function validArtifactName($name)
   {
     return is_string($name)
-      && preg_match('/^(?:(?:pts|sock-|pipe-|unix-|udp-|misc-)\d+(?:\.io|-[A-Za-z0-9_-]+)?\.(?:cast|typescript|timing)|timeline\.txt)$/D', $name) === 1;
+      && preg_match('/^(?:(?:pts|tcp-|sock-|pipe-|unix-|udp-|misc-)\d+(?:\.io|-[A-Za-z0-9_-]+)?\.(?:cast|typescript|timing)|timeline\.txt)$/D', $name) === 1;
   }
 
   /**
-   * Stream kind of a converter artifact name ('pts', 'sock', 'pipe', 'unix',
+   * Stream kind of a converter artifact name ('pts', 'tcp', 'sock', 'pipe', 'unix',
    * 'udp', 'misc'), null for anything else (e.g. timeline.txt).
    */
   public static function artifactKind($name)
