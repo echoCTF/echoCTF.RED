@@ -1,0 +1,89 @@
+name: jane-advisories-watch
+
+# Temporary: backend/composer.json ignores the jane-php advisories listed in
+# config.policy.advisories.ignore-id and config.audit.ignore because
+# docker-php/docker-php-api still requires jane-php ^7 (fixed only in 8.1.3).
+# This job checks whether composer resolves without those ignores and, when it
+# does, opens a PR that removes them and updates composer.lock.
+
+on:
+  schedule:
+  - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  BRANCH: bot/remove-jane-advisory-ignores
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: imagick, gd, mysqli, pdo, intl, mbstring, gmp, mcrypt, bcmath
+        tools: composer:v2
+
+    - uses: actions/checkout@v7
+
+    - name: Configure github token
+      run: composer config -g github-oauth.github.com "${{ secrets.GITHUBOAUTHTOKEN }}"
+
+    - name: Skip when the ignore list is already gone
+      id: present
+      run: |
+        if jq -e '(.config.policy.advisories["ignore-id"] // []) + (.config.audit.ignore // []) | length > 0' backend/composer.json >/dev/null; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Remove the advisory ignore list
+      if: steps.present.outputs.present == 'true'
+      run: |
+        jq --indent 2 'del(.config.policy) | del(.config.audit.ignore) | if .config.audit == {} then del(.config.audit) else . end' backend/composer.json > /tmp/composer.json
+        mv /tmp/composer.json backend/composer.json
+        git diff --stat
+
+    - name: Check whether composer resolves without the ignore list
+      if: steps.present.outputs.present == 'true'
+      id: resolve
+      run: |
+        if composer update --no-dev --no-scripts --no-progress --prefer-dist --dry-run -d backend; then
+          echo "fixed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "fixed=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::jane-php advisories are still blocking the resolve, nothing to do"
+        fi
+
+    - name: Update the lock file
+      if: steps.resolve.outputs.fixed == 'true'
+      run: >
+        composer update
+        jane-php/json-schema-runtime jane-php/open-api-runtime
+        docker-php/docker-php docker-php/docker-php-api
+        --with-all-dependencies --no-install --no-dev --no-scripts --no-progress -d backend
+
+    - name: Open the pull request
+      if: steps.resolve.outputs.fixed == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git checkout -b "$BRANCH"
+        git add backend/composer.json backend/composer.lock
+        git commit -m "Remove jane-php advisory ignore list and update backend/composer.lock"
+        git push --force origin "$BRANCH"
+        if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$BRANCH" \
+            --title "Remove jane-php advisory ignore list" \
+            --body "composer now resolves without the PKSA-nc2w-7z6g-9cgp, PKSA-ssz8-rhq3-4yrf and PKSA-428g-81ff-z5hs ignores. This removes them from backend/composer.json and updates backend/composer.lock. Opened by .github/workflows/jane-advisories-watch.yml, which can be deleted once this is merged."
+        fi
