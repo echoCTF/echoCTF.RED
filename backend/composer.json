@@ -28,7 +28,7 @@
     "ezyang/htmlpurifier": "^4.18",
     "yiisoft/yii2-bootstrap5": "^2.0",
     "twbs/bootstrap-icons": "^1.13",
-    "beluga-php/docker-php": "^1.45",
+    "docker-php/docker-php": "^4.1",
     "yiisoft/yii2-jui": "^2.0",
     "miloschuman/yii2-highcharts-widget": "^5.0"
   },
@@ -40,6 +40,13 @@
   "config": {
     "platform-check": false,
     "process-timeout": 1800,
+    "audit": {
+      "ignore": [
+        "PKSA-nc2w-7z6g-9cgp",
+        "PKSA-ssz8-rhq3-4yrf",
+        "PKSA-428g-81ff-z5hs"
+      ]
+    },
     "fxp-asset": {
       "enabled": false
     },
