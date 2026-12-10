@@ -252,6 +252,7 @@ class AuditBundle
         'kind' => (string)($j['kind'] ?? ''),
         'stream' => (string)($j['stream'] ?? ''),
         'bytes' => $j['bytes'] ?? null,
+        'uid' => $j['uid'] ?? null,
         'text' => (string)($j['text'] ?? ''),
       ];
     }
@@ -649,9 +650,10 @@ class AuditBundle
    * Write the summary of a bundle (what the player did) into summary.json in its cache directory.
    * @param string[] $codes flag codes to look for in the session, plain and encrypted
    * @param array[] $ignore the ignore list of the target, as for analyze()
+   * @param int $startMs the ignore start of the target in ms, as for analyze()
    * @return bool true on success, the tool output is returned in $output
    */
-  public static function summarize($bundle, array $codes, &$output = null, array $ignore = [])
+  public static function summarize($bundle, array $codes, &$output = null, array $ignore = [], $startMs = 0)
   {
     if (self::toolsPath() === '') {
       $output = 'audit_tools_path is not set';
@@ -670,7 +672,7 @@ class AuditBundle
     }
     chmod($flags, 0600);
     try {
-      $argv = array_merge([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], self::ignoreArgs($ignore, 0));
+      $argv = array_merge([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], self::ignoreArgs($ignore, $startMs));
       $argv[] = self::path() . '/' . $bundle;
       $rc = self::run($argv, $out, $err);
     } finally {

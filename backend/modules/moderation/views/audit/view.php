@@ -149,6 +149,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
                   <tr>
                     <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)($it['t'] ?? 0), 1000000000))) ?></td>
                     <td class="text-nowrap text-muted"><?= Html::encode((string)($it['note'] ?? '')) ?></td>
+                    <td class="text-nowrap"><?= Html::encode(implode(',', (array)($it['uids'] ?? [])) ?: '-') ?><?= in_array($it['uid_of'] ?? 'exec', ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
                     <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode((string)($it['text'] ?? '')) ?></code></td>
                   </tr>
                 <?php endforeach; ?>
@@ -375,6 +376,13 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
             'label' => 'Bytes',
             'value' => function ($e) {
               return $e['bytes'] === null ? '' : $e['bytes'];
+            },
+          ],
+          [
+            'attribute' => 'uid',
+            'label' => 'User',
+            'value' => function ($e) {
+              return ($e['uid'] ?? null) === null ? '' : $e['uid'];
             },
           ],
           ['attribute' => 'text', 'label' => 'Event'],

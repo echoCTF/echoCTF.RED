@@ -67,7 +67,7 @@ class AuditTimelineSearch extends Model
       'sort' => [
         'sortParam' => 'timeline-sort',
         'defaultOrder' => ['n' => SORT_ASC],
-        'attributes' => ['n', 't', 'kind', 'stream', 'bytes', 'text'],
+        'attributes' => ['n', 't', 'kind', 'stream', 'bytes', 'uid', 'text'],
       ],
     ]);
   }
