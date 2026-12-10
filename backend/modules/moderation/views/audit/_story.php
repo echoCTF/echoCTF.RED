@@ -23,13 +23,14 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
 <?php if (!$commands) : ?>
   <p class="text-muted">No commands submitted by the player.</p>
 <?php else : ?>
-  <p class="text-muted small">Time from the player start. Pasted is only known on a terminal, from the bracketed paste markers.</p>
+  <p class="text-muted small">Time from the player start. Pasted is only known on a terminal, from the bracketed paste markers. User is the uid of the programs the line started (real uid), or of its input when it started none (marked input).</p>
   <table class="table table-sm table-striped font-monospace" style="table-layout:fixed;width:100%">
     <thead>
       <tr>
         <th style="width:100px">Time</th>
         <th style="width:80px">Channel</th>
         <th style="width:80px">Input</th>
+        <th style="width:90px">User</th>
         <th>Command and output</th>
       </tr>
     </thead>
@@ -39,6 +40,7 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
           <td><?= Html::encode($fmt($c['t'] ?? 0)) ?></td>
           <td><?= Html::encode((string)($c['chan'] ?? '')) ?></td>
           <td><?= Html::encode((string)($c['input'] ?? '')) ?></td>
+          <td><?= Html::encode(implode(',', (array)($c['uids'] ?? [])) ?: '-') ?><?= ($c['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '' ?></td>
           <td style="overflow-wrap:anywhere">
             <div><?= Html::encode('$ ' . (string)($c['text'] ?? '')) ?></div>
             <?php if (!empty($c['output'])) : ?>
