@@ -149,6 +149,7 @@ class TargetController extends \yii\rest\ActiveController
       ClaimService::NO_NETWORK => [403, $result['message']],
       ClaimService::NO_CLAIMS_LEFT => [422, \Yii::t('app', 'Flag has no claims left')],
       ClaimService::RATE_LIMITED => [429, \Yii::t('app', 'You are submitting flags too fast. Wait a few seconds and try again.')],
+      ClaimService::LOCKED_OUT => [429, \Yii::t('app', 'Too many wrong flags. Flag submissions are blocked for another {seconds} seconds.', ['seconds' => $result['retry']])],
       default => [422, \Yii::t('app', 'Flag does not exist!')],
     };
     $response->statusCode = $code;

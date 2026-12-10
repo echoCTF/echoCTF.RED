@@ -391,6 +391,9 @@ class DefaultController extends \app\components\BaseController
       case ClaimService::RATE_LIMITED:
         Yii::$app->session->setFlash('warning', \Yii::t('app', 'You are submitting flags too fast. Wait a few seconds and try again.'));
         break;
+      case ClaimService::LOCKED_OUT:
+        Yii::$app->session->setFlash('error', \Yii::t('app', 'Too many wrong flags. Flag submissions are blocked for another {seconds} seconds.', ['seconds' => $result['retry']]));
+        break;
     }
     return $this->renderAjax('claim');
   }
