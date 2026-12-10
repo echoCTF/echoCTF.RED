@@ -1,0 +1,109 @@
+<?php
+
+use yii\grid\GridView;
+use yii\helpers\Html;
+use yii\widgets\Pjax;
+
+/* @var $this yii\web\View */
+/* @var $model app\modules\moderation\models\AuditSession */
+/* @var $commands array */
+/* @var $ignored string[] exact command lines of the ignore list of the target */
+/* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
+/* @var $commandProvider yii\data\ArrayDataProvider */
+?>
+<div class="pt-3">
+<?php if (!$commands) : ?>
+  <h5>Commands (0)</h5>
+  <p class="text-muted">No exec records readable for this session.</p>
+<?php else : ?>
+  <h5>Commands (<?= count($commands) ?>)</h5>
+    <?php if ($model->target_id !== null) : ?>
+      <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+        <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
+    <?php endif; ?>
+    <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000, 'enablePushState' => false, 'enableReplaceState' => false]); ?>
+    <?= GridView::widget([
+      'dataProvider' => $commandProvider,
+      'filterModel' => $commandSearch,
+      // fixed widths for the short columns, the command takes the rest and wraps
+      'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+      'rowOptions' => function ($c) {
+        $g = $c['group'] ?? '';
+        if ($g === 'PIPELINE?') {
+          // a guess (no pipe data in the bundle): pink
+          return ['style' => '--bs-table-bg:#ffd6e7;background-color:#ffd6e7'];
+        }
+        return ($g === '' || $g === 'PIPELINE') ? [] : ['class' => 'table-secondary'];
+      },
+      'columns' => [
+        ['attribute' => 'n', 'label' => '#', 'headerOptions' => ['style' => 'width:60px']],
+        [
+          'attribute' => 'offset',
+          'label' => 'Offset',
+          'headerOptions' => ['style' => 'width:100px'],
+          'value' => function ($c) {
+            return '+' . number_format($c['offset'], 3);
+          },
+        ],
+        [
+          'attribute' => 'gap',
+          'label' => 'Gap',
+          'headerOptions' => ['style' => 'width:80px'],
+          'value' => function ($c) {
+            return $c['gap'] === null ? '' : number_format($c['gap'], 3);
+          },
+        ],
+        ['attribute' => 'uid', 'headerOptions' => ['style' => 'width:60px']],
+        ['attribute' => 'pid', 'headerOptions' => ['style' => 'width:90px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
+        [
+          'attribute' => 'ppid',
+          'headerOptions' => ['style' => 'width:90px'],
+          // the parents chain (bundle_version 3) on hover
+          'contentOptions' => function ($c) {
+            return ($c['parents'] ?? '') === '' ? [] : ['title' => $c['parents']];
+          },
+        ],
+        ['attribute' => 'pts', 'headerOptions' => ['style' => 'width:70px']],
+        ['attribute' => 'exe', 'label' => 'Exe', 'headerOptions' => ['style' => 'width:200px'], 'contentOptions' => ['style' => 'overflow-wrap:anywhere']],
+        [
+          'attribute' => 'cmd',
+          'label' => 'Command',
+          'format' => 'raw',
+          'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
+          'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
+            . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+            . Html::activeCheckbox($commandSearch, 'guess_pipelines', ['label' => 'Guess pipelines', 'uncheck' => '0', 'value' => '1']),
+          'value' => function ($c) {
+            if (($c['group'] ?? '') === '') {
+              return Html::encode($c['cmd']);
+            }
+            $lines = '';
+            foreach ($c['members'] as $m) {
+              $lines .= '<div>' . Html::encode('#' . $m['n'] . ' +' . number_format($m['offset'], 3) . ' pid ' . $m['pid'] . ' ppid ' . $m['ppid'] . '  ' . $m['cmd']) . '</div>';
+            }
+            return '<details><summary>' . Html::encode($c['cmd']) . '</summary>' . $lines . '</details>';
+          },
+        ],
+        [
+          'class' => 'yii\grid\ActionColumn',
+          'headerOptions' => ['style' => 'width:50px'],
+          'template' => '{ignore}',
+          'buttons' => [
+            'ignore' => function ($url, $c) use ($model, $ignored) {
+              if ($model->target_id === null || ($c['group'] ?? '') !== '') {
+                return '';
+              }
+              $is = in_array($c['cmd'], $ignored, true);
+              return Html::a($is ? '<i class="bi bi-dash-circle"></i>' : '<i class="bi bi-plus-circle"></i>', ['ignore-' . ($is ? 'remove' : 'add'), 'id' => $model->id], [
+                'title' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
+                'aria-label' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
+                'data' => ['method' => 'post', 'pjax' => 0, 'params' => ['cmd' => $c['cmd']]],
+              ]);
+            },
+          ],
+        ],
+      ],
+    ]) ?>
+    <?php Pjax::end(); ?>
+<?php endif; ?>
+</div>

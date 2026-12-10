@@ -7,7 +7,8 @@ use app\components\AuditBundle;
 /**
  * A command line the audit analysis of the sessions of a target leaves out.
  * With `regex` set, the command is a regular expression (Python `re`) searched in the command line.
- * With `tree` set, the execs linked to the matching exec by exact parent pid are left out too.
+ * With `tree` set, the execs linked to the matching exec by exact parent pid, or through the parents
+ * chain of bundle_version 3, are left out too.
  *
  * @property int $id
  * @property int $target_id

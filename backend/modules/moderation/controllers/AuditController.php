@@ -4,13 +4,20 @@ namespace app\modules\moderation\controllers;
 
 use Yii;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
+use app\modules\activity\models\Headshot;
+use app\modules\activity\models\PlayerTargetHelp;
 use app\modules\activity\models\PlayerTargetTraffic;
+use app\modules\activity\models\Writeup;
+use app\modules\activity\models\PlayerTreasure;
 use app\modules\frontend\models\Player;
 use app\modules\gameplay\models\Target;
+use app\modules\gameplay\models\Treasure;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
+use app\modules\moderation\models\AuditRowSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
 use app\modules\moderation\models\AuditTargetIgnore;
@@ -67,9 +74,45 @@ class AuditController extends \app\components\BaseController
   public function actionView($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
-    $cache = AuditBundle::chrootCacheDir($model->bundle);
+    $pair = $model->player_id === null || $model->target_id === null ? null
+      : ['player_id' => $model->player_id, 'target_id' => $model->target_id];
 
+    return $this->render('view', [
+      'model' => $model,
+      'headshot' => $pair === null ? null : Headshot::findOne($pair),
+      'writeups' => $model->target_id === null ? 0 : (int)Writeup::find()->where(['target_id' => $model->target_id])->count(),
+      'activated' => $pair === null ? null : PlayerTargetHelp::findOne($pair),
+    ]);
+  }
+
+  /**
+   * The Evidence tab of the view. It is also rendered with the page, as the tab the page opens on.
+   */
+  public function actionEvidence($id)
+  {
+    return $this->tab('_evidence_tab', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * The Traffic tab of the view.
+   */
+  public function actionTraffic($id)
+  {
+    $model = $this->findModel($id);
+    return $this->tab('_traffic_tab', [
+      'model' => $model,
+      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
+        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
+    ]);
+  }
+
+  /**
+   * The Replay tab of the view.
+   */
+  public function actionReplay($id)
+  {
+    $model = $this->findModel($id);
+    $cache = AuditBundle::chrootCacheDir($model->bundle);
     $casts = [];
     $others = [];
     $hidden = [];
@@ -92,38 +135,218 @@ class AuditController extends \app\components\BaseController
         }
       }
     }
-    $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
-    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
-    $timelineSearch = new AuditTimelineSearch();
-    $timelineProvider = $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams);
+    // with a summary, only the streams of the processes it lists are offered for replay
+    $summary = AuditBundle::summaryData($model->bundle);
+    if ($summary !== null && isset($summary['replay_streams']) && is_array($summary['replay_streams'])) {
+      $keep = array_flip($summary['replay_streams']);
+      foreach ($casts as $i => $n) {
+        if (!isset($keep[substr($n, 0, -5)])) {
+          unset($casts[$i]);
+          $hidden['healthcheck, docker exec or runc'] = ($hidden['healthcheck, docker exec or runc'] ?? 0) + 1;
+        }
+      }
+      $casts = array_values($casts);
+    }
+    return $this->tab('_replay_tab', [
+      'model' => $model,
+      'casts' => $casts,
+      'others' => $others,
+      'hidden' => $hidden,
+    ]);
+  }
 
+  /**
+   * The Commands tab of the view.
+   */
+  public function actionCommands($id)
+  {
+    $model = $this->findModel($id);
+    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
     $commands = AuditBundle::execList($dir);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
     $commandSearch = new AuditCommandSearch();
-    $commandProvider = $commandSearch->search($commands, Yii::$app->request->queryParams);
-
-    return $this->render('view', [
+    return $this->tab('_commands_tab', [
       'model' => $model,
       'commands' => $commands,
-      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
-        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
       'commandSearch' => $commandSearch,
-      'commandProvider' => $commandProvider,
-      'casts' => $casts,
-      'others' => $others,
-      'hidden' => $hidden,
-      'timeline' => $timeline,
+      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
+    ]);
+  }
+
+  /**
+   * The Timeline tab of the view.
+   */
+  public function actionTimeline($id)
+  {
+    $model = $this->findModel($id);
+    $cache = AuditBundle::chrootCacheDir($model->bundle);
+    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
+    $timelineSearch = new AuditTimelineSearch();
+    return $this->tab('_timeline_tab', [
+      'timeline' => is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null,
       'timelineRows' => $timelineRows,
       'timelineSearch' => $timelineSearch,
-      'timelineProvider' => $timelineProvider,
+      'timelineProvider' => $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams),
     ]);
+  }
+
+  /**
+   * The Analyzer features tab of the view.
+   */
+  public function actionFeatures($id)
+  {
+    return $this->tab('_features_tab', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * The Attach session tab of the view: attach to a player and to a target.
+   */
+  public function actionAttachPlayerTab($id)
+  {
+    return $this->tab('_attach_player_tab', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * The Session story tab of the view.
+   */
+  public function actionStory($id)
+  {
+    $model = $this->findModel($id);
+    $story = $model->storyData;
+    $rows = [];
+    foreach ((array)($story['commands'] ?? []) as $i => $c) {
+      $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
+        + ['input' => (string)($c['input'] ?? '')];
+    }
+    $search = new AuditRowSearch('story');
+    return $this->tab('_story_tab', [
+      'story' => $story,
+      'commandSearch' => $search,
+      'commandProvider' => $search->search($rows, Yii::$app->request->queryParams),
+      'commandWhat' => AuditRowSearch::whatOptions($rows),
+      'commandUid' => AuditRowSearch::uidOptions($rows),
+      'commandInput' => AuditRowSearch::inputOptions($rows),
+    ]);
+  }
+
+  /**
+   * A row of the story or summary grids: what the header filters and sorts work on, and the data to show.
+   */
+  private function filterRow($n, $t, $what, array $uids, $key, array $data)
+  {
+    $uids = array_map('strval', $uids) ?: ['-'];
+    return ['n' => $n, 't' => $t, 'what' => $what, 'uids' => $uids, 'uid' => implode(',', $uids), $key => $data];
+  }
+
+  /**
+   * The response of a tab: JSON for the tab loader (TabsX), the plain HTML for a Pjax request of
+   * a grid of the tab (filter, sort or page).
+   */
+  private function tab($view, array $params)
+  {
+    $html = trim($this->renderAjax($view, $params));
+    return Yii::$app->request->isPjax ? $html : Json::encode($html);
+  }
+
+  /**
+   * The Session summary tab of the view.
+   */
+  public function actionSummary($id)
+  {
+    $model = $this->findModel($id);
+    $summary = AuditBundle::summaryData($model->bundle);
+    $rows = [];
+    foreach ((array)($summary['actions'] ?? []) as $i => $a) {
+      switch ($a['type'] ?? '') {
+        case 'web':
+          $what = 'web';
+          break;
+        case 'command':
+          // a command with an ancestor that received terminal input
+          $what = !empty($a['terminal']) ? 'command (terminal)' : 'command';
+          break;
+        case 'line':
+          // a line a shell handler sent (ctf-audit analyze.feat_handler())
+          $what = (string)($a['chan'] ?? '') . (!empty($a['handler']) ? ' (shell handler)' : '');
+          break;
+        case 'ssh_connection':
+          $what = 'ssh';
+          break;
+        default:
+          $what = 'ssh login';
+      }
+      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a);
+    }
+    $search = new AuditRowSearch('summary');
+    return $this->tab('_summary_tab', [
+      'summary' => $summary,
+      'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
+      'actionSearch' => $search,
+      'actionProvider' => $search->search($rows, Yii::$app->request->queryParams),
+      'actionWhat' => AuditRowSearch::whatOptions($rows),
+      'actionUid' => AuditRowSearch::uidOptions($rows),
+    ]);
+  }
+
+  /**
+   * Check the flags the summary saw against the treasures of the session target.
+   * The target's dynamic_treasures setting decides the form its flags have: encrypted
+   * for the player (dynamic_treasures on) or the plain code (off).
+   * @param array[] $flags the flags of summary.json
+   * @return array[] code => ['treasure' => Treasure|null, 'form' => 'plain'|'encrypted'|null,
+   *   'expected' => 'plain'|'encrypted'|null, 'claimed' => claim time|null]
+   */
+  private function flagChecks(AuditSession $model, array $flags)
+  {
+    $checks = [];
+    $target = $model->target;
+    $expected = $target === null ? null : ($target->dynamic_treasures ? 'encrypted' : 'plain');
+    $select = ['id', 'name', 'code'];
+    $key = Yii::$app->sys->treasure_secret_key;
+    if ($model->player_id !== null && $key !== false && $key !== null && $key !== '') {
+      $select[] = new \yii\db\Expression(
+        'MD5(HEX(AES_ENCRYPT(CONCAT(code, :playerId), :secretKey))) AS encrypted_code',
+        [':playerId' => $model->player_id, ':secretKey' => $key]
+      );
+    }
+    $treasures = $model->target_id === null ? [] : Treasure::find()->select($select)->where(['target_id' => $model->target_id])->all();
+    foreach ($flags as $f) {
+      $code = (string)($f['code'] ?? '');
+      $check = ['treasure' => null, 'form' => null, 'expected' => $expected, 'claimed' => null];
+      foreach ($treasures as $t) {
+        if ($code !== '' && $code === (string)$t->code) {
+          $check['treasure'] = $t;
+          $check['form'] = 'plain';
+        } elseif ($code !== '' && $code === (string)($t->encrypted_code ?? '')) {
+          $check['treasure'] = $t;
+          $check['form'] = 'encrypted';
+        }
+        if ($check['treasure'] !== null) {
+          break;
+        }
+      }
+      if ($check['treasure'] !== null && $model->player_id !== null) {
+        $claim = PlayerTreasure::findOne(['player_id' => $model->player_id, 'treasure_id' => $check['treasure']->id]);
+        $check['claimed'] = $claim === null ? null : $claim->ts;
+      }
+      $checks[$code] = $check;
+    }
+    return $checks;
+  }
+
+  /**
+   * The Add abuser entry tab of the view.
+   */
+  public function actionAbuser($id)
+  {
+    return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $this->findModel($id)])));
   }
 
   /**
