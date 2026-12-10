@@ -16,6 +16,7 @@ For every new bundle it
 * runs `story.py` and saves the story of the session: the commands the player submitted with the first lines of their output, and the web requests the target received. It is shown first on the audit session page
 * converts the session into the replay files, saved in `.cache/<bundle>` next to the bundle
 * runs `summary.py` and saves `summary.json` next to the replay files: the player addresses, the web requests by sender, every command left after the healthcheck, docker exec, runc and the ignore list of the target, the lines typed on a terminal or sent to a shell over a socket, the ssh connections and logins, and where the flag codes of the target (plain, and encrypted for the player) were first seen. The replay lists only the captures of the processes the summary lists
+* when a player has two or more sessions on the same target, runs the analyzer, `story.py` and `summary.py` once more with `--merge` over all of them and saves the result in `audit_pair`, one row per player and target. A target restart destroys and creates the target again, so one attempt is cut into several bundles. The merged result is shown on the merged sessions page, linked from each of the sessions. A pair is merged again by the next import when one of its sessions was changed, deleted, restored or attached to another player or target
 
 A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
 
@@ -24,5 +25,5 @@ The command needs `audit_tools_path` set on the configure page and runs from cro
 ```
 bundle1: score 55 LIKELY-AGENT
 bundle2: no meta.json yet, still recording
-imported=1 skipped=12 purged=2 incomplete=3 live=1 failed=0
+imported=1 skipped=12 purged=2 incomplete=3 live=1 failed=0 merged=2
 ```

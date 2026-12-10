@@ -10,6 +10,9 @@ use yii\widgets\Pjax;
 /* @var $timelineSearch app\modules\moderation\models\AuditTimelineSearch */
 /* @var $timelineProvider yii\data\ArrayDataProvider|null */
 ?>
+<?php
+$merged = $merged ?? false;
+?>
 <div class="pt-3">
 <?php if ($timelineRows === null && $timeline === null) : ?>
   <p class="text-muted">Not converted yet.</p>
@@ -23,6 +26,13 @@ use yii\widgets\Pjax;
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
       'columns' => [
         ['attribute' => 'n', 'label' => '#'],
+        [
+          'label' => 'Bundle',
+          'visible' => $merged,
+          'value' => function ($e) {
+            return substr((string)($e['bundle'] ?? ''), 0, 8);
+          },
+        ],
         [
           'attribute' => 't',
           'label' => 'Time',

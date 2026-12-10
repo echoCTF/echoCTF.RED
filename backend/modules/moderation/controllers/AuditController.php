@@ -17,6 +17,8 @@ use app\modules\gameplay\models\Target;
 use app\modules\gameplay\models\Treasure;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
+use app\modules\moderation\models\AuditPair;
+use app\modules\moderation\models\AuditPairSearch;
 use app\modules\moderation\models\AuditRowSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
@@ -71,18 +73,149 @@ class AuditController extends \app\components\BaseController
     return $this->render('index', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
   }
 
+  /**
+   * The player and target pairs with two or more sessions (AuditPair).
+   */
+  public function actionPairs()
+  {
+    $searchModel = new AuditPairSearch();
+    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+    return $this->render('pairs', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
+  }
+
   public function actionView($id)
   {
     $model = $this->findModel($id);
+    return $this->render('view', $this->playerTarget($model) + [
+      'model' => $model,
+      'pair' => $model->player_id === null || $model->target_id === null ? null
+        : AuditPair::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
+    ]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return array what the header of the view of a session or a pair shows about its player and target
+   */
+  private function playerTarget($model)
+  {
     $pair = $model->player_id === null || $model->target_id === null ? null
       : ['player_id' => $model->player_id, 'target_id' => $model->target_id];
-
-    return $this->render('view', [
-      'model' => $model,
+    return [
       'headshot' => $pair === null ? null : Headshot::findOne($pair),
       'writeups' => $model->target_id === null ? 0 : (int)Writeup::find()->where(['target_id' => $model->target_id])->count(),
       'activated' => $pair === null ? null : PlayerTargetHelp::findOne($pair),
+    ];
+  }
+
+  /**
+   * The sessions of one player on one target, merged and analyzed as one by `audit/import` (AuditPair).
+   */
+  public function actionPair($id)
+  {
+    $model = $this->findPair($id);
+    // the bundles of the pair in the grid of the index, oldest first
+    $provider = (new AuditSessionSearch())->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
+    $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
+    return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
+  }
+
+  /**
+   * A tab of the view of a pair: evidence, features, story, summary or traffic.
+   */
+  public function actionPairTab($id, $tab)
+  {
+    $model = $this->findPair($id);
+    switch ($tab) {
+      case 'evidence':
+        return $this->tab('_evidence_tab', ['model' => $model]);
+      case 'features':
+        return $this->tab('_features_tab', ['model' => $model]);
+      case 'story':
+        return $this->storyTab($model->storyData);
+      case 'summary':
+        return $this->summaryTab($model->summaryData, $model);
+      case 'traffic':
+        return $this->tab('_traffic_tab', ['model' => $model, 'traffic' => PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id])]);
+      case 'commands':
+        return $this->pairCommands($model);
+      case 'timeline':
+        return $this->pairTimeline($model);
+      case 'replay':
+        $groups = [];
+        foreach ($model->mergedSessions as $s) {
+          $groups[] = ['session' => $s] + $this->replayParts($s);
+        }
+        return $this->tab('_pair_replay_tab', ['groups' => $groups]);
+      case 'abuser':
+        return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $model])));
+    }
+    throw new NotFoundHttpException('No such tab.');
+  }
+
+  /**
+   * The Commands tab of a pair: the commands of its bundles, one after the other.
+   */
+  private function pairCommands(AuditPair $model)
+  {
+    $sessions = $model->mergedSessions;
+    $commands = [];
+    foreach ($sessions as $s) {
+      foreach (AuditBundle::execList(AuditBundle::chrootPath() . '/' . $s->bundle) as $c) {
+        $c['bundle'] = $s->bundle;
+        $commands[] = $c;
+      }
+    }
+    foreach ($commands as $i => $c) {
+      $commands[$i]['n'] = $i + 1;
+    }
+    $commandSearch = new AuditCommandSearch();
+    return $this->tab('_commands_tab', [
+      'model' => $sessions[0] ?? null,
+      'merged' => true,
+      'commands' => $commands,
+      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+        return !$e['regex'];
+      }), 'command'),
+      'commandSearch' => $commandSearch,
+      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
+  }
+
+  /**
+   * The Timeline tab of a pair: the events of its bundles, one after the other.
+   */
+  private function pairTimeline(AuditPair $model)
+  {
+    $rows = null;
+    foreach ($model->mergedSessions as $s) {
+      $list = AuditBundle::timelineList(AuditBundle::chrootCacheDir($s->bundle) . '/timeline.jsonl');
+      foreach ($list ?? [] as $r) {
+        $r['bundle'] = $s->bundle;
+        $rows[] = $r;
+      }
+    }
+    if ($rows !== null) {
+      foreach ($rows as $i => $r) {
+        $rows[$i]['n'] = $i + 1;
+      }
+    }
+    $timelineSearch = new AuditTimelineSearch();
+    return $this->tab('_timeline_tab', [
+      'merged' => true,
+      'timeline' => null,
+      'timelineRows' => $rows,
+      'timelineSearch' => $timelineSearch,
+      'timelineProvider' => $rows === null ? null : $timelineSearch->search($rows, Yii::$app->request->queryParams),
+    ]);
+  }
+
+  protected function findPair($id)
+  {
+    if (($model = AuditPair::findOne((int)$id)) === null) {
+      throw new NotFoundHttpException('The requested pair does not exist.');
+    }
+    return $model;
   }
 
   /**
@@ -112,6 +245,14 @@ class AuditController extends \app\components\BaseController
   public function actionReplay($id)
   {
     $model = $this->findModel($id);
+    return $this->tab('_replay_tab', ['model' => $model] + $this->replayParts($model));
+  }
+
+  /**
+   * @return array the captures of a session the Replay tab lists: casts, others and hidden
+   */
+  private function replayParts($model)
+  {
     $cache = AuditBundle::chrootCacheDir($model->bundle);
     $casts = [];
     $others = [];
@@ -147,12 +288,7 @@ class AuditController extends \app\components\BaseController
       }
       $casts = array_values($casts);
     }
-    return $this->tab('_replay_tab', [
-      'model' => $model,
-      'casts' => $casts,
-      'others' => $others,
-      'hidden' => $hidden,
-    ]);
+    return ['casts' => $casts, 'others' => $others, 'hidden' => $hidden];
   }
 
   /**
@@ -218,8 +354,14 @@ class AuditController extends \app\components\BaseController
    */
   public function actionStory($id)
   {
-    $model = $this->findModel($id);
-    $story = $model->storyData;
+    return $this->storyTab($this->findModel($id)->storyData);
+  }
+
+  /**
+   * The Session story tab, of a session or of a pair.
+   */
+  private function storyTab(array $story)
+  {
     $rows = [];
     foreach ((array)($story['commands'] ?? []) as $i => $c) {
       $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
@@ -261,7 +403,16 @@ class AuditController extends \app\components\BaseController
   public function actionSummary($id)
   {
     $model = $this->findModel($id);
-    $summary = AuditBundle::summaryData($model->bundle);
+    return $this->summaryTab(AuditBundle::summaryData($model->bundle), $model);
+  }
+
+  /**
+   * The Session summary tab, of a session or of a pair.
+   * @param array|null $summary
+   * @param AuditSession|AuditPair $model
+   */
+  private function summaryTab($summary, $model)
+  {
     $rows = [];
     foreach ((array)($summary['actions'] ?? []) as $i => $a) {
       switch ($a['type'] ?? '') {
@@ -278,6 +429,9 @@ class AuditController extends \app\components\BaseController
           break;
         case 'ssh_connection':
           $what = 'ssh';
+          break;
+        case 'restart':
+          $what = 'restart';
           break;
         default:
           $what = 'ssh login';
@@ -299,11 +453,12 @@ class AuditController extends \app\components\BaseController
    * Check the flags the summary saw against the treasures of the session target.
    * The target's dynamic_treasures setting decides the form its flags have: encrypted
    * for the player (dynamic_treasures on) or the plain code (off).
+   * @param AuditSession|AuditPair $model
    * @param array[] $flags the flags of summary.json
    * @return array[] code => ['treasure' => Treasure|null, 'form' => 'plain'|'encrypted'|null,
    *   'expected' => 'plain'|'encrypted'|null, 'claimed' => claim time|null]
    */
-  private function flagChecks(AuditSession $model, array $flags)
+  private function flagChecks($model, array $flags)
   {
     $checks = [];
     $target = $model->target;
@@ -560,7 +715,9 @@ class AuditController extends \app\components\BaseController
     $req = Yii::$app->request;
     $filters = $req->post('AuditSessionSearch', []);
     $filters = is_array($filters) ? $filters : [];
-    $back = ['index', 'AuditSessionSearch' => $filters];
+    // posted by the page of a pair: the operation is also for the pair, and the page comes back
+    $pair = AuditPair::findOne((int)$req->post('pair'));
+    $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id];
     $op = (string)$req->post('op');
     list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
     if (!(($name === 'set-deleted' || $name === 'delete') && $value === null)
@@ -581,12 +738,20 @@ class AuditController extends \app\components\BaseController
             $m->purge();
           }
         } elseif ($name === 'set-deleted') {
+          AuditPair::markStaleOf($chunk);
           AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
         } elseif ($name === 'verdict') {
           AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
         } else {
+          AuditPair::markStaleOf($chunk);
           AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
         }
+      }
+      if ($pair !== null && $name === 'verdict') {
+        $pair->updateAttributes(['verdict' => $value]);
+      } elseif ($pair !== null && $name === 'delete') {
+        $pair->delete();
+        $back = ['pairs'];
       }
       $trans->commit();
     } catch (\Throwable $e) {
@@ -603,20 +768,35 @@ class AuditController extends \app\components\BaseController
    */
   public function actionAttach($id)
   {
-    $model = $this->findModel($id);
+    return $this->attachAbuser($this->findModel($id), 'audit_session', ['view', 'id' => $id]);
+  }
+
+  /**
+   * Record the merged sessions of a pair as an abuser entry of a player.
+   */
+  public function actionAttachPair($id)
+  {
+    return $this->attachAbuser($this->findPair($id), 'audit_pair', ['pair', 'id' => $id]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   */
+  private function attachAbuser($model, $kind, array $back)
+  {
     $req = Yii::$app->request;
     $who = trim((string)$req->post('player'));
     $player = $who === '' ? null : (ctype_digit($who) ? Player::findOne((int)$who) : Player::findOne(['username' => $who]));
     if ($player === null) {
       Yii::$app->session->setFlash('error', 'Player not found.');
-      return $this->redirect(['view', 'id' => $model->id]);
+      return $this->redirect($back);
     }
     $abuser = new Abuser([
       'player_id' => $player->id,
-      'title' => trim((string)$req->post('title')) ?: 'Audit session ' . $model->bundle,
+      'title' => trim((string)$req->post('title')) ?: 'Audit session ' . ($kind === 'audit_pair' ? 'pair ' . $model->player_id . '/' . $model->target_id : $model->bundle),
       'body' => (string)$req->post('body'),
       'reason' => 'audit_session',
-      'model' => 'audit_session',
+      'model' => $kind,
       'model_id' => $model->id,
     ]);
     if ($abuser->save()) {
@@ -624,7 +804,7 @@ class AuditController extends \app\components\BaseController
     } else {
       Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
     }
-    return $this->redirect(['view', 'id' => $model->id]);
+    return $this->redirect($back);
   }
 
   /**

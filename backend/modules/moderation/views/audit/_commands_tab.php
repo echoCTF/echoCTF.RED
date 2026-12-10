@@ -6,10 +6,14 @@ use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
+/* @var $merged bool|null the commands of the bundles of a pair, one after the other */
 /* @var $commands array */
 /* @var $ignored string[] exact command lines of the ignore list of the target */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
+?>
+<?php
+$merged = $merged ?? false;
 ?>
 <div class="pt-3">
 <?php if (!$commands) : ?>
@@ -17,7 +21,7 @@ use yii\widgets\Pjax;
   <p class="text-muted">No exec records readable for this session.</p>
 <?php else : ?>
   <h5>Commands (<?= count($commands) ?>)</h5>
-    <?php if ($model->target_id !== null) : ?>
+    <?php if ($model->target_id !== null && !$merged) : ?>
       <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
         <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
     <?php endif; ?>
@@ -37,6 +41,14 @@ use yii\widgets\Pjax;
       },
       'columns' => [
         ['attribute' => 'n', 'label' => '#', 'headerOptions' => ['style' => 'width:60px']],
+        [
+          'label' => 'Bundle',
+          'visible' => $merged,
+          'headerOptions' => ['style' => 'width:90px'],
+          'value' => function ($c) {
+            return substr((string)($c['bundle'] ?? ''), 0, 8);
+          },
+        ],
         [
           'attribute' => 'offset',
           'label' => 'Offset',
