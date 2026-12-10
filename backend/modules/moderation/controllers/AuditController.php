@@ -4,6 +4,7 @@ namespace app\modules\moderation\controllers;
 
 use Yii;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
 use app\modules\activity\models\PlayerTargetTraffic;
@@ -129,7 +130,6 @@ class AuditController extends \app\components\BaseController
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandProvider,
       'casts' => $casts,
-      'summary' => $summary,
       'others' => $others,
       'hidden' => $hidden,
       'timeline' => $timeline,
@@ -137,6 +137,32 @@ class AuditController extends \app\components\BaseController
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $timelineProvider,
     ]);
+  }
+
+  /**
+   * The Session story tab of the view.
+   */
+  public function actionStory($id)
+  {
+    $model = $this->findModel($id);
+    return Json::encode(trim($this->renderAjax('_story_tab', ['story' => $model->storyData])));
+  }
+
+  /**
+   * The Session summary tab of the view.
+   */
+  public function actionSummary($id)
+  {
+    $model = $this->findModel($id);
+    return Json::encode(trim($this->renderAjax('_summary_tab', ['summary' => AuditBundle::summaryData($model->bundle)])));
+  }
+
+  /**
+   * The Add abuser entry tab of the view.
+   */
+  public function actionAbuser($id)
+  {
+    return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $this->findModel($id)])));
   }
 
   /**

@@ -1,6 +1,5 @@
 <?php
 
-use yii\bootstrap5\Tabs;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\GridView;
@@ -9,6 +8,7 @@ use yii\widgets\Pjax;
 use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
+use app\components\tabsx\TabsX;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
@@ -18,7 +18,6 @@ use app\modules\moderation\models\AuditSession;
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
 /* @var $casts string[] */
-/* @var $summary array|null the summary.json of the bundle */
 /* @var $others string[] */
 /* @var $hidden array */
 /* @var $timeline string|null */
@@ -104,24 +103,32 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     </div>
   </div>
 
-  <?= Tabs::widget([
+  <?= TabsX::widget([
+    'position' => TabsX::POS_ABOVE,
+    'align' => TabsX::ALIGN_LEFT,
     'options' => ['class' => 'mb-3'],
+    'pluginOptions' => [
+      'enableCache' => false,
+      'cacheTimeout' => 10000
+    ],
     'items' => [
       [
         'label' => 'Session story',
-        'content' => '<div class="pt-3">' . ($model->storyData
-          ? $this->render('_story', ['story' => $model->storyData])
-          : '<p class="text-muted">No story yet, it is written by <code>audit/import</code>.</p>') . '</div>',
+        'linkOptions' => ['data-url' => Url::to(['story', 'id' => $model->id])],
+        'options' => ['id' => 'story-tab'],
+        'active' => false,
       ],
       [
         'label' => 'Session summary',
-        'content' => '<div class="pt-3">' . ($summary
-          ? $this->render('_summary', ['summary' => $summary])
-          : '<p class="text-muted">No summary yet, it is written by <code>audit/import</code>.</p>') . '</div>',
+        'linkOptions' => ['data-url' => Url::to(['summary', 'id' => $model->id])],
+        'options' => ['id' => 'summary-tab'],
+        'active' => false,
       ],
       [
         'label' => 'Add abuser entry',
-        'content' => '<div class="pt-3">' . $this->render('_abuser', ['model' => $model]) . '</div>',
+        'linkOptions' => ['data-url' => Url::to(['abuser', 'id' => $model->id])],
+        'options' => ['id' => 'abuser-tab'],
+        'active' => false,
       ],
     ],
   ]) ?>
