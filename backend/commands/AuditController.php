@@ -5,6 +5,7 @@ namespace app\commands;
 use Yii;
 use yii\console\Controller;
 use yii\console\ExitCode;
+use yii\db\Expression;
 use yii\db\Query;
 use app\components\AuditBundle;
 use app\modules\moderation\models\AuditSession;
@@ -116,6 +117,9 @@ class AuditController extends Controller
       if (!AuditBundle::convert($name, $output)) {
         $this->stderr("$name: conversion failed: " . strtok($output, "\n") . "\n");
       }
+      if (!AuditBundle::summarize($name, $this->flagCodes($targetId, $playerId), $output)) {
+        $this->stderr("$name: summary failed: " . strtok($output, "\n") . "\n");
+      }
       $session->casts = AuditBundle::castCount($name, false);
       $session->save(false);
       if ($result !== null) {
@@ -125,6 +129,34 @@ class AuditController extends Controller
     }
     $this->stdout(sprintf("imported=%d skipped=%d purged=%d incomplete=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['incomplete'], $stats['live'], $stats['failed']));
     return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
+  }
+
+  /**
+   * The flag codes of the target, and the encrypted ones of the player (the codes of the
+   * private instances, as in TargetInstance::getEncryptedTreasures()).
+   * @return string[]
+   */
+  private function flagCodes($targetId, $playerId)
+  {
+    if ($targetId === null) {
+      return [];
+    }
+    $q = (new Query())->from('treasure')->select(['code'])->where(['target_id' => $targetId]);
+    if ($playerId !== null) {
+      $q->addSelect([new Expression(
+        'MD5(HEX(AES_ENCRYPT(CONCAT(code, :playerId), :secretKey))) AS encrypted_code',
+        [':playerId' => $playerId, ':secretKey' => Yii::$app->sys->treasure_secret_key]
+      )]);
+    }
+    $codes = [];
+    foreach ($q->all() as $row) {
+      foreach (['code', 'encrypted_code'] as $k) {
+        if (isset($row[$k]) && (string)$row[$k] !== '') {
+          $codes[] = (string)$row[$k];
+        }
+      }
+    }
+    return array_values(array_unique($codes));
   }
 
   /**

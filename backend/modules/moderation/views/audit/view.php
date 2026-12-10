@@ -17,6 +17,7 @@ use app\modules\moderation\models\AuditSession;
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
 /* @var $casts string[] */
+/* @var $summary array|null the summary.json of the bundle */
 /* @var $others string[] */
 /* @var $hidden array */
 /* @var $timeline string|null */
@@ -107,6 +108,13 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <?= $this->render('_story', ['story' => $model->storyData]) ?>
   <?php else : ?>
     <p class="text-muted">No story yet, it is written by <code>audit/import</code>.</p>
+  <?php endif; ?>
+
+  <h4>Summary</h4>
+  <?php if ($summary) : ?>
+    <?= $this->render('_summary', ['summary' => $summary]) ?>
+  <?php else : ?>
+    <p class="text-muted">No summary yet, it is written by <code>audit/import</code>.</p>
   <?php endif; ?>
 
   <details class="mb-3">

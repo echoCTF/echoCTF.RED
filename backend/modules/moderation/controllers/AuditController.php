@@ -92,6 +92,18 @@ class AuditController extends \app\components\BaseController
         }
       }
     }
+    // with a summary, only the streams of the processes it lists are offered for replay
+    $summary = AuditBundle::summaryData($model->bundle);
+    if ($summary !== null && isset($summary['replay_streams']) && is_array($summary['replay_streams'])) {
+      $keep = array_flip($summary['replay_streams']);
+      foreach ($casts as $i => $n) {
+        if (!isset($keep[substr($n, 0, -5)])) {
+          unset($casts[$i]);
+          $hidden['healthcheck, docker exec or runc'] = ($hidden['healthcheck, docker exec or runc'] ?? 0) + 1;
+        }
+      }
+      $casts = array_values($casts);
+    }
     $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
     $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
     $timelineSearch = new AuditTimelineSearch();
@@ -117,6 +129,7 @@ class AuditController extends \app\components\BaseController
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandProvider,
       'casts' => $casts,
+      'summary' => $summary,
       'others' => $others,
       'hidden' => $hidden,
       'timeline' => $timeline,

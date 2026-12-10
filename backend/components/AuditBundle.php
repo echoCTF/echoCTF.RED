@@ -646,6 +646,51 @@ class AuditBundle
   }
 
   /**
+   * Write the summary of a bundle (what the player did) into summary.json in its cache directory.
+   * @param string[] $codes flag codes to look for in the session, plain and encrypted
+   * @return bool true on success, the tool output is returned in $output
+   */
+  public static function summarize($bundle, array $codes, &$output = null)
+  {
+    if (self::toolsPath() === '') {
+      $output = 'audit_tools_path is not set';
+      return false;
+    }
+    $dir = self::cacheDir($bundle);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+      $output = "cannot create $dir";
+      return false;
+    }
+    // the codes go in a file of their own, not on the command line where other users of the host see them
+    $flags = tempnam(sys_get_temp_dir(), 'audit-flags-');
+    if ($flags === false || file_put_contents($flags, implode("\n", $codes) . "\n") === false) {
+      $output = 'cannot write the flags file';
+      return false;
+    }
+    chmod($flags, 0600);
+    try {
+      $rc = self::run([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json', self::path() . '/' . $bundle], $out, $err);
+    } finally {
+      @unlink($flags);
+    }
+    $output = trim($out . "\n" . $err);
+    return $rc === 0;
+  }
+
+  /**
+   * @return array|null the summary.json of a bundle as the web sees it, null when there is none
+   */
+  public static function summaryData($bundle)
+  {
+    $f = self::chrootCacheDir($bundle) . '/summary.json';
+    if (!is_file($f)) {
+      return null;
+    }
+    $j = json_decode((string)file_get_contents($f), true);
+    return is_array($j) ? $j : null;
+  }
+
+  /**
    * Convert a bundle into replay files in its cache directory.
    * @return bool true on success, the tool output is returned in $output
    */
