@@ -91,6 +91,12 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-2"><?= $form->field($model, 'claim_rate_penalty')->textInput(['placeholder' => '0'])->hint('Points taken once per window from a player going over the limit (needs <code>apply_abuse_penalties</code>). Empty or <code>0</code> only refuses the submissions') ?></div>
     </div>
     <div class="row form-group">
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout')->checkbox()->hint('Block the flag submissions of a team (player without one) that goes over <code>claim_lockout_wrong</code> wrong flags within <code>claim_lockout_window</code>?') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_wrong')->textInput(['placeholder' => '10'])->hint('Wrong flags allowed within the window, one more locks out. Empty means <code>10</code>') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_window')->textInput(['placeholder' => '300'])->hint('Seconds of the sliding window the wrong flags are counted in. Empty means <code>300</code>') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_duration')->textInput(['placeholder' => '0'])->hint('Seconds the lockout lasts. Empty or <code>0</code> means no lockout') ?></div>
+    </div>
+    <div class="row form-group">
       <div class="col-sm-2"><?= $form->field($model, 'plus_writeups')->textInput(['placeholder' => '0'])->hint('Writeup activations allowed on top of the player headshots') ?></div>
       <div class="col-sm-2"><?= $form->field($model, 'writeups_use_require_xp')->checkbox()->hint('Require the player score to be at least the target <code>required_xp</code> to activate writeups?') ?></div>
       <div class="col-sm-2"><?= $form->field($model, 'writeup_stuck_hours')->textInput(['placeholder' => '0'])->hint('Hours since the last own flag or finding on a target before writeups can be activated. Needs at least one. Empty or <code>0</code> to disable') ?></div>

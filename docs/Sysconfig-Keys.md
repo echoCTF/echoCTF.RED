@@ -104,6 +104,10 @@ These are the system configuration keys used by the platform applications. Any k
 * `claim_rate_limit`: Flag submissions allowed per `claim_rate_window` for a player. Right and wrong flags both count and submissions over the limit are refused. Unset disables the flag submission rate limit
 * `claim_rate_window`: Seconds of the flag submission rate limit window. Unset means `10`
 * `claim_rate_penalty`: Points taken once per window from a player who goes over `claim_rate_limit`, recorded in the stream. Needs `apply_abuse_penalties` not turned off. Unset or `0` only refuses the submissions. A player going over the limit is always written to the abuser table (reason `rapid_claim`), once per window
+* `claim_lockout`: Flag submission lockout, off unless on. A team (a player without one) that makes more than `claim_lockout_wrong` wrong flags within `claim_lockout_window` cannot submit any flag, right or wrong, for `claim_lockout_duration`. Wrong flags are counted per team, rejected submissions never count. The failed claim counters are not touched. The lockout is written to the abuser table (reason `lockout`) with the time it ends
+* `claim_lockout_wrong`: Wrong flags allowed within `claim_lockout_window`, one more locks out. Unset means `10`
+* `claim_lockout_window`: Seconds of the sliding window the wrong flags are counted in. Unset means `300`
+* `claim_lockout_duration`: Seconds the lockout lasts. The window starts again when it ends. Unset or `0` means no lockout
 * `avatar_generator`: If set to `Identicon` it will use that instead of Robohash
 * `avatar_robohash_set`: Choose the set for when robohash is configured
 * `mail_verification_token_validity`: How long will the mail verification tokens be active for. Can take intervals supported by php and `INTERVAL`, eg. 10 day, meaning 10 days from now
