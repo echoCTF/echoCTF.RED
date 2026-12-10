@@ -606,7 +606,7 @@ class AuditBundle
   }
 
   /**
-   * The ignore options of analyze.py and story.py.
+   * The ignore options of analyze.py, story.py and summary.py.
    * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
    * @return string[]
    */
@@ -648,9 +648,10 @@ class AuditBundle
   /**
    * Write the summary of a bundle (what the player did) into summary.json in its cache directory.
    * @param string[] $codes flag codes to look for in the session, plain and encrypted
+   * @param array[] $ignore the ignore list of the target, as for analyze()
    * @return bool true on success, the tool output is returned in $output
    */
-  public static function summarize($bundle, array $codes, &$output = null)
+  public static function summarize($bundle, array $codes, &$output = null, array $ignore = [])
   {
     if (self::toolsPath() === '') {
       $output = 'audit_tools_path is not set';
@@ -669,7 +670,9 @@ class AuditBundle
     }
     chmod($flags, 0600);
     try {
-      $rc = self::run([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json', self::path() . '/' . $bundle], $out, $err);
+      $argv = array_merge([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], self::ignoreArgs($ignore, 0));
+      $argv[] = self::path() . '/' . $bundle;
+      $rc = self::run($argv, $out, $err);
     } finally {
       @unlink($flags);
     }

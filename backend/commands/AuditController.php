@@ -117,7 +117,7 @@ class AuditController extends Controller
       if (!AuditBundle::convert($name, $output)) {
         $this->stderr("$name: conversion failed: " . strtok($output, "\n") . "\n");
       }
-      if (!AuditBundle::summarize($name, $this->flagCodes($targetId, $playerId), $output)) {
+      if (!AuditBundle::summarize($name, $this->flagCodes($targetId, $playerId), $output, AuditTargetIgnore::forTarget($targetId))) {
         $this->stderr("$name: summary failed: " . strtok($output, "\n") . "\n");
       }
       $session->casts = AuditBundle::castCount($name, false);

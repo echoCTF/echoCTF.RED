@@ -108,4 +108,4 @@ foreach ($bySender as $who => $n) {
   </table>
 <?php endif; ?>
 
-<p class="text-muted small">Left out: <?= (int)($lo['healthcheck'] ?? 0) ?> healthcheck, <?= (int)($lo['docker_exec'] ?? 0) ?> docker exec, <?= (int)($lo['runc'] ?? 0) ?> runc execs.</p>
+<p class="text-muted small">Left out: <?= (int)($lo['healthcheck'] ?? 0) ?> healthcheck, <?= (int)($lo['docker_exec'] ?? 0) ?> docker exec, <?= (int)($lo['runc'] ?? 0) ?> runc, <?= (int)($lo['ignored'] ?? 0) ?> ignored execs.</p>
