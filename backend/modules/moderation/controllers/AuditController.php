@@ -7,7 +7,10 @@ use yii\helpers\ArrayHelper;
 use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
+use app\modules\activity\models\Headshot;
+use app\modules\activity\models\PlayerTargetHelp;
 use app\modules\activity\models\PlayerTargetTraffic;
+use app\modules\activity\models\Writeup;
 use app\modules\activity\models\PlayerTreasure;
 use app\modules\frontend\models\Player;
 use app\modules\gameplay\models\Target;
@@ -71,9 +74,45 @@ class AuditController extends \app\components\BaseController
   public function actionView($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
-    $cache = AuditBundle::chrootCacheDir($model->bundle);
+    $pair = $model->player_id === null || $model->target_id === null ? null
+      : ['player_id' => $model->player_id, 'target_id' => $model->target_id];
 
+    return $this->render('view', [
+      'model' => $model,
+      'headshot' => $pair === null ? null : Headshot::findOne($pair),
+      'writeups' => $model->target_id === null ? 0 : (int)Writeup::find()->where(['target_id' => $model->target_id])->count(),
+      'activated' => $pair === null ? null : PlayerTargetHelp::findOne($pair),
+    ]);
+  }
+
+  /**
+   * The Evidence tab of the view. It is also rendered with the page, as the tab the page opens on.
+   */
+  public function actionEvidence($id)
+  {
+    return $this->tab('_evidence_tab', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * The Traffic tab of the view.
+   */
+  public function actionTraffic($id)
+  {
+    $model = $this->findModel($id);
+    return $this->tab('_traffic_tab', [
+      'model' => $model,
+      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
+        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
+    ]);
+  }
+
+  /**
+   * The Replay tab of the view.
+   */
+  public function actionReplay($id)
+  {
+    $model = $this->findModel($id);
+    $cache = AuditBundle::chrootCacheDir($model->bundle);
     $casts = [];
     $others = [];
     $hidden = [];
@@ -108,38 +147,70 @@ class AuditController extends \app\components\BaseController
       }
       $casts = array_values($casts);
     }
-    $timeline = is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null;
-    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
-    $timelineSearch = new AuditTimelineSearch();
-    $timelineProvider = $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams);
+    return $this->tab('_replay_tab', [
+      'model' => $model,
+      'casts' => $casts,
+      'others' => $others,
+      'hidden' => $hidden,
+    ]);
+  }
 
+  /**
+   * The Commands tab of the view.
+   */
+  public function actionCommands($id)
+  {
+    $model = $this->findModel($id);
+    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
     $commands = AuditBundle::execList($dir);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
     $commandSearch = new AuditCommandSearch();
-    $commandProvider = $commandSearch->search($commands, Yii::$app->request->queryParams);
-
-    return $this->render('view', [
+    return $this->tab('_commands_tab', [
       'model' => $model,
       'commands' => $commands,
-      'traffic' => ($model->player_id === null || $model->target_id === null) ? null
-        : PlayerTargetTraffic::findOne(['player_id' => $model->player_id, 'target_id' => $model->target_id]),
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
       'commandSearch' => $commandSearch,
-      'commandProvider' => $commandProvider,
-      'casts' => $casts,
-      'others' => $others,
-      'hidden' => $hidden,
-      'timeline' => $timeline,
+      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
+    ]);
+  }
+
+  /**
+   * The Timeline tab of the view.
+   */
+  public function actionTimeline($id)
+  {
+    $model = $this->findModel($id);
+    $cache = AuditBundle::chrootCacheDir($model->bundle);
+    $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
+    $timelineSearch = new AuditTimelineSearch();
+    return $this->tab('_timeline_tab', [
+      'timeline' => is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null,
       'timelineRows' => $timelineRows,
       'timelineSearch' => $timelineSearch,
-      'timelineProvider' => $timelineProvider,
+      'timelineProvider' => $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams),
     ]);
+  }
+
+  /**
+   * The Analyzer features tab of the view.
+   */
+  public function actionFeatures($id)
+  {
+    return $this->tab('_features_tab', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * The Attach session tab of the view: attach to a player and to a target.
+   */
+  public function actionAttachPlayerTab($id)
+  {
+    return $this->tab('_attach_player_tab', ['model' => $this->findModel($id)]);
   }
 
   /**
