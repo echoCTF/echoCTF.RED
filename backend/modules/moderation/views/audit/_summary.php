@@ -1,10 +1,16 @@
 <?php
 
+use yii\grid\GridView;
 use yii\helpers\Html;
+use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
 /* @var $checks array[] the checks of the flags, by code (AuditController::flagChecks()) */
+/* @var $actionSearch app\modules\moderation\models\AuditRowSearch */
+/* @var $actionProvider yii\data\ArrayDataProvider the actions, filtered */
+/* @var $actionWhat string[] the values of What the actions have */
+/* @var $actionUid string[] the uids the actions have */
 
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
@@ -70,62 +76,53 @@ foreach ($bySender as $who => $n) {
 <h5>Actions (<?= count($actions) ?>)</h5>
 <p class="text-muted small">Time from the first record of the session. User is the uid (real uid) of the programs a command or line started, or of the input of a line that started none (marked input).</p>
 <?php if ($actions) : ?>
-  <table class="table table-sm table-striped font-monospace" style="table-layout:fixed;width:100%">
-    <thead>
-      <tr>
-        <th style="width:190px">Time</th>
-        <th style="width:110px">What</th>
-        <th style="width:90px">User</th>
-        <th>Detail</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach ($actions as $a) : ?>
-        <tr>
-          <td><?= $span($a) ?></td>
-          <?php $uids = implode(',', (array)($a['uids'] ?? [])); ?>
-          <?php if (($a['type'] ?? '') === 'web') : ?>
-            <td>web</td>
-            <td>-</td>
-            <td style="overflow-wrap:anywhere">
-              <?= Html::encode((int)$a['count'] . 'x ' . $a['method'] . ' ' . $a['path']) ?>
-              <?php if ((int)($a['distinct_paths'] ?? 1) > 1) : ?>
-                <span class="text-muted"><?= Html::encode('and ' . ((int)$a['distinct_paths'] - 1) . ' more paths') ?></span>
-              <?php endif; ?>
-              <?= !empty($a['upload']) ? '<span class="badge bg-warning text-dark">upload</span>' : '' ?>
-              <div class="text-muted small"><?= Html::encode($a['sender'] . ($a['ip'] ? ' ' . $a['ip'] : '') . ' · ' . ($a['ua'] !== '' ? $a['ua'] : 'no User-Agent') . ' · ' . $a['process']) ?></div>
-            </td>
-          <?php elseif (($a['type'] ?? '') === 'command') : ?>
-            <td>command<?= !empty($a['terminal']) ? ' <span class="badge bg-secondary">terminal</span>' : '' ?></td>
-            <td><?= Html::encode($uids !== '' ? $uids : '-') ?></td>
-            <td style="overflow-wrap:anywhere">
-              <?= Html::encode(((int)$a['count'] > 1 ? (int)$a['count'] . 'x ' : '') . $a['text']) ?>
-              <?php if (!empty($a['chain'])) : ?>
-                <div class="text-muted small"><?= Html::encode(implode(' > ', (array)$a['chain'])) ?></div>
-              <?php endif; ?>
-            </td>
-          <?php elseif (($a['type'] ?? '') === 'line') : ?>
-            <td><?= Html::encode((string)$a['chan']) ?></td>
-            <td><?= Html::encode($uids !== '' ? $uids : '-') ?><?= ($a['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '' ?></td>
-            <td style="overflow-wrap:anywhere">
-              <div><?= Html::encode('$ ' . $a['text']) ?></div>
-              <?php if (!empty($a['output'])) : ?>
-                <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$a['output']) . (!empty($a['more_output']) ? "\n..." : '')) ?></pre>
-              <?php endif; ?>
-            </td>
-          <?php elseif (($a['type'] ?? '') === 'ssh_connection') : ?>
-            <td>ssh</td>
-            <td>-</td>
-            <td><?= Html::encode((int)$a['count'] . ' connection' . ((int)$a['count'] === 1 ? '' : 's')) ?></td>
-          <?php else : ?>
-            <td>ssh login</td>
-            <td><?= Html::encode($uids !== '' ? $uids : '-') ?></td>
-            <td style="overflow-wrap:anywhere"><?= Html::encode((string)($a['text'] ?? '')) ?></td>
-          <?php endif; ?>
-        </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+  <?php Pjax::begin(['id' => 'summary-actionsPJ', 'enablePushState' => false, 'enableReplaceState' => false]); ?>
+  <?= GridView::widget([
+    'id' => 'summary-actions',
+    'dataProvider' => $actionProvider,
+    'filterModel' => $actionSearch,
+    'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'columns' => [
+      [
+        'attribute' => 't',
+        'label' => 'Time',
+        'headerOptions' => ['style' => 'width:190px'],
+        'value' => function ($r) use ($span) {
+          return $span($r['a']);
+        },
+        'format' => 'raw',
+      ],
+      [
+        'attribute' => 'what',
+        'label' => 'What',
+        'headerOptions' => ['style' => 'width:130px'],
+        'filter' => $actionWhat,
+        'format' => 'raw',
+        'value' => function ($r) {
+          return $r['what'] === 'command (terminal)' ? 'command <span class="badge bg-secondary">terminal</span>' : Html::encode($r['what']);
+        },
+      ],
+      [
+        'attribute' => 'uid',
+        'label' => 'User',
+        'headerOptions' => ['style' => 'width:100px'],
+        'filter' => $actionUid,
+        'format' => 'raw',
+        'value' => function ($r) {
+          return Html::encode($r['uid']) . (($r['a']['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '');
+        },
+      ],
+      [
+        'label' => 'Detail',
+        'format' => 'raw',
+        'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
+        'value' => function ($r) {
+          return $this->render('_summary_detail', ['a' => $r['a']]);
+        },
+      ],
+    ],
+  ]) ?>
+  <?php Pjax::end(); ?>
 <?php endif; ?>
 
 <p class="text-muted small">Left out: <?= (int)($lo['healthcheck'] ?? 0) ?> healthcheck, <?= (int)($lo['docker_exec'] ?? 0) ?> docker exec, <?= (int)($lo['runc'] ?? 0) ?> runc, <?= (int)($lo['ignored'] ?? 0) ?> ignored execs.</p>

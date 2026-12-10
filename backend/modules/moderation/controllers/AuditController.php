@@ -14,6 +14,7 @@ use app\modules\gameplay\models\Target;
 use app\modules\gameplay\models\Treasure;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
+use app\modules\moderation\models\AuditRowSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
 use app\modules\moderation\models\AuditTargetIgnore;
@@ -147,7 +148,40 @@ class AuditController extends \app\components\BaseController
   public function actionStory($id)
   {
     $model = $this->findModel($id);
-    return Json::encode(trim($this->renderAjax('_story_tab', ['story' => $model->storyData])));
+    $story = $model->storyData;
+    $rows = [];
+    foreach ((array)($story['commands'] ?? []) as $i => $c) {
+      $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
+        + ['input' => (string)($c['input'] ?? '')];
+    }
+    $search = new AuditRowSearch('story');
+    return $this->tab('_story_tab', [
+      'story' => $story,
+      'commandSearch' => $search,
+      'commandProvider' => $search->search($rows, Yii::$app->request->queryParams),
+      'commandWhat' => AuditRowSearch::whatOptions($rows),
+      'commandUid' => AuditRowSearch::uidOptions($rows),
+      'commandInput' => AuditRowSearch::inputOptions($rows),
+    ]);
+  }
+
+  /**
+   * A row of the story or summary grids: what the header filters and sorts work on, and the data to show.
+   */
+  private function filterRow($n, $t, $what, array $uids, $key, array $data)
+  {
+    $uids = array_map('strval', $uids) ?: ['-'];
+    return ['n' => $n, 't' => $t, 'what' => $what, 'uids' => $uids, 'uid' => implode(',', $uids), $key => $data];
+  }
+
+  /**
+   * The response of a tab: JSON for the tab loader (TabsX), the plain HTML for a Pjax request of
+   * a grid of the tab (filter, sort or page).
+   */
+  private function tab($view, array $params)
+  {
+    $html = trim($this->renderAjax($view, $params));
+    return Yii::$app->request->isPjax ? $html : Json::encode($html);
   }
 
   /**
@@ -157,10 +191,36 @@ class AuditController extends \app\components\BaseController
   {
     $model = $this->findModel($id);
     $summary = AuditBundle::summaryData($model->bundle);
-    return Json::encode(trim($this->renderAjax('_summary_tab', [
+    $rows = [];
+    foreach ((array)($summary['actions'] ?? []) as $i => $a) {
+      switch ($a['type'] ?? '') {
+        case 'web':
+          $what = 'web';
+          break;
+        case 'command':
+          // a command with an ancestor that received terminal input
+          $what = !empty($a['terminal']) ? 'command (terminal)' : 'command';
+          break;
+        case 'line':
+          $what = (string)($a['chan'] ?? '');
+          break;
+        case 'ssh_connection':
+          $what = 'ssh';
+          break;
+        default:
+          $what = 'ssh login';
+      }
+      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a);
+    }
+    $search = new AuditRowSearch('summary');
+    return $this->tab('_summary_tab', [
       'summary' => $summary,
       'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
-    ])));
+      'actionSearch' => $search,
+      'actionProvider' => $search->search($rows, Yii::$app->request->queryParams),
+      'actionWhat' => AuditRowSearch::whatOptions($rows),
+      'actionUid' => AuditRowSearch::uidOptions($rows),
+    ]);
   }
 
   /**

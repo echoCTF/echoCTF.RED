@@ -1,9 +1,16 @@
 <?php
 
+use yii\grid\GridView;
 use yii\helpers\Html;
+use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $story array the JSON of ctf-audit tools/story.py, decoded */
+/* @var $commandSearch app\modules\moderation\models\AuditRowSearch */
+/* @var $commandProvider yii\data\ArrayDataProvider the commands, filtered */
+/* @var $commandWhat string[] the channels the commands have */
+/* @var $commandUid string[] the uids the commands have */
+/* @var $commandInput string[] the input values (typed, pasted, unknown) the commands have */
 
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
@@ -24,36 +31,54 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
   <p class="text-muted">No commands submitted by the player.</p>
 <?php else : ?>
   <p class="text-muted small">Time from the player start. Pasted is only known on a terminal, from the bracketed paste markers. User is the uid of the programs the line started (real uid), or of its input when it started none (marked input).</p>
-  <table class="table table-sm table-striped font-monospace" style="table-layout:fixed;width:100%">
-    <thead>
-      <tr>
-        <th style="width:100px">Time</th>
-        <th style="width:80px">Channel</th>
-        <th style="width:80px">Input</th>
-        <th style="width:90px">User</th>
-        <th>Command and output</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach ($commands as $c) : ?>
-        <tr>
-          <td><?= Html::encode($fmt($c['t'] ?? 0)) ?></td>
-          <td><?= Html::encode((string)($c['chan'] ?? '')) ?></td>
-          <td><?= Html::encode((string)($c['input'] ?? '')) ?></td>
-          <td><?= Html::encode(implode(',', (array)($c['uids'] ?? [])) ?: '-') ?><?= ($c['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '' ?></td>
-          <td style="overflow-wrap:anywhere">
-            <div><?= Html::encode('$ ' . (string)($c['text'] ?? '')) ?></div>
-            <?php if (!empty($c['output'])) : ?>
-              <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$c['output']) . (!empty($c['more_output']) ? "\n..." : '')) ?></pre>
-            <?php endif; ?>
-            <?php if (!empty($c['repeats'])) : ?>
-              <div class="text-muted small"><?= Html::encode('This line repeats ' . (int)$c['repeats'] . ' times, until ' . $fmt($c['repeats_until'] ?? 0) . '.') ?></div>
-            <?php endif; ?>
-          </td>
-        </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+  <?php Pjax::begin(['id' => 'story-commandsPJ', 'enablePushState' => false, 'enableReplaceState' => false]); ?>
+  <?= GridView::widget([
+    'id' => 'story-commands',
+    'dataProvider' => $commandProvider,
+    'filterModel' => $commandSearch,
+    'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'columns' => [
+      [
+        'attribute' => 't',
+        'label' => 'Time',
+        'headerOptions' => ['style' => 'width:100px'],
+        'value' => function ($r) use ($fmt) {
+          return $fmt($r['c']['t'] ?? 0);
+        },
+      ],
+      [
+        'attribute' => 'what',
+        'label' => 'Channel',
+        'headerOptions' => ['style' => 'width:110px'],
+        'filter' => $commandWhat,
+      ],
+      [
+        'attribute' => 'input',
+        'label' => 'Input',
+        'headerOptions' => ['style' => 'width:100px'],
+        'filter' => $commandInput,
+      ],
+      [
+        'attribute' => 'uid',
+        'label' => 'User',
+        'headerOptions' => ['style' => 'width:100px'],
+        'filter' => $commandUid,
+        'format' => 'raw',
+        'value' => function ($r) {
+          return Html::encode($r['uid']) . (($r['c']['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '');
+        },
+      ],
+      [
+        'label' => 'Command and output',
+        'format' => 'raw',
+        'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
+        'value' => function ($r) use ($fmt) {
+          return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt]);
+        },
+      ],
+    ],
+  ]) ?>
+  <?php Pjax::end(); ?>
 <?php endif; ?>
 
 <?php if ($web) : ?>
