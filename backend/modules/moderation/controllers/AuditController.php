@@ -273,8 +273,8 @@ class AuditController extends \app\components\BaseController
           $what = !empty($a['terminal']) ? 'command (terminal)' : 'command';
           break;
         case 'line':
-          // a line a shell handler sent (ctf-audit analyze.feat_handler())
-          $what = (string)($a['chan'] ?? '') . (!empty($a['handler']) ? ' (shell handler)' : '');
+          // a line a shell handler sent (ctf-audit analyze.feat_handler()) or a line of a long pipeline (analyze.feat_pipeline())
+          $what = (string)($a['chan'] ?? '') . (!empty($a['handler']) ? ' (shell handler)' : '') . (!empty($a['pipeline']) ? ' (pipeline)' : '');
           break;
         case 'ssh_connection':
           $what = 'ssh';
