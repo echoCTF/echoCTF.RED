@@ -40,15 +40,6 @@
   "config": {
     "platform-check": false,
     "process-timeout": 1800,
-    "policy": {
-      "advisories": {
-        "ignore-id": [
-          "PKSA-nc2w-7z6g-9cgp",
-          "PKSA-ssz8-rhq3-4yrf",
-          "PKSA-428g-81ff-z5hs"
-        ]
-      }
-    },
     "audit": {
       "ignore": [
         "PKSA-nc2w-7z6g-9cgp",
