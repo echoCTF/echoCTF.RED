@@ -170,6 +170,10 @@ class ConfigureForm extends Model
   public $claim_rate_limit;
   public $claim_rate_window;
   public $claim_rate_penalty;
+  public $claim_lockout;
+  public $claim_lockout_wrong;
+  public $claim_lockout_window;
+  public $claim_lockout_duration;
   public $dashboard_news_total_pages;
   public $dashboard_news_records_per_page;
   public $target_restart_log_interval;
@@ -346,6 +350,10 @@ class ConfigureForm extends Model
     'claim_rate_limit',
     'claim_rate_window',
     'claim_rate_penalty',
+    'claim_lockout',
+    'claim_lockout_wrong',
+    'claim_lockout_window',
+    'claim_lockout_duration',
     'dashboard_news_total_pages',
     'dashboard_news_records_per_page',
     'target_restart_log_interval',
@@ -536,6 +544,8 @@ class ConfigureForm extends Model
       ['writeup_cost_multiplier', 'integer', 'min' => 1],
       [['claim_rate_limit', 'claim_rate_window'], 'integer', 'min' => 1],
       ['claim_rate_penalty', 'integer', 'min' => 0],
+      [['claim_lockout_wrong', 'claim_lockout_window'], 'integer', 'min' => 1],
+      ['claim_lockout_duration', 'integer', 'min' => 0],
       ['trusted_proxies', 'validateTrustedProxies'],
       ['proxy_ip_header', 'match', 'pattern' => '/^[A-Za-z0-9-]+$/', 'message' => 'Header name can only contain letters, digits and dashes.'],
       [[
@@ -603,6 +613,7 @@ class ConfigureForm extends Model
         'writeup_rankings',
         'disable_mailer',
         'log_failed_claims',
+        'claim_lockout',
         'team_encrypted_claims_allowed',
         'module_smartcity_disabled',
         'api_bearer_enable',
@@ -709,6 +720,7 @@ class ConfigureForm extends Model
       'writeup_rankings' => 'Writeup Ratings',
       'disable_mailer' => 'Disable mailer operations',
       'log_failed_claims' => 'Log failed attempts',
+      'claim_lockout' => 'Lock out after too many wrong flags',
       'failed_claim_lookup_timeout' => 'Failed claim lookup timeout',
       'failed_claim_scan_players' => 'Failed claim scan players per run',
       'trusted_proxies' => 'Trusted proxies',

@@ -23,6 +23,7 @@ class ClaimService
   const NO_NETWORK = 'no_network';
   const NO_CLAIMS_LEFT = 'no_claims_left';
   const RATE_LIMITED = 'rate_limited';
+  const LOCKED_OUT = 'locked_out';
 
   /**
    * Claims a flag for a player.
@@ -48,6 +49,10 @@ class ClaimService
     if (self::rateLimited($player, $code)) {
       return self::result(self::RATE_LIMITED);
     }
+    $remaining = self::lockedFor($player);
+    if ($remaining > 0) {
+      return self::result(self::LOCKED_OUT, null, null, null, $remaining);
+    }
     $treasure = self::lookup($code, $player, false);
 
     if ($treasure === null) {
@@ -56,7 +61,9 @@ class ClaimService
         return self::result(self::NO_CLAIMS_LEFT, $used);
       }
       // Checks if the flag belongs to another player and produces the penalties and abuser records
-      return self::result(FailedClaimHandler::handleFailedClaim($player, $code));
+      $status = FailedClaimHandler::handleFailedClaim($player, $code);
+      self::countWrong($player, $code);
+      return self::result($status);
     }
 
     if (PlayerTreasure::findOne(['player_id' => (int) $player->id, 'treasure_id' => $treasure->id]) !== null) {
@@ -148,6 +155,59 @@ class ClaimService
   }
 
   /**
+   * Seconds left of the lockout of the player's team (the player without one).
+   */
+  private static function lockedFor(Player $player): int
+  {
+    if (Yii::$app->sys->claim_lockout !== true) {
+      return 0;
+    }
+    return max(0, intval(Yii::$app->cache->memcache->get('claim_lockout:' . self::lockoutScope($player))) - time());
+  }
+
+  /**
+   * Counts a wrong flag in the sliding window and locks the team out when it
+   * goes over the limit. Needs claim_lockout on and the claim_lockout_wrong,
+   * claim_lockout_window and claim_lockout_duration keys set.
+   */
+  private static function countWrong(Player $player, string $code): void
+  {
+    $sys = Yii::$app->sys;
+    $duration = intval($sys->claim_lockout_duration);
+    $window = intval($sys->claim_lockout_window);
+    $limit = intval($sys->claim_lockout_wrong);
+    if ($sys->claim_lockout !== true || $duration <= 0 || $window <= 0 || $limit <= 0) {
+      return;
+    }
+    $memcache = Yii::$app->cache->memcache;
+    $scope = self::lockoutScope($player);
+    $key = 'claim_lockout_wrong:' . $scope;
+    $now = time();
+
+    $times = array_filter($memcache->get($key) ?: [], fn($t) => $t > $now - $window);
+    $times[] = $now;
+    if (count($times) <= $limit) {
+      $memcache->set($key, $times, $window);
+      return;
+    }
+
+    $memcache->set('claim_lockout:' . $scope, $now + $duration, $duration);
+    $memcache->delete($key);
+    FailedClaimHandler::logAbuse([
+      'player_id' => (int) $player->id,
+      'title' => $code,
+      'body' => Yii::t('app', 'Locked out for {duration} seconds after more than {limit} wrong flags within {window} seconds', ['duration' => $duration, 'limit' => $limit, 'window' => $window]),
+      'reason' => 'lockout',
+      'model' => 'failed_claim',
+    ]);
+  }
+
+  private static function lockoutScope(Player $player): string
+  {
+    return $player->teamPlayer?->approved ? 'team:' . $player->teamPlayer->team_id : 'player:' . $player->id;
+  }
+
+  /**
    * Finds the treasure a code points to, as a static flag, then as a personal
    * (team or player) encrypted flag.
    *
@@ -219,8 +279,8 @@ class ClaimService
     }
   }
 
-  private static function result(string $status, ?Treasure $treasure = null, ?int $points = null, ?string $message = null): array
+  private static function result(string $status, ?Treasure $treasure = null, ?int $points = null, ?string $message = null, ?int $retry = null): array
   {
-    return ['status' => $status, 'treasure' => $treasure, 'points' => $points, 'message' => $message];
+    return ['status' => $status, 'treasure' => $treasure, 'points' => $points, 'message' => $message, 'retry' => $retry];
   }
 }
