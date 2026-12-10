@@ -92,9 +92,9 @@ $this->params['breadcrumbs'][] = $this->title;
     </div>
     <div class="row form-group">
       <div class="col-sm-2"><?= $form->field($model, 'claim_lockout')->checkbox()->hint('Block the flag submissions of a team (player without one) that goes over <code>claim_lockout_wrong</code> wrong flags within <code>claim_lockout_window</code>?') ?></div>
-      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_wrong')->textInput(['placeholder' => '10'])->hint('Wrong flags allowed within the window, one more locks out. Empty means <code>10</code>') ?></div>
-      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_window')->textInput(['placeholder' => '300'])->hint('Seconds of the sliding window the wrong flags are counted in. Empty means <code>300</code>') ?></div>
-      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_duration')->textInput(['placeholder' => '0'])->hint('Seconds the lockout lasts. Empty or <code>0</code> means no lockout') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_wrong')->textInput()->hint('Wrong flags allowed within the window, one more locks out. Empty disables the lockout') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_window')->textInput()->hint('Seconds of the sliding window the wrong flags are counted in. Empty disables the lockout') ?></div>
+      <div class="col-sm-2"><?= $form->field($model, 'claim_lockout_duration')->textInput()->hint('Seconds the lockout lasts. Empty or <code>0</code> disables the lockout') ?></div>
     </div>
     <div class="row form-group">
       <div class="col-sm-2"><?= $form->field($model, 'plus_writeups')->textInput(['placeholder' => '0'])->hint('Writeup activations allowed on top of the player headshots') ?></div>
