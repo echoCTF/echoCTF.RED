@@ -8,8 +8,10 @@ use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
 use app\modules\activity\models\PlayerTargetTraffic;
+use app\modules\activity\models\PlayerTreasure;
 use app\modules\frontend\models\Player;
 use app\modules\gameplay\models\Target;
+use app\modules\gameplay\models\Treasure;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditSession;
@@ -154,7 +156,57 @@ class AuditController extends \app\components\BaseController
   public function actionSummary($id)
   {
     $model = $this->findModel($id);
-    return Json::encode(trim($this->renderAjax('_summary_tab', ['summary' => AuditBundle::summaryData($model->bundle)])));
+    $summary = AuditBundle::summaryData($model->bundle);
+    return Json::encode(trim($this->renderAjax('_summary_tab', [
+      'summary' => $summary,
+      'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
+    ])));
+  }
+
+  /**
+   * Check the flags the summary saw against the treasures of the session target.
+   * The target's dynamic_treasures setting decides the form its flags have: encrypted
+   * for the player (dynamic_treasures on) or the plain code (off).
+   * @param array[] $flags the flags of summary.json
+   * @return array[] code => ['treasure' => Treasure|null, 'form' => 'plain'|'encrypted'|null,
+   *   'expected' => 'plain'|'encrypted'|null, 'claimed' => claim time|null]
+   */
+  private function flagChecks(AuditSession $model, array $flags)
+  {
+    $checks = [];
+    $target = $model->target;
+    $expected = $target === null ? null : ($target->dynamic_treasures ? 'encrypted' : 'plain');
+    $select = ['id', 'name', 'code'];
+    $key = Yii::$app->sys->treasure_secret_key;
+    if ($model->player_id !== null && $key !== false && $key !== null && $key !== '') {
+      $select[] = new \yii\db\Expression(
+        'MD5(HEX(AES_ENCRYPT(CONCAT(code, :playerId), :secretKey))) AS encrypted_code',
+        [':playerId' => $model->player_id, ':secretKey' => $key]
+      );
+    }
+    $treasures = $model->target_id === null ? [] : Treasure::find()->select($select)->where(['target_id' => $model->target_id])->all();
+    foreach ($flags as $f) {
+      $code = (string)($f['code'] ?? '');
+      $check = ['treasure' => null, 'form' => null, 'expected' => $expected, 'claimed' => null];
+      foreach ($treasures as $t) {
+        if ($code !== '' && $code === (string)$t->code) {
+          $check['treasure'] = $t;
+          $check['form'] = 'plain';
+        } elseif ($code !== '' && $code === (string)($t->encrypted_code ?? '')) {
+          $check['treasure'] = $t;
+          $check['form'] = 'encrypted';
+        }
+        if ($check['treasure'] !== null) {
+          break;
+        }
+      }
+      if ($check['treasure'] !== null && $model->player_id !== null) {
+        $claim = PlayerTreasure::findOne(['player_id' => $model->player_id, 'treasure_id' => $check['treasure']->id]);
+        $check['claimed'] = $claim === null ? null : $claim->ts;
+      }
+      $checks[$code] = $check;
+    }
+    return $checks;
   }
 
   /**

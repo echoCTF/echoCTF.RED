@@ -4,6 +4,7 @@ use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
+/* @var $checks array[] the checks of the flags, by code (AuditController::flagChecks()) */
 
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
@@ -39,6 +40,9 @@ foreach ($bySender as $who => $n) {
         <th>Code</th>
         <th>Process</th>
         <th>Channel</th>
+        <th>Treasure</th>
+        <th>Form</th>
+        <th>Claimed</th>
       </tr>
     </thead>
     <tbody>
@@ -48,6 +52,15 @@ foreach ($bySender as $who => $n) {
           <td><?= Html::encode((string)($f['code'] ?? '')) ?></td>
           <td><?= Html::encode((string)($f['process'] ?? '')) ?></td>
           <td><?= Html::encode((string)($f['kind'] ?? '')) ?></td>
+          <?php $c = $checks[(string)($f['code'] ?? '')] ?? null; ?>
+          <?php if ($c === null || $c['treasure'] === null) : ?>
+            <td colspan="3" class="text-danger">not a treasure of the session target</td>
+          <?php else : ?>
+            <td><?= Html::encode('#' . $c['treasure']->id . ' ' . $c['treasure']->name) ?></td>
+            <td class="<?= $c['form'] === $c['expected'] ? '' : 'text-danger' ?>"><?= Html::encode($c['form']) ?>
+              <span class="text-muted small"><?= Html::encode($c['form'] === $c['expected'] ? '(as the target gives it)' : '(the target gives ' . $c['expected'] . ' flags)') ?></span></td>
+            <td><?= $c['claimed'] === null ? 'no' : Html::encode('yes, ' . $c['claimed']) ?></td>
+          <?php endif; ?>
         </tr>
       <?php endforeach; ?>
     </tbody>
@@ -55,13 +68,14 @@ foreach ($bySender as $who => $n) {
 <?php endif; ?>
 
 <h5>Actions (<?= count($actions) ?>)</h5>
-<p class="text-muted small">Time from the first record of the session.</p>
+<p class="text-muted small">Time from the first record of the session. User is the uid (real uid) of the programs a command or line started, or of the input of a line that started none (marked input).</p>
 <?php if ($actions) : ?>
   <table class="table table-sm table-striped font-monospace" style="table-layout:fixed;width:100%">
     <thead>
       <tr>
         <th style="width:190px">Time</th>
         <th style="width:110px">What</th>
+        <th style="width:90px">User</th>
         <th>Detail</th>
       </tr>
     </thead>
@@ -69,8 +83,10 @@ foreach ($bySender as $who => $n) {
       <?php foreach ($actions as $a) : ?>
         <tr>
           <td><?= $span($a) ?></td>
+          <?php $uids = implode(',', (array)($a['uids'] ?? [])); ?>
           <?php if (($a['type'] ?? '') === 'web') : ?>
             <td>web</td>
+            <td>-</td>
             <td style="overflow-wrap:anywhere">
               <?= Html::encode((int)$a['count'] . 'x ' . $a['method'] . ' ' . $a['path']) ?>
               <?php if ((int)($a['distinct_paths'] ?? 1) > 1) : ?>
@@ -81,6 +97,7 @@ foreach ($bySender as $who => $n) {
             </td>
           <?php elseif (($a['type'] ?? '') === 'command') : ?>
             <td>command<?= !empty($a['terminal']) ? ' <span class="badge bg-secondary">terminal</span>' : '' ?></td>
+            <td><?= Html::encode($uids !== '' ? $uids : '-') ?></td>
             <td style="overflow-wrap:anywhere">
               <?= Html::encode(((int)$a['count'] > 1 ? (int)$a['count'] . 'x ' : '') . $a['text']) ?>
               <?php if (!empty($a['chain'])) : ?>
@@ -89,6 +106,7 @@ foreach ($bySender as $who => $n) {
             </td>
           <?php elseif (($a['type'] ?? '') === 'line') : ?>
             <td><?= Html::encode((string)$a['chan']) ?></td>
+            <td><?= Html::encode($uids !== '' ? $uids : '-') ?><?= ($a['uid_of'] ?? '') === 'input' ? ' <span class="text-muted small">input</span>' : '' ?></td>
             <td style="overflow-wrap:anywhere">
               <div><?= Html::encode('$ ' . $a['text']) ?></div>
               <?php if (!empty($a['output'])) : ?>
@@ -97,9 +115,11 @@ foreach ($bySender as $who => $n) {
             </td>
           <?php elseif (($a['type'] ?? '') === 'ssh_connection') : ?>
             <td>ssh</td>
+            <td>-</td>
             <td><?= Html::encode((int)$a['count'] . ' connection' . ((int)$a['count'] === 1 ? '' : 's')) ?></td>
           <?php else : ?>
             <td>ssh login</td>
+            <td><?= Html::encode($uids !== '' ? $uids : '-') ?></td>
             <td style="overflow-wrap:anywhere"><?= Html::encode((string)($a['text'] ?? '')) ?></td>
           <?php endif; ?>
         </tr>
