@@ -16,7 +16,7 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
 <p>
   Duration <?= Html::encode($fmt($story['duration_s'] ?? 0)) ?>
   &middot; <?= ($story['player_start_s'] ?? null) === null ? 'no player input recorded' : 'player active from ' . Html::encode($fmt($story['player_start_s'])) ?>
-  &middot; <span class="text-muted">left out: <?= (int)($lo['healthcheck'] ?? 0) ?> healthcheck, <?= (int)($lo['ignored'] ?? 0) ?> ignored, <?= (int)($lo['runc'] ?? 0) ?> runc, <?= (int)($lo['boot'] ?? 0) ?> boot execs</span>
+  &middot; <span class="text-muted">left out: <?= (int)($lo['healthcheck'] ?? 0) ?> healthcheck, <?= (int)($lo['ignored'] ?? 0) ?> ignored, <?= (int)($lo['runc'] ?? 0) ?> runc, <?= (int)($lo['before_first_command'] ?? 0) ?> execs before the first command</span>
 </p>
 
 <h5>Commands (<?= count($commands) ?>)</h5>
@@ -43,6 +43,9 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
             <div><?= Html::encode('$ ' . (string)($c['text'] ?? '')) ?></div>
             <?php if (!empty($c['output'])) : ?>
               <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$c['output']) . (!empty($c['more_output']) ? "\n..." : '')) ?></pre>
+            <?php endif; ?>
+            <?php if (!empty($c['repeats'])) : ?>
+              <div class="text-muted small"><?= Html::encode('This line repeats ' . (int)$c['repeats'] . ' times, until ' . $fmt($c['repeats_until'] ?? 0) . '.') ?></div>
             <?php endif; ?>
           </td>
         </tr>
