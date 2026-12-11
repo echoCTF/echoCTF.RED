@@ -18,6 +18,8 @@ class AuditCommandSearch extends Model
   public $pid;
   public $ppid;
   public $pts;
+  /** @var string the bundle of a pair, its commands are listed one bundle after the other */
+  public $bundle;
   /** @var string '1' leaves the healthcheck rows out of the list */
   public $hide_healthcheck;
   /** @var string '1' guesses the pipelines of a bundle without pipe data, otherwise they are plain commands */
@@ -28,7 +30,7 @@ class AuditCommandSearch extends Model
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd', 'hide_healthcheck', 'guess_pipelines'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'guess_pipelines'], 'safe'],
     ];
   }
 
@@ -37,7 +39,7 @@ class AuditCommandSearch extends Model
    */
   public function hasFilter()
   {
-    foreach (['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd'] as $a) {
+    foreach (['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd'] as $a) {
       if ($this->$a !== null && trim((string)$this->$a) !== '') {
         return true;
       }
@@ -49,7 +51,7 @@ class AuditCommandSearch extends Model
   {
     foreach ($exact as $a) {
       $v = trim((string)$this->$a);
-      if ($v !== '' && (string)$r[$a] !== $v) {
+      if ($v !== '' && (string)($r[$a] ?? '') !== $v) {
         return false;
       }
     }
@@ -76,7 +78,7 @@ class AuditCommandSearch extends Model
   public function search($rows, $params)
   {
     $this->load($params);
-    $exact = ['uid', 'pid', 'ppid'];
+    $exact = ['uid', 'pid', 'ppid', 'bundle'];
     $like = ['exe', 'cmd'];
     if ($this->hide_healthcheck === '1') {
       $rows = array_values(array_filter($rows, function ($r) {

@@ -7,6 +7,7 @@ use yii\widgets\Pjax;
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
 /* @var $merged bool|null the commands of the bundles of a pair, one after the other */
+/* @var $bundleFilter string[]|null bundle => its short name, the bundles of a pair that have commands */
 /* @var $commands array */
 /* @var $ignored string[] exact command lines of the ignore list of the target */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
@@ -14,6 +15,7 @@ use yii\widgets\Pjax;
 ?>
 <?php
 $merged = $merged ?? false;
+$bundleFilter = $bundleFilter ?? [];
 ?>
 <div class="pt-3">
 <?php if (!$commands) : ?>
@@ -42,8 +44,10 @@ $merged = $merged ?? false;
       'columns' => [
         ['attribute' => 'n', 'label' => '#', 'headerOptions' => ['style' => 'width:60px']],
         [
+          'attribute' => 'bundle',
           'label' => 'Bundle',
           'visible' => $merged,
+          'filter' => $bundleFilter,
           'headerOptions' => ['style' => 'width:90px'],
           'value' => function ($c) {
             return substr((string)($c['bundle'] ?? ''), 0, 8);

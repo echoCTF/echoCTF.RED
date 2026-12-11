@@ -164,16 +164,28 @@ class AuditController extends \app\components\BaseController
     foreach ($sessions as $s) {
       foreach (AuditBundle::execList(AuditBundle::chrootPath() . '/' . $s->bundle) as $c) {
         $c['bundle'] = $s->bundle;
+        // the ids of a pipeline or a healthcheck run are only unique inside a bundle
+        foreach (['run', 'pipe', 'chain'] as $k) {
+          if ($c[$k] !== null) {
+            $c[$k] = $s->bundle . ':' . $c[$k];
+          }
+        }
         $commands[] = $c;
       }
     }
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
+    // the bundles that have commands, for the filter of the Bundle column
+    $bundleFilter = [];
+    foreach (array_unique(array_column($commands, 'bundle')) as $b) {
+      $bundleFilter[$b] = substr($b, 0, 8);
+    }
     $commandSearch = new AuditCommandSearch();
     return $this->tab('_commands_tab', [
       'model' => $sessions[0] ?? null,
       'merged' => true,
+      'bundleFilter' => $bundleFilter,
       'commands' => $commands,
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
