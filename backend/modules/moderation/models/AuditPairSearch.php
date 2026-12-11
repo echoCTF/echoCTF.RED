@@ -39,6 +39,7 @@ class AuditPairSearch extends AuditPair
           'sessions',
           'score',
           'verdict',
+          'review_status',
           'stale',
           'started_at',
           'ended_at',
