@@ -16,7 +16,7 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
     return [
       [['id', 'target_id'], 'integer'],
       [['tree', 'regex'], 'boolean'],
-      [['command', 'target_name'], 'safe'],
+      [['command', 'target_name', 'description'], 'safe'],
     ];
   }
 
@@ -35,6 +35,7 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
         'attributes' => [
           'id',
           'command',
+          'description',
           'tree',
           'regex',
           'target_name' => ['asc' => ['t.name' => SORT_ASC], 'desc' => ['t.name' => SORT_DESC]],
@@ -48,6 +49,7 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
     }
     $query->andFilterWhere(['i.id' => $this->id, 'i.target_id' => $this->target_id, 'i.tree' => $this->tree, 'i.regex' => $this->regex]);
     $query->andFilterWhere(['like', 'i.command', $this->command]);
+    $query->andFilterWhere(['like', 'i.description', $this->description]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
     return $dataProvider;
   }

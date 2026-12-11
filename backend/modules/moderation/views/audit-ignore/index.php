@@ -37,7 +37,7 @@ yii\bootstrap5\Modal::end();
         'label' => 'Target',
         'format' => 'raw',
         'value' => function ($m) {
-          return $m->target === null ? Html::encode($m->target_id) : Html::a(Html::encode($m->target->name), ['/infrastructure/target/full-view', 'id' => $m->target_id]);
+          return $m->target_id === null ? 'All targets' : ($m->target === null ? Html::encode($m->target_id) : Html::a(Html::encode($m->target->name), ['/infrastructure/target/full-view', 'id' => $m->target_id]));
         },
       ],
       [
@@ -45,6 +45,7 @@ yii\bootstrap5\Modal::end();
         'format' => 'raw',
         'value' => function ($m) { return Html::tag('code', Html::encode($m->command)); },
       ],
+      'description',
       [
         'attribute' => 'regex',
         'filter' => [0 => 'Exact', 1 => 'Regular expression'],

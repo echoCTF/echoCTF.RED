@@ -6,15 +6,17 @@ use app\components\AuditBundle;
 
 /**
  * A command line the audit analysis of the sessions of a target leaves out.
+ * With no target, the entry applies to every target.
  * With `regex` set, the command is a regular expression (Python `re`) searched in the command line.
  * With `tree` set, the execs linked to the matching exec by exact parent pid, or through the parents
  * chain of bundle_version 3, are left out too.
  *
  * @property int $id
- * @property int $target_id
+ * @property int|null $target_id null for every target
  * @property string $command the command line, the argv joined by spaces
  * @property int $tree
  * @property int $regex
+ * @property string|null $description what the entry is for
  *
  * @property \app\modules\gameplay\models\Target $target
  */
@@ -28,11 +30,12 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   public function rules()
   {
     return [
-      [['target_id', 'command'], 'required'],
+      [['command'], 'required'],
       [['target_id'], 'integer'],
       [['target_id'], 'exist', 'targetClass' => \app\modules\gameplay\models\Target::class, 'targetAttribute' => 'id'],
       [['command'], 'string', 'max' => 4096],
       [['tree', 'regex'], 'boolean'],
+      [['description'], 'string', 'max' => 255],
       [['command'], 'validateRegex'],
       [['command'], 'unique', 'targetAttribute' => ['target_id', 'command'], 'message' => 'This target already ignores this command.'],
     ];
@@ -41,10 +44,11 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   public function attributeLabels()
   {
     return [
-      'target_id' => 'Target',
+      'target_id' => 'Target (empty for every target)',
       'command' => 'Command line',
       'tree' => 'Include tree',
       'regex' => 'Regular expression',
+      'description' => 'Description',
     ];
   }
 
@@ -105,14 +109,15 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array[] the entries of a target as ['command' => string, 'tree' => bool, 'regex' => bool]
+   * @return array[] the entries of a target and the entries of every target, as ['command' => string, 'tree' => bool, 'regex' => bool]
    */
   public static function forTarget($targetId)
   {
-    if ($targetId === null) {
-      return [];
+    $where = ['target_id' => null];
+    if ($targetId !== null) {
+      $where = ['or', $where, ['target_id' => (int)$targetId]];
     }
-    $rows = static::find()->select(['command', 'tree', 'regex'])->where(['target_id' => (int)$targetId])->orderBy('id')->asArray()->all();
+    $rows = static::find()->select(['command', 'tree', 'regex'])->where($where)->orderBy('id')->asArray()->all();
     return array_map(function ($r) {
       return ['command' => (string)$r['command'], 'tree' => (bool)$r['tree'], 'regex' => (bool)$r['regex']];
     }, $rows);
