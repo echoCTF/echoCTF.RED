@@ -31,6 +31,7 @@ class AuditSession extends \yii\db\ActiveRecord
 {
   const REVIEW_STATUSES = [
     'unreviewed' => 'Unreviewed',
+    'reviewed' => 'Reviewed',
     'agent' => 'Confirmed agent',
     'human' => 'Confirmed human',
     'inconclusive' => 'Inconclusive',

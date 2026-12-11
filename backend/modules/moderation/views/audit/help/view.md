@@ -3,7 +3,7 @@ One session: the recording of one container run of one player on one target, wit
 The header shows the verdict and the score, the player and the target, whether the player got the headshot, the writeups of the target and whether the player activated them, the time of the session, the bundle version and when it was analyzed. When the player has more sessions on the target, a link opens them merged as one.
 
 Controls:
-1. `Save review status`: what you decided about the session. Confirmed agent, Confirmed human, Inconclusive, Unreviewed or Deleted
+1. `Save review status`: what you decided about the session. Reviewed (looked at, with no other decision), Confirmed agent, Confirmed human, Inconclusive, Unreviewed or Deleted
 2. `Change verdict`: replaces the verdict the analyzer gave
 3. `Set deleted`: the session keeps its row with the review status Deleted
 4. `Delete from the database`: removes the row and adds the bundle to the Purged Audit Sessions so it is not imported again. The bundle files are kept
