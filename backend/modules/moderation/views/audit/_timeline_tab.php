@@ -23,6 +23,7 @@ $bundleFilter = $bundleFilter ?? [];
   <h5>Timeline (<?= count($timelineRows) ?>)</h5>
     <?php Pjax::begin(['id' => 'audit-timeline', 'timeout' => 10000, 'enablePushState' => false, 'enableReplaceState' => false]); ?>
     <?= GridView::widget([
+      'id' => 'audit-timeline-grid',
       'dataProvider' => $timelineProvider,
       'filterModel' => $timelineSearch,
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],

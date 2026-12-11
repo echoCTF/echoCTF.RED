@@ -34,6 +34,7 @@ $bundleFilter = $bundleFilter ?? [];
       <div class="alert alert-danger"><?= Html::encode($notice) ?></div>
     <?php endif; ?>
     <?= GridView::widget([
+      'id' => 'audit-commands-grid',
       'dataProvider' => $commandProvider,
       'filterModel' => $commandSearch,
       // fixed widths for the short columns, the command takes the rest and wraps
