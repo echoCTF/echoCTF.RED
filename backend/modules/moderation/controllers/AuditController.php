@@ -213,9 +213,15 @@ class AuditController extends \app\components\BaseController
         $rows[$i]['n'] = $i + 1;
       }
     }
+    // the bundles that have timeline events, for the filter of the Bundle column
+    $bundleFilter = [];
+    foreach (array_unique(array_column($rows ?? [], 'bundle')) as $b) {
+      $bundleFilter[$b] = substr($b, 0, 8);
+    }
     $timelineSearch = new AuditTimelineSearch();
     return $this->tab('_timeline_tab', [
       'merged' => true,
+      'bundleFilter' => $bundleFilter,
       'timeline' => null,
       'timelineRows' => $rows,
       'timelineSearch' => $timelineSearch,

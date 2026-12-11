@@ -14,6 +14,8 @@ class AuditTimelineSearch extends Model
   const PAGE_SIZE = 500;
   const KINDS = ['EXEC' => 'EXEC', 'IN' => 'IN', 'OUT' => 'OUT', 'SIZE' => 'SIZE', 'GAP' => 'GAP'];
 
+  /** @var string the bundle of a pair, its events are listed one bundle after the other */
+  public $bundle;
   public $kind;
   public $stream;
   public $text;
@@ -21,7 +23,7 @@ class AuditTimelineSearch extends Model
   public function rules()
   {
     return [
-      [['kind', 'stream', 'text'], 'safe'],
+      [['bundle', 'kind', 'stream', 'text'], 'safe'],
     ];
   }
 
@@ -30,7 +32,7 @@ class AuditTimelineSearch extends Model
    */
   public function hasFilter()
   {
-    foreach (['kind', 'stream', 'text'] as $a) {
+    foreach (['bundle', 'kind', 'stream', 'text'] as $a) {
       if ($this->$a !== null && trim((string)$this->$a) !== '') {
         return true;
       }
@@ -46,10 +48,14 @@ class AuditTimelineSearch extends Model
   public function search($rows, $params)
   {
     $this->load($params);
+    $bundle = trim((string)$this->bundle);
     $kind = trim((string)$this->kind);
     $stream = trim((string)$this->stream);
     $text = trim((string)$this->text);
-    $rows = array_values(array_filter($rows, function ($r) use ($kind, $stream, $text) {
+    $rows = array_values(array_filter($rows, function ($r) use ($bundle, $kind, $stream, $text) {
+      if ($bundle !== '' && (string)($r['bundle'] ?? '') !== $bundle) {
+        return false;
+      }
       if ($kind !== '' && $r['kind'] !== $kind) {
         return false;
       }
@@ -67,7 +73,11 @@ class AuditTimelineSearch extends Model
       'sort' => [
         'sortParam' => 'timeline-sort',
         'defaultOrder' => ['n' => SORT_ASC],
-        'attributes' => ['n', 't', 'kind', 'stream', 'bytes', 'uid', 'peer', 'text'],
+        'attributes' => [
+          // the events of a bundle stay in their order
+          'bundle' => ['asc' => ['bundle' => SORT_ASC, 'n' => SORT_ASC], 'desc' => ['bundle' => SORT_DESC, 'n' => SORT_ASC]],
+          'n', 't', 'kind', 'stream', 'bytes', 'uid', 'peer', 'text',
+        ],
       ],
     ]);
   }
