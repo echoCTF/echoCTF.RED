@@ -16,8 +16,7 @@ use app\modules\moderation\models\AuditSession;
 \app\assets\AuditAsset::register($this);
 $this->title = 'Audit Merged Sessions ' . ($model->player->username ?? $model->player_id) . ' on ' . ($model->target->name ?? $model->target_id);
 $this->params['breadcrumbs'][] = ['label' => 'Moderation'];
-$this->params['breadcrumbs'][] = ['label' => 'Audit Sessions', 'url' => ['index']];
-$this->params['breadcrumbs'][] = 'Merged sessions';
+$this->params['breadcrumbs'][] = ['label' => 'Merged sessions', 'url' => ['pairs']];
 yii\bootstrap5\Modal::begin([
   'title' => '<h2><i class="bi bi-info-circle-fill"></i> Audit Merged Session Help</h2>',
   'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
@@ -36,7 +35,7 @@ $tab = function ($name) use ($model) {
   <h1><?= Html::encode($this->title) ?>
     <?php if ($model->verdict !== null) : ?>
       <span class="badge bg-<?= $badge ?>"><?= Html::encode($model->verdict) ?></span>
-      <span class="badge bg-secondary"<?= $model->evidenceTypes === null ? '' : ' title="' . $model->evidenceTypes . ' type' . ($model->evidenceTypes === 1 ? '' : 's') . ' of evidence"' ?>>score <?= (int)$model->score ?></span>
+      <span class="badge bg-secondary" <?= $model->evidenceTypes === null ? '' : ' title="' . $model->evidenceTypes . ' type' . ($model->evidenceTypes === 1 ? '' : 's') . ' of evidence"' ?>>score <?= (int)$model->score ?></span>
     <?php endif; ?>
   </h1>
 
@@ -60,8 +59,8 @@ $tab = function ($name) use ($model) {
       <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
       <?= $filters() ?>
       <div class="col-auto"><?= Html::dropDownList('op', 'status:' . $model->review_status, array_combine(array_map(function ($k) {
-        return 'status:' . $k;
-      }, array_keys(AuditSession::REVIEW_STATUSES)), array_values(AuditSession::REVIEW_STATUSES)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
+                              return 'status:' . $k;
+                            }, array_keys(AuditSession::REVIEW_STATUSES)), array_values(AuditSession::REVIEW_STATUSES)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
       <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
       <?= Html::endForm() ?>
     </div>
@@ -69,8 +68,8 @@ $tab = function ($name) use ($model) {
       <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
       <?= $filters() ?>
       <div class="col-auto"><?= Html::dropDownList('op', $model->verdict === null ? null : 'verdict:' . $model->verdict, array_combine(array_map(function ($k) {
-        return 'verdict:' . $k;
-      }, array_keys(AuditSession::VERDICTS)), array_values(AuditSession::VERDICTS)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
+                              return 'verdict:' . $k;
+                            }, array_keys(AuditSession::VERDICTS)), array_values(AuditSession::VERDICTS)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
       <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
       <?= Html::endForm() ?>
     </div>
