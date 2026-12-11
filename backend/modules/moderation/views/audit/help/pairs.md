@@ -10,7 +10,8 @@ Columns:
 5. `Review Status`: what a moderator decided about the pair
 6. `Started At` and `Ended At`: the first start and the last end of the sessions
 7. `Analyzed At`: when the pair was merged
-8. `Stale`: a session of the pair changed and `audit/import` merges the pair again at its next run
+8. `New`: how many bundles were added after you set the review status of the pair, filter it to find the pairs to look at again. Setting the review status again clears it. A pair with no review status set has none
+9. `Stale`: a session of the pair changed and `audit/import` merges the pair again at its next run
 
 Row buttons:
 1. the merged page of the pair

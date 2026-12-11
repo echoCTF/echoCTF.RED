@@ -33,6 +33,9 @@ class m261211_100000_create_audit_pair_table extends Migration
       // a session of the pair changed, `audit/import` merges it again
       'stale' => $this->boolean()->notNull()->defaultValue(0),
       'analyzed_at' => $this->dateTime()->null(),
+      // the newest session in the last merge, and the one that was the newest when a moderator set the review status
+      'merged_session_id' => $this->integer(11)->null(),
+      'reviewed_session_id' => $this->integer(11)->null(),
     ]);
     $this->createIndex('idx-audit_pair-player_target', '{{%audit_pair}}', ['player_id', 'target_id'], true);
     $this->createIndex('idx-audit_pair-target_id', '{{%audit_pair}}', 'target_id');

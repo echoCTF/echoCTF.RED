@@ -39,6 +39,15 @@ $tab = function ($name) use ($model) {
     <?php endif; ?>
   </h1>
 
+  <?php if ($newSessions = $model->newSessions) : ?>
+    <div class="alert alert-warning">
+      <?= count($newSessions) ?> bundle<?= count($newSessions) === 1 ? '' : 's' ?> added after the review status of the pair was set:
+      <?= implode(', ', array_map(function ($s) {
+        return Html::encode(substr($s->bundle, 0, 8)) . ' (' . Html::encode($s->started_at ?? '?') . ')';
+      }, $newSessions)) ?>.
+      Set the review status again when you have looked at <?= count($newSessions) === 1 ? 'it' : 'them' ?>.
+    </div>
+  <?php endif; ?>
   <p>
     <?= $this->render('_player_target', ['model' => $model, 'headshot' => $headshot, 'writeups' => $writeups, 'activated' => $activated]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>

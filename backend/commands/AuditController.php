@@ -181,6 +181,7 @@ class AuditController extends Controller
     $starts = array_filter(array_column($sessions, 'started_at'));
     $ends = array_filter(array_column($sessions, 'ended_at'));
     $pair->sessions = count($sessions);
+    $pair->merged_session_id = max($ids);
     $pair->started_at = $starts ? min($starts) : null;
     $pair->ended_at = $ends ? max($ends) : null;
     $pair->score = (int)$result['score'];

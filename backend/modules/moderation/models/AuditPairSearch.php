@@ -4,6 +4,7 @@ namespace app\modules\moderation\models;
 
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\Expression;
 
 /**
  * Search model for the audit pair grid.
@@ -17,7 +18,7 @@ class AuditPairSearch extends AuditPair
   {
     return [
       [['id', 'player_id', 'target_id'], 'integer'],
-      [['verdict', 'review_status', 'username', 'target_name', 'sessions', 'score', 'started_at', 'ended_at', 'analyzed_at', 'stale'], 'safe'],
+      [['verdict', 'review_status', 'username', 'target_name', 'sessions', 'score', 'started_at', 'ended_at', 'analyzed_at', 'stale', 'new_bundles'], 'safe'],
     ];
   }
 
@@ -28,7 +29,10 @@ class AuditPairSearch extends AuditPair
 
   public function search($params)
   {
-    $query = AuditPair::find()->alias('s')->joinWith(['player p', 'target t']);
+    // the sessions added after the review status of the pair was set
+    $new = new Expression("(SELECT COUNT(*) FROM audit_session x WHERE x.player_id = s.player_id AND x.target_id = s.target_id"
+      . " AND x.review_status <> 'deleted' AND x.analyzed_at IS NOT NULL AND x.id > s.reviewed_session_id)");
+    $query = AuditPair::find()->alias('s')->select(['s.*', 'new_bundles' => $new])->joinWith(['player p', 'target t']);
 
     $dataProvider = new ActiveDataProvider([
       'query' => $query,
@@ -41,6 +45,7 @@ class AuditPairSearch extends AuditPair
           'verdict',
           'review_status',
           'stale',
+          'new_bundles',
           'started_at',
           'ended_at',
           'analyzed_at',
@@ -64,6 +69,11 @@ class AuditPairSearch extends AuditPair
       's.review_status' => $this->review_status,
       's.stale' => $this->stale,
     ]);
+    if ($this->new_bundles === '1') {
+      $query->andWhere(['>', $new, 0]);
+    } elseif ($this->new_bundles === '0') {
+      $query->andWhere(['<=', $new, 0]);
+    }
     $query->andFilterWhere(['like', 's.started_at', $this->started_at]);
     $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 's.analyzed_at', $this->analyzed_at]);

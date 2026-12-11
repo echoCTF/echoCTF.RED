@@ -771,7 +771,7 @@ class AuditController extends \app\components\BaseController
       if ($pair !== null && $name === 'verdict') {
         $pair->updateAttributes(['verdict' => $value]);
       } elseif ($pair !== null && $name === 'status') {
-        $pair->updateAttributes(['review_status' => $value]);
+        $pair->markReviewed($value);
       } elseif ($pair !== null && $name === 'delete') {
         $pair->delete();
         $back = ['pairs'];

@@ -23,6 +23,9 @@ use yii\db\Query;
  * @property string $summary
  * @property int $stale
  * @property string $analyzed_at
+ * @property int|null $merged_session_id id of the newest session of the last merge
+ * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
+ * @property int|null $new_bundles number of sessions added after the review status was set, only filled by the pairs grid
  */
 class AuditPair extends \yii\db\ActiveRecord
 {
@@ -30,6 +33,9 @@ class AuditPair extends \yii\db\ActiveRecord
   {
     return 'audit_pair';
   }
+
+  /** @var int|null filled by AuditPairSearch */
+  public $new_bundles;
 
   public function getPlayer()
   {
@@ -47,6 +53,30 @@ class AuditPair extends \yii\db\ActiveRecord
   public function getMergedSessions()
   {
     return static::sessionsOf($this->player_id, $this->target_id)->orderBy(['started_at' => SORT_ASC, 'id' => SORT_ASC])->all();
+  }
+
+  /**
+   * Set the review status of the pair, and remember the sessions that the moderator had in front of them.
+   * Sessions that come after them are new bundles (getNewSessions()).
+   */
+  public function markReviewed($status)
+  {
+    $this->updateAttributes([
+      'review_status' => $status,
+      'reviewed_session_id' => $status === 'unreviewed' ? null : $this->merged_session_id,
+    ]);
+  }
+
+  /**
+   * @return AuditSession[] the sessions added after the review status of the pair was set, in the order they started
+   */
+  public function getNewSessions()
+  {
+    if ($this->reviewed_session_id === null) {
+      return [];
+    }
+    return static::sessionsOf($this->player_id, $this->target_id)->andWhere(['>', 'id', $this->reviewed_session_id])
+      ->orderBy(['started_at' => SORT_ASC, 'id' => SORT_ASC])->all();
   }
 
   /**

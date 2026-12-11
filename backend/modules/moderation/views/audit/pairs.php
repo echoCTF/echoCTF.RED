@@ -65,6 +65,17 @@ yii\bootstrap5\Modal::end();
           return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status;
         },
       ],
+      [
+        'attribute' => 'new_bundles',
+        'label' => 'New',
+        'format' => 'raw',
+        'filter' => [1 => 'yes', 0 => 'no'],
+        'headerOptions' => ['title' => 'Bundles added after the review status of the pair was set'],
+        'value' => function ($m) {
+          $n = (int)$m->new_bundles;
+          return $n > 0 ? Html::tag('span', '+' . $n, ['class' => 'badge bg-info text-dark', 'title' => $n . ' bundle' . ($n === 1 ? '' : 's') . ' added after the review']) : '';
+        },
+      ],
       'started_at',
       'ended_at',
       'analyzed_at',
