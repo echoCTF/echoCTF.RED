@@ -156,6 +156,13 @@ class AuditController extends Controller
       return $s->bundle;
     }, $sessions);
     $name = "pair $playerId/$targetId";
+    // a session changed while the merge runs marks the pair stale again, so it is cleared first
+    $ids = array_map(function ($s) {
+      return $s->id;
+    }, $sessions);
+    if ($pair !== null) {
+      $pair->updateAttributes(['stale' => 0]);
+    }
     $ignore = AuditTargetIgnore::forTarget($targetId);
     $startMs = AuditTargetIgnore::startMs($targetId);
     $result = AuditBundle::analyzeMerged($bundles, $error, $ignore, $startMs);
@@ -163,6 +170,9 @@ class AuditController extends Controller
     $summary = $story === null ? null : AuditBundle::summarizeMerged($bundles, $this->flagCodes($targetId, $playerId), $error, $ignore, $startMs);
     if ($summary === null) {
       $this->stderr("$name: merge failed: $error\n");
+      if ($pair !== null) {
+        $pair->updateAttributes(['stale' => 1]);
+      }
       return null;
     }
     if ($pair === null) {
@@ -179,9 +189,13 @@ class AuditController extends Controller
     $pair->features = json_encode($result['features'] ?? new \stdClass());
     $pair->story = $story;
     $pair->summary = $summary;
-    $pair->stale = 0;
     $pair->analyzed_at = date('Y-m-d H:i:s');
     $pair->save(false);
+    // the sessions changed while the merge ran, merge again at the next run
+    $now = AuditPair::sessionsOf($playerId, $targetId)->select('id')->column();
+    if (array_diff($now, $ids) || array_diff($ids, $now)) {
+      $pair->updateAttributes(['stale' => 1]);
+    }
     $this->stdout(sprintf("%s: %d sessions, score %d %s\n", $name, $pair->sessions, $pair->score, $pair->verdict));
     return true;
   }

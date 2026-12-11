@@ -16,6 +16,7 @@ use yii\db\Query;
  * @property string $ended_at
  * @property int $score
  * @property string $verdict
+ * @property string $review_status
  * @property string $evidence
  * @property string $features
  * @property string $story

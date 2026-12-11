@@ -41,9 +41,6 @@ $tab = function ($name) use ($model) {
 
   <?php
   // review status, verdict, set deleted and delete are for all the bundles of the pair, by the bulk action of the index
-  $statuses = array_unique(array_map(function ($s) {
-    return $s->review_status;
-  }, $model->mergedSessions));
   $filters = function () use ($model) {
     return Html::hiddenInput('pair', $model->id)
       . Html::hiddenInput('AuditSessionSearch[player_id]', $model->player_id)
@@ -55,7 +52,7 @@ $tab = function ($name) use ($model) {
     <div class="col-auto">
       <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
       <?= $filters() ?>
-      <div class="col-auto"><?= Html::dropDownList('op', count($statuses) === 1 ? 'status:' . reset($statuses) : null, array_combine(array_map(function ($k) {
+      <div class="col-auto"><?= Html::dropDownList('op', 'status:' . $model->review_status, array_combine(array_map(function ($k) {
         return 'status:' . $k;
       }, array_keys(AuditSession::REVIEW_STATUSES)), array_values(AuditSession::REVIEW_STATUSES)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
       <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>

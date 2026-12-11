@@ -44,6 +44,13 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['pairs']];
       ['attribute' => 'sessions', 'label' => 'Bundles', 'headerOptions' => ['style' => 'width:6em']],
       'score',
       ['attribute' => 'verdict', 'filter' => AuditSession::VERDICTS],
+      [
+        'attribute' => 'review_status',
+        'filter' => AuditSession::REVIEW_STATUSES,
+        'value' => function ($m) {
+          return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status;
+        },
+      ],
       'started_at',
       'ended_at',
       'analyzed_at',

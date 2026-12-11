@@ -17,7 +17,7 @@ class AuditPairSearch extends AuditPair
   {
     return [
       [['id', 'player_id', 'target_id'], 'integer'],
-      [['verdict', 'username', 'target_name', 'sessions', 'score', 'started_at', 'ended_at', 'analyzed_at', 'stale'], 'safe'],
+      [['verdict', 'review_status', 'username', 'target_name', 'sessions', 'score', 'started_at', 'ended_at', 'analyzed_at', 'stale'], 'safe'],
     ];
   }
 
@@ -60,6 +60,7 @@ class AuditPairSearch extends AuditPair
       's.player_id' => $this->player_id,
       's.target_id' => $this->target_id,
       's.verdict' => $this->verdict,
+      's.review_status' => $this->review_status,
       's.stale' => $this->stale,
     ]);
     $query->andFilterWhere(['like', 's.started_at', $this->started_at]);

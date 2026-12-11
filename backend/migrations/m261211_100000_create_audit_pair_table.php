@@ -24,6 +24,8 @@ class m261211_100000_create_audit_pair_table extends Migration
       'ended_at' => $this->dateTime()->null(),
       'score' => $this->smallInteger()->null(),
       'verdict' => $this->string(16)->null(),
+      // set by the moderator, a merge again leaves it as it is
+      'review_status' => $this->string(16)->notNull()->defaultValue('unreviewed'),
       'evidence' => $this->text()->null(),
       'features' => $text(),
       'story' => $text(),

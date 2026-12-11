@@ -47,6 +47,7 @@ class AuditController extends \app\components\BaseController
           'delete' => ['POST'],
           'bulk' => ['POST'],
           'attach' => ['POST'],
+          'attach-pair' => ['POST'],
           'attach-target' => ['POST'],
           'attach-player' => ['POST'],
           'verdict' => ['POST'],
@@ -743,12 +744,16 @@ class AuditController extends \app\components\BaseController
         } elseif ($name === 'verdict') {
           AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
         } else {
-          AuditPair::markStaleOf($chunk);
+          if ($value === 'deleted') {
+            AuditPair::markStaleOf($chunk);
+          }
           AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
         }
       }
       if ($pair !== null && $name === 'verdict') {
         $pair->updateAttributes(['verdict' => $value]);
+      } elseif ($pair !== null && $name === 'status') {
+        $pair->updateAttributes(['review_status' => $value]);
       } elseif ($pair !== null && $name === 'delete') {
         $pair->delete();
         $back = ['pairs'];
