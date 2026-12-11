@@ -18,6 +18,13 @@ $this->title = 'Audit Merged Sessions ' . ($model->player->username ?? $model->p
 $this->params['breadcrumbs'][] = ['label' => 'Moderation'];
 $this->params['breadcrumbs'][] = ['label' => 'Audit Sessions', 'url' => ['index']];
 $this->params['breadcrumbs'][] = 'Merged sessions';
+yii\bootstrap5\Modal::begin([
+  'title' => '<h2><i class="bi bi-info-circle-fill"></i> Audit Merged Session Help</h2>',
+  'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
+  'options' => ['class' => 'modal-lg'],
+]);
+echo yii\helpers\Markdown::process($this->render('help/pair.md'), 'gfm');
+yii\bootstrap5\Modal::end();
 
 $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model->verdict, 'REVIEW') === 0 ? 'warning text-dark' : 'success');
 $restarts = $model->featureData['restarts'] ?? [];

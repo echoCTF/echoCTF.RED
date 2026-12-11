@@ -1,16 +1,44 @@
 <?php
 
 use yii\helpers\Html;
+use yii\helpers\Markdown;
 
 /* @var $this yii\web\View */
-/* @var $model app\modules\moderation\models\AuditSession */
+/* @var $model app\modules\moderation\models\AuditSession|app\modules\moderation\models\AuditPair */
+// What a line means is in help/evidence/<kind>.md: the first line is the title, the first
+// paragraph is the tooltip and all of it is the modal.
+$help = [];
+$helpOf = function ($kind) use (&$help) {
+  if (!isset($help[$kind])) {
+    $file = preg_match('/^[a-z_]+$/', (string)$kind) ? __DIR__ . '/help/evidence/' . $kind . '.md' : '';
+    $help[$kind] = null;
+    if (is_file($file)) {
+      $lines = explode("\n", trim($this->renderFile($file)), 2);
+      $body = trim($lines[1] ?? '');
+      $help[$kind] = [
+        'title' => ltrim($lines[0], "# "),
+        'tip' => str_replace('`', '', strtok($body, "\n")),
+        'body' => $body,
+      ];
+    }
+  }
+  return $help[$kind];
+};
+// the kind of each evidence line, in the order of the lines
+$kinds = $model->featureData['evidence_kinds'] ?? [];
+$modals = [];
 ?>
 <div class="pt-3">
 <?php if ($model->evidenceList) : ?>
   <ul>
     <?php $details = $model->evidenceDetails; ?>
     <?php foreach ($model->evidenceList as $i => $line) : ?>
-      <li><?= Html::encode($line) ?>
+      <li>
+        <?php $h = $helpOf($kinds[$i] ?? ''); ?>
+        <?php if ($h !== null) : $modals[$kinds[$i]] = $h; ?>
+          <a href="#" class="text-muted me-1" data-bs-toggle="modal" data-bs-target="#evidence-help-<?= Html::encode($kinds[$i]) ?>" title="<?= Html::encode($h['tip']) ?>" aria-label="<?= Html::encode($h['title']) ?>"><i class="bi bi-question-circle"></i></a>
+        <?php endif; ?>
+        <?= Html::encode($line) ?>
         <?php $d = $details[$i] ?? null; ?>
         <?php if (is_array($d) && !empty($d['items'])) : ?>
           <details class="mb-2">
@@ -33,4 +61,19 @@ use yii\helpers\Html;
 <?php else : ?>
   <p class="text-muted">No evidence lines.</p>
 <?php endif; ?>
+<?php foreach ($modals as $kind => $h) : ?>
+  <div class="modal fade" id="evidence-help-<?= Html::encode($kind) ?>" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><?= Html::encode($h['title']) ?></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <?= Markdown::process($h['body'], 'gfm') ?>
+        </div>
+      </div>
+    </div>
+  </div>
+<?php endforeach; ?>
 </div>
