@@ -660,7 +660,15 @@ class AuditController extends \app\components\BaseController
     if ($entry !== null) {
       $this->notify('info', 'The target already ignores this command.');
     } else {
-      $entry = new AuditTargetIgnore(['target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0]);
+      // the binary and the user of the command are posted with it, the entry matches only that exe and uid
+      $exe = trim((string)Yii::$app->request->post('exe'));
+      $uid = Yii::$app->request->post('uid');
+      $entry = new AuditTargetIgnore([
+        'target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0,
+        'exe' => $exe === '' ? null : $exe,
+        'uid' => ($uid === null || $uid === '') ? null : $uid,
+        'description' => 'Added from the commands of session ' . $model->id . ' by ' . (Yii::$app->user->identity->username ?? 'unknown'),
+      ]);
       if ($entry->save()) {
         $this->notify('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
       } else {

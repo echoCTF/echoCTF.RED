@@ -121,6 +121,8 @@ $bundleFilter = $bundleFilter ?? [];
               $title = $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target';
               return Html::beginForm(['ignore-' . ($is ? 'remove' : 'add'), 'id' => $model->id], 'post', ['data-pjax' => 1, 'class' => 'd-inline'])
                 . Html::hiddenInput('cmd', $c['cmd'])
+                . Html::hiddenInput('exe', $c['exe'] ?? '')
+                . Html::hiddenInput('uid', $c['uid'] ?? '')
                 . Html::hiddenInput('tab_action', $tab['action'])
                 . Html::hiddenInput('tab_id', $tab['id'])
                 . Html::hiddenInput('return', $tab['url'])
