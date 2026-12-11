@@ -185,6 +185,8 @@ class AuditController extends \app\components\BaseController
     return $this->tab('_commands_tab', [
       'model' => $sessions[0] ?? null,
       'merged' => true,
+      'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
+      'tab' => $this->tabState('pair-tab', $model->id, ['tab' => 'commands']),
       'bundleFilter' => $bundleFilter,
       'commands' => $commands,
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
@@ -325,6 +327,8 @@ class AuditController extends \app\components\BaseController
     $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
     return $this->tab('_commands_tab', [
       'model' => $model,
+      'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
+      'tab' => $this->tabState('commands', $model->id),
       'commands' => $commands,
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
@@ -587,6 +591,62 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
+   * A message for the moderator. A pjax request gets the Commands tab again and no redirect, so
+   * only an error is kept, for the tab (a flash would show up on the next page).
+   */
+  private function notify($type, $message)
+  {
+    if (Yii::$app->request->isPjax) {
+      if ($type === 'error') {
+        Yii::$app->session->setFlash('audit-commands-notice', $message);
+      }
+      return;
+    }
+    Yii::$app->session->setFlash($type, $message);
+  }
+
+  /**
+   * Where the Commands tab was loaded from, for the ignore buttons to post back with the filter, sort and page of the grid.
+   * @param string $action commands or pair-tab
+   * @param int $id the id of the session or of the pair
+   * @return array
+   */
+  private function tabState($action, $id, array $extra = [])
+  {
+    $query = Yii::$app->request->queryParams;
+    unset($query['r'], $query['id'], $query['tab'], $query['_pjax']);
+    return ['action' => $action, 'id' => (int)$id, 'url' => \yii\helpers\Url::to(array_merge([$action, 'id' => (int)$id], $extra, $query))];
+  }
+
+  /**
+   * The Commands tab of a session or of a pair again, after the pjax post of an ignore button: the
+   * grid keeps its filter, sort and page, they come from the url the tab was loaded from.
+   * @return string|null the html of the tab, null when the request is not pjax or does not say which tab
+   */
+  private function commandsTab()
+  {
+    $req = Yii::$app->request;
+    $action = (string)$req->post('tab_action');
+    $id = (int)$req->post('tab_id');
+    if (!$req->isPjax || $id < 1 || !in_array($action, ['commands', 'pair-tab'], true)) {
+      return null;
+    }
+    // only the url of the tab itself, with any query
+    $return = (string)$req->post('return');
+    $own = \yii\helpers\Url::to($action === 'commands' ? ['commands', 'id' => $id] : ['pair-tab', 'id' => $id, 'tab' => 'commands']);
+    if (strpos($return, $own) !== 0 || !in_array(substr($return, strlen($own), 1), ['', '&', '#'], true)) {
+      return null;
+    }
+    parse_str((string)parse_url($return, PHP_URL_QUERY), $params);
+    unset($params['_pjax']);
+    $req->setQueryParams($params);
+    // the grid builds its filter form, sort and page links from the url and the route of the request:
+    // they must be the ones of the tab, not of the ignore button
+    $req->setUrl($return);
+    return Yii::$app->runAction($this->uniqueId . '/' . $action, $action === 'commands' ? ['id' => $id] : ['id' => $id, 'tab' => 'commands']);
+  }
+
+  /**
    * Add a command line of the session to the ignore list of its target, as an exact entry.
    */
   public function actionIgnoreAdd($id)
@@ -598,16 +658,16 @@ class AuditController extends \app\components\BaseController
     }
     $entry = AuditTargetIgnore::findOne(['target_id' => $model->target_id, 'command' => $cmd]);
     if ($entry !== null) {
-      Yii::$app->session->setFlash('info', 'The target already ignores this command.');
+      $this->notify('info', 'The target already ignores this command.');
     } else {
       $entry = new AuditTargetIgnore(['target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0]);
       if ($entry->save()) {
-        Yii::$app->session->setFlash('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+        $this->notify('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
       } else {
-        Yii::$app->session->setFlash('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
+        $this->notify('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
       }
     }
-    return $this->redirect($this->backToView($model));
+    return $this->commandsTab() ?? $this->redirect($this->backToView($model));
   }
 
   /**
@@ -621,8 +681,8 @@ class AuditController extends \app\components\BaseController
       throw new \yii\web\BadRequestHttpException('The session has no target or the command is empty.');
     }
     $n = AuditTargetIgnore::deleteAll(['target_id' => $model->target_id, 'command' => $cmd, 'regex' => 0]);
-    Yii::$app->session->setFlash($n ? 'success' : 'info', $n ? 'Removed from the ignore list of the target, the sessions of the target change when they are imported again with --force=1.' : 'The target did not ignore this command.');
-    return $this->redirect($this->backToView($model));
+    $this->notify($n ? 'success' : 'info', $n ? 'Removed from the ignore list of the target, the sessions of the target change when they are imported again with --force=1.' : 'The target did not ignore this command.');
+    return $this->commandsTab() ?? $this->redirect($this->backToView($model));
   }
 
   /**

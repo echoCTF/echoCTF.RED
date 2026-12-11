@@ -8,6 +8,8 @@ use yii\widgets\Pjax;
 /* @var $model app\modules\moderation\models\AuditSession */
 /* @var $merged bool|null the commands of the bundles of a pair, one after the other */
 /* @var $bundleFilter string[]|null bundle => its short name, the bundles of a pair that have commands */
+/* @var $notice string|null an error of the ignore buttons */
+/* @var $tab array action, id and url the tab was loaded from, for the ignore buttons */
 /* @var $commands array */
 /* @var $ignored string[] exact command lines of the ignore list of the target */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
@@ -28,6 +30,9 @@ $bundleFilter = $bundleFilter ?? [];
         <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
     <?php endif; ?>
     <?php Pjax::begin(['id' => 'audit-commands', 'timeout' => 10000, 'enablePushState' => false, 'enableReplaceState' => false]); ?>
+    <?php if (!empty($notice)) : ?>
+      <div class="alert alert-danger"><?= Html::encode($notice) ?></div>
+    <?php endif; ?>
     <?= GridView::widget([
       'dataProvider' => $commandProvider,
       'filterModel' => $commandSearch,
@@ -106,16 +111,20 @@ $bundleFilter = $bundleFilter ?? [];
           'headerOptions' => ['style' => 'width:50px'],
           'template' => '{ignore}',
           'buttons' => [
-            'ignore' => function ($url, $c) use ($model, $ignored) {
+            'ignore' => function ($url, $c) use ($model, $ignored, $tab) {
               if ($model->target_id === null || ($c['group'] ?? '') !== '') {
                 return '';
               }
               $is = in_array($c['cmd'], $ignored, true);
-              return Html::a($is ? '<i class="bi bi-dash-circle"></i>' : '<i class="bi bi-plus-circle"></i>', ['ignore-' . ($is ? 'remove' : 'add'), 'id' => $model->id], [
-                'title' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
-                'aria-label' => $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target',
-                'data' => ['method' => 'post', 'pjax' => 0, 'params' => ['cmd' => $c['cmd']]],
-              ]);
+              // posted by pjax, the tab comes back with its filter, sort and page (the return url)
+              $title = $is ? 'Remove from the ignore list of the target' : 'Add to the ignore list of the target';
+              return Html::beginForm(['ignore-' . ($is ? 'remove' : 'add'), 'id' => $model->id], 'post', ['data-pjax' => 1, 'class' => 'd-inline'])
+                . Html::hiddenInput('cmd', $c['cmd'])
+                . Html::hiddenInput('tab_action', $tab['action'])
+                . Html::hiddenInput('tab_id', $tab['id'])
+                . Html::hiddenInput('return', $tab['url'])
+                . Html::submitButton($is ? '<i class="bi bi-dash-circle"></i>' : '<i class="bi bi-plus-circle"></i>', ['class' => 'btn btn-link p-0 border-0 align-baseline', 'title' => $title, 'aria-label' => $title])
+                . Html::endForm();
             },
           ],
         ],
