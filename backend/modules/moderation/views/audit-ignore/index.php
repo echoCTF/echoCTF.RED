@@ -47,6 +47,12 @@ yii\bootstrap5\Modal::end();
       ],
       'description',
       [
+        'attribute' => 'exe',
+        'format' => 'raw',
+        'value' => function ($m) { return $m->exe === null || $m->exe === '' ? '' : Html::tag('code', Html::encode($m->exe)); },
+      ],
+      'uid',
+      [
         'attribute' => 'regex',
         'filter' => [0 => 'Exact', 1 => 'Regular expression'],
         'value' => function ($m) { return $m->regex ? 'Regular expression' : 'Exact'; },

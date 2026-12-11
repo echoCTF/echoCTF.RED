@@ -10,6 +10,8 @@ use app\components\AuditBundle;
  * With `regex` set, the command is a regular expression (Python `re`) searched in the command line.
  * With `tree` set, the execs linked to the matching exec by exact parent pid, or through the parents
  * chain of bundle_version 3, are left out too.
+ * With `exe` or `uid` set, an exec matches only when the binary that ran and the user that ran it are
+ * the ones of the entry.
  *
  * @property int $id
  * @property int|null $target_id null for every target
@@ -17,6 +19,8 @@ use app\components\AuditBundle;
  * @property int $tree
  * @property int $regex
  * @property string|null $description what the entry is for
+ * @property string|null $exe the binary the exec must have run, null for any
+ * @property int|null $uid the user the exec must have run as, null for any
  *
  * @property \app\modules\gameplay\models\Target $target
  */
@@ -35,7 +39,8 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
       [['target_id'], 'exist', 'targetClass' => \app\modules\gameplay\models\Target::class, 'targetAttribute' => 'id'],
       [['command'], 'string', 'max' => 4096],
       [['tree', 'regex'], 'boolean'],
-      [['description'], 'string', 'max' => 255],
+      [['description', 'exe'], 'string', 'max' => 255],
+      [['uid'], 'integer', 'min' => 0],
       [['command'], 'validateRegex'],
       [['command'], 'unique', 'targetAttribute' => ['target_id', 'command'], 'message' => 'This target already ignores this command.'],
     ];
@@ -49,6 +54,8 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
       'tree' => 'Include tree',
       'regex' => 'Regular expression',
       'description' => 'Description',
+      'exe' => 'Binary (exe)',
+      'uid' => 'User (uid)',
     ];
   }
 
@@ -120,9 +127,11 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
    */
   public static function ignoredRows(array $rows, array $entries, $startMs)
   {
-    $exact = $tree = $regex = $regexTree = [];
+    $exact = $tree = $regex = $regexTree = $rules = [];
     foreach ($entries as $e) {
-      if ($e['regex']) {
+      if (($e['exe'] ?? '') !== '' || ($e['uid'] ?? null) !== null) {
+        $rules[] = $e;
+      } elseif ($e['regex']) {
         // a control character as the delimiter, it does not come up in a command line pattern
         $pattern = "\x01" . $e['command'] . "\x01";
         if ($e['tree']) {
@@ -144,6 +153,21 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
       }
       return false;
     };
+    // "tree", "match" or null: the strongest rule with an exe or a uid that the row matches
+    $rule = function ($r, $cmd) use ($rules) {
+      $hit = null;
+      foreach ($rules as $x) {
+        $found = $x['regex'] ? @preg_match("\x01" . $x['command'] . "\x01", $cmd) === 1 : $cmd === $x['command'];
+        if ($found && (($x['exe'] ?? '') === '' || (string)$r['exe'] === $x['exe'])
+          && (($x['uid'] ?? null) === null || ($r['uid'] !== null && (int)$r['uid'] === $x['uid']))) {
+          if ($x['tree']) {
+            return 'tree';
+          }
+          $hit = 'match';
+        }
+      }
+      return $hit;
+    };
     $bundles = [];
     foreach ($rows as $r) {
       $bundles[$r['bundle'] ?? ''][] = $r;
@@ -160,10 +184,11 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
           continue;
         }
         $cmd = (string)$r['cmd'];
-        if (array_intersect($r['ancestors'], array_keys($marked)) || isset($tree[$cmd]) || $match($regexTree, $cmd)) {
+        $hit = $rules ? $rule($r, $cmd) : null;
+        if (array_intersect($r['ancestors'], array_keys($marked)) || isset($tree[$cmd]) || $match($regexTree, $cmd) || $hit === 'tree') {
           $marked[$r['tgid']] = true;
           $hits[$r['n']] = true;
-        } elseif (isset($exact[$cmd]) || $match($regex, $cmd)) {
+        } elseif (isset($exact[$cmd]) || $match($regex, $cmd) || $hit) {
           $hits[$r['n']] = true;
         }
       }
@@ -172,7 +197,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array[] the entries of a target and the entries of every target, as ['command' => string, 'tree' => bool, 'regex' => bool]
+   * @return array[] the entries of a target and the entries of every target, as ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null]
    */
   public static function forTarget($targetId)
   {
@@ -180,9 +205,15 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
     if ($targetId !== null) {
       $where = ['or', $where, ['target_id' => (int)$targetId]];
     }
-    $rows = static::find()->select(['command', 'tree', 'regex'])->where($where)->orderBy('id')->asArray()->all();
+    $rows = static::find()->select(['command', 'tree', 'regex', 'exe', 'uid'])->where($where)->orderBy('id')->asArray()->all();
     return array_map(function ($r) {
-      return ['command' => (string)$r['command'], 'tree' => (bool)$r['tree'], 'regex' => (bool)$r['regex']];
+      return [
+        'command' => (string)$r['command'],
+        'tree' => (bool)$r['tree'],
+        'regex' => (bool)$r['regex'],
+        'exe' => (string)$r['exe'],
+        'uid' => $r['uid'] === null ? null : (int)$r['uid'],
+      ];
     }, $rows);
   }
 }

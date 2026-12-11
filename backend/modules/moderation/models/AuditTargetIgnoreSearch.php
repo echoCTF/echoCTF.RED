@@ -14,9 +14,9 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
   public function rules()
   {
     return [
-      [['id', 'target_id'], 'integer'],
+      [['id', 'target_id', 'uid'], 'integer'],
       [['tree', 'regex'], 'boolean'],
-      [['command', 'target_name', 'description'], 'safe'],
+      [['command', 'target_name', 'description', 'exe'], 'safe'],
     ];
   }
 
@@ -36,6 +36,8 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
           'id',
           'command',
           'description',
+          'exe',
+          'uid',
           'tree',
           'regex',
           'target_name' => ['asc' => ['t.name' => SORT_ASC], 'desc' => ['t.name' => SORT_DESC]],
@@ -47,9 +49,10 @@ class AuditTargetIgnoreSearch extends AuditTargetIgnore
       $query->where('0=1');
       return $dataProvider;
     }
-    $query->andFilterWhere(['i.id' => $this->id, 'i.target_id' => $this->target_id, 'i.tree' => $this->tree, 'i.regex' => $this->regex]);
+    $query->andFilterWhere(['i.id' => $this->id, 'i.target_id' => $this->target_id, 'i.uid' => $this->uid, 'i.tree' => $this->tree, 'i.regex' => $this->regex]);
     $query->andFilterWhere(['like', 'i.command', $this->command]);
     $query->andFilterWhere(['like', 'i.description', $this->description]);
+    $query->andFilterWhere(['like', 'i.exe', $this->exe]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
     return $dataProvider;
   }

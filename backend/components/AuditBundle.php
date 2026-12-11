@@ -621,7 +621,7 @@ class AuditBundle
 
   /**
    * Run the analyzer on a bundle.
-   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
    * @return array|null the analyzer result for the bundle, null on failure (message in $error)
    */
   public static function analyze($bundle, &$error = null, array $ignore = [], $startMs = 0)
@@ -643,13 +643,25 @@ class AuditBundle
 
   /**
    * The ignore options of analyze.py, story.py and summary.py.
-   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
    * @return string[]
    */
   private static function ignoreArgs(array $ignore, $startMs)
   {
     $argv = [];
     foreach ($ignore as $entry) {
+      if (($entry['exe'] ?? '') !== '' || ($entry['uid'] ?? null) !== null) {
+        // an entry that needs the exe or the uid of the exec goes as a JSON object
+        $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+        if ($entry['exe'] !== '') {
+          $rule['exe'] = $entry['exe'];
+        }
+        if ($entry['uid'] !== null) {
+          $rule['uid'] = (int)$entry['uid'];
+        }
+        $argv[] = '--ignore-rule=' . json_encode($rule, JSON_UNESCAPED_SLASHES);
+        continue;
+      }
       // the = form, so a command line starting with a dash is not taken for an option
       $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
       $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
