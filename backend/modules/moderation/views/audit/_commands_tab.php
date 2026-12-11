@@ -88,6 +88,7 @@ $bundleFilter = $bundleFilter ?? [];
           'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
           'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
             . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+            . Html::activeCheckbox($commandSearch, 'hide_ignored', ['label' => 'Hide ignored', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'guess_pipelines', ['label' => 'Guess pipelines', 'uncheck' => '0', 'value' => '1']),
           'value' => function ($c) {
             if (($c['group'] ?? '') === '') {

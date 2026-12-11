@@ -109,6 +109,69 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   }
 
   /**
+   * The rows of a commands list that the audit analysis leaves out: the execs in the first
+   * $startMs milliseconds of a bundle, and the ignore list entries with their tree, the way
+   * ignored_execs() of analyze.py does it. The ancestors and the tgids are only unique inside a
+   * bundle, the rows are taken one bundle at a time.
+   * @param array[] $rows rows of AuditBundle::execList(), each with the key n set to its position
+   * @param array[] $entries the entries of AuditTargetIgnore::forTarget()
+   * @param int $startMs milliseconds from the first exec of a bundle (AuditTargetIgnore::startMs())
+   * @return array the keys n of the rows that are left out
+   */
+  public static function ignoredRows(array $rows, array $entries, $startMs)
+  {
+    $exact = $tree = $regex = $regexTree = [];
+    foreach ($entries as $e) {
+      if ($e['regex']) {
+        // a control character as the delimiter, it does not come up in a command line pattern
+        $pattern = "\x01" . $e['command'] . "\x01";
+        if ($e['tree']) {
+          $regexTree[] = $pattern;
+        } else {
+          $regex[] = $pattern;
+        }
+      } elseif ($e['tree']) {
+        $tree[$e['command']] = true;
+      } else {
+        $exact[$e['command']] = true;
+      }
+    }
+    $match = function ($patterns, $cmd) {
+      foreach ($patterns as $p) {
+        if (@preg_match($p, $cmd) === 1) {
+          return true;
+        }
+      }
+      return false;
+    };
+    $bundles = [];
+    foreach ($rows as $r) {
+      $bundles[$r['bundle'] ?? ''][] = $r;
+    }
+    $hits = [];
+    foreach ($bundles as $list) {
+      usort($list, function ($a, $b) {
+        return $a['t'] <=> $b['t'];
+      });
+      $marked = [];
+      foreach ($list as $r) {
+        if ($startMs && $r['offset'] * 1000 < $startMs) {
+          $hits[$r['n']] = true;
+          continue;
+        }
+        $cmd = (string)$r['cmd'];
+        if (array_intersect($r['ancestors'], array_keys($marked)) || isset($tree[$cmd]) || $match($regexTree, $cmd)) {
+          $marked[$r['tgid']] = true;
+          $hits[$r['n']] = true;
+        } elseif (isset($exact[$cmd]) || $match($regex, $cmd)) {
+          $hits[$r['n']] = true;
+        }
+      }
+    }
+    return $hits;
+  }
+
+  /**
    * @return array[] the entries of a target and the entries of every target, as ['command' => string, 'tree' => bool, 'regex' => bool]
    */
   public static function forTarget($targetId)

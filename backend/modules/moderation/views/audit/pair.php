@@ -20,7 +20,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Merged sessions', 'url' => ['pairs
 yii\bootstrap5\Modal::begin([
   'title' => '<h2><i class="bi bi-info-circle-fill"></i> Audit Merged Session Help</h2>',
   'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
-  'options' => ['class' => 'modal-lg'],
+  'options' => ['id' => 'audit-help-modal', 'class' => 'modal-lg'],
 ]);
 echo yii\helpers\Markdown::process($this->render('help/pair.md'), 'gfm');
 yii\bootstrap5\Modal::end();

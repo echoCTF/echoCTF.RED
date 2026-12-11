@@ -15,7 +15,7 @@ Tabs:
 2. `Analyzer features`: what the analyzer measured on the merged session, as JSON, with the sessions and restarts of the merge
 3. `Session story`: what the player did across the bundles, with the restarts. A Bundle column tells where each command is from
 4. `Session summary`: the same for the summary: flags, web requests, commands and ssh logins, with the restarts and the bundle of each row
-5. `Commands`: the programs started in all the bundles, one after the other. The Bundle filter shows one bundle. `Offset` and `Gap` are inside each bundle
+5. `Commands`: the programs started in all the bundles, one after the other. The Bundle filter shows one bundle. `Hide ignored` leaves out the commands that the ignore list of the target leaves out of the analysis. `Offset` and `Gap` are inside each bundle
 6. `Timeline`: the recorded events of all the bundles, one after the other, with a Bundle column
 7. `Traffic`: the packets and bytes between the player and the target, which are totals and not per session
 8. `Replay`: the terminal captures of each bundle
