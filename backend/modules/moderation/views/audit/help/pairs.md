@@ -6,7 +6,7 @@ Columns:
 1. `Id`: the id of the pair
 2. `Player` and `Target`
 3. `Bundles`: the number of sessions merged
-4. `Score` and `Verdict`: the analyzer on all the sessions together
+4. `Score` and `Verdict`: the analyzer on all the sessions together. Hover the score to see how many different types of evidence make it
 5. `Review Status`: what a moderator decided about the pair
 6. `Started At` and `Ended At`: the first start and the last end of the sessions
 7. `Analyzed At`: when the pair was merged

@@ -18,7 +18,7 @@ Columns:
 4. `Player` and `Target`: who played what. A session with no player or no target can be attached from its page
 5. `Lifetime`: the seconds from the start to the end of the session, the duration on hover
 6. `Casts`: the number of terminal captures that can be played in the Replay tab
-7. `Score`: the analyzer score from 0 to 100
+7. `Score`: the analyzer score from 0 to 100. Hover it to see how many different types of evidence make it
 8. `Verdict`: what the score says. LIKELY-AGENT is a score of 45 or more, REVIEW is 20 or more, OK is less. REVIEW-BLIND and REVIEW-GAPS are sessions whose score alone would be OK but that have a blind session or recording gaps, see the evidence help in the session
 9. `Review Status`: what a moderator decided: Unreviewed, Confirmed agent, Confirmed human, Inconclusive or Deleted
 10. `Started At` and `Ended At`: the first and the last record of the bundle

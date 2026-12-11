@@ -49,7 +49,14 @@ yii\bootstrap5\Modal::end();
       ],
       ['class' => 'app\components\columns\TargetColumn'],
       ['attribute' => 'sessions', 'label' => 'Bundles', 'headerOptions' => ['style' => 'width:6em']],
-      'score',
+      [
+        'attribute' => 'score',
+        'format' => 'raw',
+        'value' => function ($m) {
+          $n = $m->evidenceTypes;
+          return $n === null ? Html::encode($m->score) : Html::tag('abbr', Html::encode($m->score), ['title' => $n . ' type' . ($n === 1 ? '' : 's') . ' of evidence']);
+        },
+      ],
       ['attribute' => 'verdict', 'filter' => AuditSession::VERDICTS],
       [
         'attribute' => 'review_status',

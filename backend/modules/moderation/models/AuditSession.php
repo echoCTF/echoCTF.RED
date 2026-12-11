@@ -140,6 +140,16 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return int|null how many different kinds of evidence make the score (the lines that say pacing was not judged are not
+   *   evidence), null when the analysis has no kinds
+   */
+  public function getEvidenceTypes()
+  {
+    $kinds = $this->featureData['evidence_kinds'] ?? null;
+    return is_array($kinds) ? count(array_unique(array_diff($kinds, ['none']))) : null;
+  }
+
+  /**
    * @return array analyzer features
    */
   public function getFeatureData()

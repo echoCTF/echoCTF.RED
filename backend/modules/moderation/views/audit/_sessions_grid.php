@@ -58,7 +58,14 @@ use app\modules\moderation\models\AuditSession;
         },
       ],
       'casts',
-      'score',
+      [
+        'attribute' => 'score',
+        'format' => 'raw',
+        'value' => function ($m) {
+          $n = $m->evidenceTypes;
+          return $n === null ? Html::encode($m->score) : Html::tag('abbr', Html::encode($m->score), ['title' => $n . ' type' . ($n === 1 ? '' : 's') . ' of evidence']);
+        },
+      ],
       [
         'attribute' => 'verdict',
         'filter' => AuditSession::VERDICTS,

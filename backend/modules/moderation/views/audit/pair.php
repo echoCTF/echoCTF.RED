@@ -36,7 +36,7 @@ $tab = function ($name) use ($model) {
   <h1><?= Html::encode($this->title) ?>
     <?php if ($model->verdict !== null) : ?>
       <span class="badge bg-<?= $badge ?>"><?= Html::encode($model->verdict) ?></span>
-      <span class="badge bg-secondary">score <?= (int)$model->score ?></span>
+      <span class="badge bg-secondary"<?= $model->evidenceTypes === null ? '' : ' title="' . $model->evidenceTypes . ' type' . ($model->evidenceTypes === 1 ? '' : 's') . ' of evidence"' ?>>score <?= (int)$model->score ?></span>
     <?php endif; ?>
   </h1>
 
