@@ -22,7 +22,7 @@ yii\bootstrap5\Modal::end();
 ?>
 <div class="audit-pairs">
   <h1><?= Html::encode($this->title) ?></h1>
-  <p class="text-muted">The sessions of one player on one target, merged and analyzed as one by <code>audit/import</code>. Only players with two or more sessions on a target are listed.</p>
+  <p class="text-muted">The sessions of one player on one target, merged and analyzed as one by <code>audit/import</code>.</p>
 
   <?= GridView::widget([
     'dataProvider' => $dataProvider,

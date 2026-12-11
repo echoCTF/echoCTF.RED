@@ -6,7 +6,7 @@ use yii\db\Query;
 
 /**
  * The sessions of one player on one target merged and analyzed as one, by `backend audit/import`.
- * There is a row for the pairs with two or more sessions that are not set as deleted.
+ * There is a row for every pair with a session that is not set as deleted.
  *
  * @property int $id
  * @property int $player_id
@@ -84,7 +84,7 @@ class AuditPair extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with two or more sessions and no row yet
+   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with a session and no row yet
    */
   public static function toMerge()
   {
@@ -93,7 +93,7 @@ class AuditPair extends \yii\db\ActiveRecord
       ->leftJoin(['p' => 'audit_pair'], 'p.player_id = s.player_id AND p.target_id = s.target_id')
       ->where(['p.id' => null])->andWhere(['not', ['s.player_id' => null]])->andWhere(['not', ['s.target_id' => null]])
       ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]])
-      ->groupBy(['s.player_id', 's.target_id'])->having('COUNT(*) > 1')->all();
+      ->groupBy(['s.player_id', 's.target_id'])->all();
     return array_merge($stale, $missing);
   }
 

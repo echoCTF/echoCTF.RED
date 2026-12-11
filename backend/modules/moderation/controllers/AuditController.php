@@ -75,7 +75,7 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
-   * The player and target pairs with two or more sessions (AuditPair).
+   * The player and target pairs (AuditPair).
    */
   public function actionPairs()
   {

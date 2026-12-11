@@ -139,14 +139,14 @@ class AuditController extends Controller
 
   /**
    * Merge the sessions of a player on a target and analyze them as one (ctf-audit --merge).
-   * A pair with fewer than two sessions has no row. On a failure the row stays stale for the next run.
-   * @return bool|null true when the pair was merged, false when it has fewer than two sessions, null on a failure
+   * A pair with no session has no row. On a failure the row stays stale for the next run.
+   * @return bool|null true when the pair was merged, false when it has no session, null on a failure
    */
   private function mergePair($playerId, $targetId)
   {
     $pair = AuditPair::findOne(['player_id' => $playerId, 'target_id' => $targetId]);
     $sessions = AuditPair::sessionsOf($playerId, $targetId)->orderBy(['started_at' => SORT_ASC, 'id' => SORT_ASC])->all();
-    if (count($sessions) < 2) {
+    if (!$sessions) {
       if ($pair !== null) {
         $pair->delete();
       }

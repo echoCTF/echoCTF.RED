@@ -1,6 +1,6 @@
 The sessions of one player on one target, merged and analyzed as one.
 
-When a target is restarted it is destroyed and created again, so one attempt of a player is cut into several bundles, and each one alone may have too few commands to be judged. `audit/import` finds the sessions of the same player and target, whatever the time between them, and analyzes them together. Only the pairs with two or more sessions are listed. Sessions set as deleted are not merged.
+When a target is restarted it is destroyed and created again, so one attempt of a player is cut into several bundles, and each one alone may have too few commands to be judged. `audit/import` finds the sessions of the same player and target, whatever the time between them, and analyzes them together. Every player and target with a session is listed, also with one. Sessions set as deleted are not merged.
 
 Columns:
 1. `Id`: the id of the pair
