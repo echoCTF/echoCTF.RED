@@ -76,7 +76,8 @@ class CronController extends Controller
           printf("Removing from network %s\n", $entry->target->network->name);
           // remove target from old pf table
           // the rules and other pf entries will be synced
-          Pf::del_table_ip($entry->target->network->codename, $entry->target->ipoctet);
+          if ($entry->target->ip !== null)
+            Pf::del_table_ip($entry->target->network->codename, $entry->target->ipoctet);
           // short lived transactions
           $transaction = \Yii::$app->db->beginTransaction();
           try {
@@ -96,7 +97,8 @@ class CronController extends Controller
             if ($entry->target->network === null) {
               $NT = new NetworkTarget;
             } else {
-              Pf::del_table_ip($entry->target->network->codename, $entry->target->ipoctet);
+              if ($entry->target->ip !== null)
+                Pf::del_table_ip($entry->target->network->codename, $entry->target->ipoctet);
               $NT = $entry->target->networkTarget;
             }
             $NT->target_id = $entry->target_id;
@@ -558,7 +560,8 @@ class CronController extends Controller
             $t->target->ondemand->heartbeat = new \yii\db\Expression('NOW()');
             $t->target->ondemand->player_id = $t->player_id;
             $t->target->ondemand->save();
-            Pf::add_table_ip('heartbeat', $t->target->ipoctet);
+            if ($t->target->ip !== null)
+              Pf::add_table_ip('heartbeat', $t->target->ipoctet);
             $notifTitle = sprintf("Target [%s] powered up", $t->target->name);
           } else {
             $notifTitle = sprintf("Target [%s] restart request completed", $t->target->name);
@@ -619,6 +622,8 @@ class CronController extends Controller
       $memcache = new \Memcached();
       $memcache->addServer($host, $port);
       foreach ($demands->all() as $ondemand) {
+        if ($ondemand->target->ip === null)
+          continue;
         $val = $memcache->get('target_heartbeat:' . $ondemand->target->ipoctet);
         if ($val !== false)
           $ondemand->touch('heartbeat');
@@ -650,7 +655,8 @@ class CronController extends Controller
         }
         $ondemand->state = -1;
         $ondemand->heartbeat = null;
-        Pf::del_table_ip('heartbeat', $ondemand->target->ipoctet);
+        if ($ondemand->target->ip !== null)
+          Pf::del_table_ip('heartbeat', $ondemand->target->ipoctet);
         $ondemand->save();
         // refresh the page of the player that powered it up
         \app\services\ServerPublisher::targetUpdated($ondemand->player_id, $ondemand->target_id);
@@ -748,6 +754,8 @@ class CronController extends Controller
     $ips = $networks = $rules = $rulestoNet = $rulestoClient = [];
     $targets = Target::find()->active()->online()->poweredup()->orderBy(['ip' => SORT_ASC])->all();
     foreach ($targets as $target) {
+      if ($target->ip === null)
+        continue;
       if ($target->networkTarget === NULL) {
         $ips[] = $target->ipoctet;
       } else {

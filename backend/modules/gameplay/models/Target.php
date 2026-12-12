@@ -67,9 +67,12 @@ class Target extends TargetAR
     $hostConfig->setMemory($this->memory);
     $containerConfig = new ContainersCreatePostBody();
     $endpointSettings = new EndpointSettings();
-    $endpointIPAMConfig = new EndpointIPAMConfig();
-    $endpointIPAMConfig->setIPv4Address($this->ipoctet);
-    $endpointSettings->setIPAMConfig($endpointIPAMConfig);
+
+    if ($this->ip !== null) {
+      $endpointIPAMConfig = new EndpointIPAMConfig();
+      $endpointIPAMConfig->setIPv4Address($this->ipoctet);
+      $endpointSettings->setIPAMConfig($endpointIPAMConfig);
+    }
 
     $nwc = new NetworkingConfig();
     $nwc->setEndpointsConfig(new \ArrayObject([

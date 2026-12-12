@@ -216,7 +216,7 @@ class Target extends TargetAR
     } elseif ($this->on_ondemand && ($this->ondemand_state === -1 || \app\modules\target\Module::instancesOnly())) {
       return $this->name;
     }
-    return $this->ipoctet;
+    return $this->ipoctet ?? $this->name;
   }
 
 }

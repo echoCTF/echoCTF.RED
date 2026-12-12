@@ -10,6 +10,7 @@
   - name: Retrieve host target_id if exists
     delegate_to: 127.0.0.1
     register: target
+    when: ansible_host is defined
     uri:
       url: "{{mui.URL}}/index.php?r=restapi/target/get-by-ip&ip={{ansible_host}}&access-token={{TOKEN}}"
       validate_certs: false
@@ -36,7 +37,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and mac is defined and hostname is defined and fqdn is defined and container is defined
+    when: target_id is undefined and hostname is defined and fqdn is defined and container is defined
     tags:
       - UI
     uri:
@@ -60,9 +61,9 @@
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
         description: '{{description|default("")}}'
-        ipoctet: '{{ansible_host}}'
+        ipoctet: "{{ ansible_host | default(omit,true) }}"
         difficulty: "{{difficulty|default('0')}}"
-        mac: '{{mac}}'
+        mac: "{{ mac | default(omit,true)}}"
         net: '{{container.networks[0].name}}'
         server: 'tcp://{{DOCKER}}:2376'
         imageparams: "{{imageparams|default(omit)}}"
@@ -73,7 +74,7 @@
         scheduled_at: "{{ scheduled_at|default(omit) }}"
 #        scheduled_at: "{{scheduled_at| default('%Y-%m-%d 00:00:00' | strftime( ( ansible_date_time.epoch | int ) ) ) }}"
         image: '{{DOCKER_REGISTRY}}/{{DOCKER_REPOSITORY}}/{{container.image | lower}}:{{container.tag|default("latest")}}'
-        parameters: '{{container.parameters|default("")}}'
+        parameters: '{{container.parameters|to_json if(container.parameters is defined) else ""}}'
         weight: '{{weight|default(0)}}'
       status_code: 201
 
@@ -88,7 +89,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and mac is defined and hostname is defined and fqdn is defined and container is not defined
+    when: target_id is undefined and hostname is defined and fqdn is defined and container is not defined
     tags:
       - UI
     uri:
@@ -109,12 +110,12 @@
         writeup_allowed: "{{writeup_allowed|default('1')}}"
         instance_allowed: "{{instance_allowed|default('1')}}"
         description: '{{description|default("")}}'
-        ipoctet: '{{ansible_host}}'
+        ipoctet: "{{ ansible_host| default(omit,true) }}"
         difficulty: "{{difficulty|default('0')}}"
         dynamic_treasures: "{{dynamic_treasures|default('0')}}"
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
-        mac: '{{mac}}'
+        mac: "{{ mac | default(omit,true) }}"
         net: 'eth0'
         server: 'tcp://{{fqdn}}:2376'
         imageparams: "{{imageparams|default(omit)}}"

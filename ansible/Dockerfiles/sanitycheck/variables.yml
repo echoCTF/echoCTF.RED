@@ -20,12 +20,12 @@ container:
   image: "sanitycheck"
   state: "started"
   tag: v0.1
-  mac_address: "{{mac}}"
+  mac_address: "{{mac|default(omit)}}"
   purge_networks: "yes"
   dns_servers:
     - "10.0.0.254"
   networks:
-    - { name: AAnet, ipv4_address: "{{ansible_host}}" }
+    - { name: AAnet, ipv4_address: "{{ansible_host|default(omit)}}" }
   volumes: []
 
 

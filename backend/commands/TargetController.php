@@ -208,7 +208,7 @@ class TargetController extends Controller
         }
         $ondemand->state = -1;
         $ondemand->heartbeat = null;
-        if ($dopf !== false)
+        if ($dopf !== false && $ondemand->target->ip !== null)
           Pf::del_table_ip('heartbeat', $ondemand->target->ipoctet);
         $ondemand->save();
         // refresh the page of the player that powered it up

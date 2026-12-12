@@ -682,8 +682,8 @@ class TargetController extends \app\components\BaseController
     $dataProvider->setSort([
       'defaultOrder' => ['created_at' => SORT_DESC, 'target_id' => SORT_ASC],
       'attributes' => array_merge(
-          $dataProvider->getSort()->attributes,
-          [
+        $dataProvider->getSort()->attributes,
+        [
           'username' => [
             'asc' => ['player.username' => SORT_ASC],
             'desc' => ['player.username' => SORT_DESC],
@@ -696,7 +696,7 @@ class TargetController extends \app\components\BaseController
             'asc' =>  ['player_target_help.created_at' => SORT_ASC],
             'desc' => ['player_target_help.created_at' => SORT_DESC],
           ],
-          ]
+        ]
       ),
     ]);
     return Json::encode(trim($this->renderAjax('full-view/_activated_writeups', [
@@ -838,14 +838,14 @@ class TargetController extends \app\components\BaseController
         $pq->where(['=', 'id', $term]);
       }
       $results = array_values(ArrayHelper::map(
-          $pq->all(),
-          'id',
-          function ($model) {
-            return [
-              'id' => $model->id,
-              'label' => sprintf('(id: %d / %s) %s%s', $model->id, $model->ipoctet, $model->name, ($model->network !== null ? " [{$model->network->name}]" : '')),
-            ];
-          }
+        $pq->all(),
+        'id',
+        function ($model) {
+          return [
+            'id' => $model->id,
+            'label' => sprintf('(id: %d) %s%s', $model->id, $model->name, ($model->network !== null ? " [{$model->network->name}]" : '')),
+          ];
+        }
       ));
     }
     return $results;
