@@ -21,7 +21,7 @@ use yii\db\Expression;
  * @property string $fqdn The FQDN for the target
  * @property string $purpose The purpose of this target
  * @property string $description
- * @property int $ip The IP of the target
+ * @property int|null $ip The IP of the target (NULL when the target has no IP address)
  * @property string|null $mac The mac associated with this IP (NULL when unused; must be unique when set)
  * @property int $active
  * @property string $status Status for the target (online,offline,powerup,powerdown)
@@ -291,7 +291,7 @@ class TargetAR extends \yii\db\ActiveRecord
   public function afterFind()
   {
     parent::afterFind();
-    $this->ipoctet = long2ip($this->ip);
+    $this->ipoctet = $this->ip === null ? null : long2ip($this->ip);
   }
 
 
@@ -305,7 +305,7 @@ class TargetAR extends \yii\db\ActiveRecord
       $this->created_at = new \yii\db\Expression('now()');
     }
 
-    $this->ip = ip2long($this->ipoctet);
+    $this->ip = ($this->ipoctet === null || trim((string) $this->ipoctet) === '') ? null : ip2long($this->ipoctet);
 
     return true;
   }
@@ -317,7 +317,7 @@ class TargetAR extends \yii\db\ActiveRecord
         Yii::$app->db->createCommand('UPDATE finding SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => $changedAttributes['name'], ':replace' => $this->name, ':tgt' => $this->id])->execute();
         Yii::$app->db->createCommand('UPDATE treasure SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => $changedAttributes['name'], ':replace' => $this->name, ':tgt' => $this->id])->execute();
       }
-      if (array_key_exists('ip', $changedAttributes)) {
+      if (array_key_exists('ip', $changedAttributes) && $changedAttributes['ip'] !== null && $this->ip !== null) {
         Yii::$app->db->createCommand('UPDATE finding SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => long2ip($changedAttributes['ip']), ':replace' => $this->ipoctet, ':tgt' => $this->id])->execute();
         Yii::$app->db->createCommand('UPDATE treasure SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => long2ip($changedAttributes['ip']), ':replace' => $this->ipoctet, ':tgt' => $this->id])->execute();
       }
