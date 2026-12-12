@@ -10,6 +10,7 @@
   - name: Retrieve host target_id if exists
     delegate_to: 127.0.0.1
     register: target
+    when: ansible_host is defined
     uri:
       url: "{{mui.URL}}/index.php?r=restapi/target/get-by-ip&ip={{ansible_host}}&access-token={{TOKEN}}"
       validate_certs: false
@@ -36,7 +37,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and hostname is defined and fqdn is defined and container is defined
+    when: target_id is undefined and hostname is defined and fqdn is defined and container is defined
     tags:
       - UI
     uri:
@@ -60,7 +61,7 @@
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
         description: '{{description|default("")}}'
-        ipoctet: '{{ansible_host}}'
+        ipoctet: "{{ ansible_host if (ansible_host is defined and ansible_host is not none and ansible_host|trim|length > 0) else omit }}"
         difficulty: "{{difficulty|default('0')}}"
         mac: "{{ mac if (mac is defined and mac is not none and mac|trim|length > 0) else omit }}"
         net: '{{container.networks[0].name}}'
@@ -88,7 +89,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and hostname is defined and fqdn is defined and container is not defined
+    when: target_id is undefined and hostname is defined and fqdn is defined and container is not defined
     tags:
       - UI
     uri:
@@ -109,7 +110,7 @@
         writeup_allowed: "{{writeup_allowed|default('1')}}"
         instance_allowed: "{{instance_allowed|default('1')}}"
         description: '{{description|default("")}}'
-        ipoctet: '{{ansible_host}}'
+        ipoctet: "{{ ansible_host if (ansible_host is defined and ansible_host is not none and ansible_host|trim|length > 0) else omit }}"
         difficulty: "{{difficulty|default('0')}}"
         dynamic_treasures: "{{dynamic_treasures|default('0')}}"
         first_headshot_points: "{{first_headshot_points|default('0')}}"

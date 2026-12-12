@@ -25,7 +25,7 @@ container:
   dns_servers:
     - "10.0.0.254"
   networks:
-    - { name: AAnet, ipv4_address: "{{ansible_host}}" }
+    - { name: AAnet, ipv4_address: "{{ansible_host|default(omit)}}" }
   volumes: []
 
 
