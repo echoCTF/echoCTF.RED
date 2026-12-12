@@ -630,15 +630,43 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignoreArgs($ignore, $startMs));
-    $argv[] = self::path() . '/' . $bundle;
-    $rc = self::run($argv, $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
       return null;
     }
     return $j[0];
+  }
+
+  /**
+   * The ignore list goes in a file of its own, a JSON array for --ignore-file. A list of many targets
+   * and entries does not fit on a command line (ARG_MAX), and the file has no such limit.
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
+   * @return string|false|null the path of the file, the caller removes it; null for an empty list, false when it cannot be written
+   */
+  private static function ignoreFile(array $ignore)
+  {
+    if (!$ignore) {
+      return null;
+    }
+    $rules = [];
+    foreach ($ignore as $entry) {
+      $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+      if (($entry['exe'] ?? '') !== '') {
+        $rule['exe'] = $entry['exe'];
+      }
+      if (($entry['uid'] ?? null) !== null) {
+        $rule['uid'] = (int)$entry['uid'];
+      }
+      $rules[] = $rule;
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-ignore-');
+    if ($file === false || file_put_contents($file, json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
+      return false;
+    }
+    chmod($file, 0600);
+    return $file;
   }
 
   /**
@@ -673,6 +701,35 @@ class AuditBundle
   }
 
   /**
+   * Run a ctf-audit tool with the ignore list of the target and its ignore start.
+   * @param string[] $head the command and the options before the ignore options
+   * @param string[] $tail the arguments after them (the bundles)
+   * @return int exit code, -1 when the tool could not start or timed out
+   */
+  private static function runWithIgnore(array $head, array $ignore, $startMs, array $tail, &$stdout, &$stderr)
+  {
+    $file = self::ignoreFile($ignore);
+    if ($file === false) {
+      // no file: the options on the command line, for a list that fits there
+      return self::run(array_merge($head, self::ignoreArgs($ignore, $startMs), $tail), $stdout, $stderr);
+    }
+    try {
+      $opts = [];
+      if ($file !== null) {
+        $opts[] = '--ignore-file=' . $file;
+      }
+      if ((int)$startMs > 0) {
+        $opts[] = '--ignore-start-ms=' . (int)$startMs;
+      }
+      return self::run(array_merge($head, $opts, $tail), $stdout, $stderr);
+    } finally {
+      if ($file !== null) {
+        @unlink($file);
+      }
+    }
+  }
+
+  /**
    * Build the story of a bundle: what the player did, in a readable order.
    * @param array[] $ignore the ignore list of the target, as for analyze()
    * @return string|null the story as JSON, null on failure (message in $error)
@@ -683,9 +740,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = array_merge([self::python(), self::tool('story.py'), '--json'], self::ignoreArgs($ignore, $startMs));
-    $argv[] = self::path() . '/' . $bundle;
-    $rc = self::run($argv, $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     if ($rc !== 0 || !is_array(json_decode($out, true))) {
       $error = trim($err) !== '' ? trim($err) : 'story exited ' . $rc;
       return null;
@@ -717,9 +772,7 @@ class AuditBundle
       return false;
     }
     try {
-      $argv = array_merge([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], self::ignoreArgs($ignore, $startMs));
-      $argv[] = self::path() . '/' . $bundle;
-      $rc = self::run($argv, $out, $err);
+      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     } finally {
       @unlink($flags);
     }
@@ -753,11 +806,11 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = array_merge([self::python(), self::tool($script), '--merge'], $options, self::ignoreArgs($ignore, $startMs));
+    $paths = [];
     foreach ($bundles as $bundle) {
-      $argv[] = self::path() . '/' . $bundle;
+      $paths[] = self::path() . '/' . $bundle;
     }
-    $rc = self::run($argv, $out, $err);
+    $rc = self::runWithIgnore(array_merge([self::python(), self::tool($script), '--merge'], $options), $ignore, $startMs, $paths, $out, $err);
     if ($rc !== 0) {
       $error = trim($err) !== '' ? trim($err) : "$script exited $rc";
       return null;
