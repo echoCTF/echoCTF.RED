@@ -22,7 +22,7 @@ use yii\db\Expression;
  * @property string $purpose The purpose of this target
  * @property string $description
  * @property int $ip The IP of the target
- * @property string $mac The mac associated with this IP
+ * @property string|null $mac The mac associated with this IP (NULL when unused; must be unique when set)
  * @property int $active
  * @property string $status Status for the target (online,offline,powerup,powerdown)
  * @property string $scheduled_at A date to associate with "status" if needed
@@ -120,9 +120,19 @@ class TargetAR extends \yii\db\ActiveRecord
       [['name', 'fqdn', 'purpose', 'net', 'server', 'image', 'dns', 'category'], 'string', 'max' => 255],
       [['image'], 'filter', 'filter' => 'strtolower'],
       [['mac'], 'string', 'max' => 30],
+      [['mac'], 'filter', 'filter' => static function ($value) {
+        if ($value === null) {
+          return null;
+        }
+        $value = trim((string) $value);
+        return $value === '' ? null : $value;
+      }, 'skipOnEmpty' => false],
       [['name'], 'unique'],
       [['fqdn'], 'unique'],
-      [['mac'], 'unique'],
+      // Uniqueness applies only when a MAC value is actually set
+      [['mac'], 'unique', 'when' => static function ($model) {
+        return $model->mac !== null;
+      }],
       [['status'], 'in', 'range' => ['online', 'offline', 'powerup', 'powerdown', 'maintenance']],
       [['status'], 'default', 'value' => 'offline'],
       [['player_type'], 'in', 'range' => ['offense', 'defense', 'both']],
