@@ -61,9 +61,9 @@
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
         description: '{{description|default("")}}'
-        ipoctet: "{{ ansible_host if (ansible_host is defined and ansible_host is not none and ansible_host|trim|length > 0) else omit }}"
+        ipoctet: "{{ ansible_host | default(omit,true) }}"
         difficulty: "{{difficulty|default('0')}}"
-        mac: "{{ mac if (mac is defined and mac is not none and mac|trim|length > 0) else omit }}"
+        mac: "{{ mac | default(omit,true)}}"
         net: '{{container.networks[0].name}}'
         server: 'tcp://{{DOCKER}}:2376'
         imageparams: "{{imageparams|default(omit)}}"
@@ -110,12 +110,12 @@
         writeup_allowed: "{{writeup_allowed|default('1')}}"
         instance_allowed: "{{instance_allowed|default('1')}}"
         description: '{{description|default("")}}'
-        ipoctet: "{{ ansible_host if (ansible_host is defined and ansible_host is not none and ansible_host|trim|length > 0) else omit }}"
+        ipoctet: "{{ ansible_host| default(omit,true) }}"
         difficulty: "{{difficulty|default('0')}}"
         dynamic_treasures: "{{dynamic_treasures|default('0')}}"
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
-        mac: "{{ mac if (mac is defined and mac is not none and mac|trim|length > 0) else omit }}"
+        mac: "{{ mac | default(omit,true) }}"
         net: 'eth0'
         server: 'tcp://{{fqdn}}:2376'
         imageparams: "{{imageparams|default(omit)}}"
