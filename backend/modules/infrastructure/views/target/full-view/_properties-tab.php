@@ -24,8 +24,12 @@ use yii\widgets\DetailView;
       'label' => 'Examples',
       'format' => 'raw',
       'value' => function ($model) {
-        $cmd = "docker run -itd \\\n--name %s \\\n--dns %s \\\n--hostname %s \\\n--ip %s \\\n";
-        $params = [$model->name, $model->dns, $model->fqdn, $model->ipoctet];
+        $cmd = "docker run -itd \\\n--name %s \\\n--dns %s \\\n--hostname %s \\\n";
+        $params = [$model->name, $model->dns, $model->fqdn];
+        if ($model->ip !== null) {
+          $cmd .= "--ip %s \\\n";
+          $params[] = $model->ipoctet;
+        }
         if ($model->mac !== null) {
           $cmd .= "--mac-address %s \\\n";
           $params[] = $model->mac;

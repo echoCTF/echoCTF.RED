@@ -19,7 +19,9 @@ $this->params['breadcrumbs'][]=$this->title;
   <h3>variables.yml</h3>
 <pre>
   ---
+<?php if($model->ip !== null):?>
   ansible_host: <?=$model->ipoctet."\n"?>
+<?php endif;?>
   DOCKER: <?=$model->server."\n"?>
 <?php if($model->mac !== null):?>
   mac: "<?=$model->mac?>"
@@ -45,7 +47,11 @@ $this->params['breadcrumbs'][]=$this->title;
     dns_servers:
       - "<?=$model->dns?>"
     networks:
+<?php if($model->ip !== null):?>
       - { name: <?=$model->net?>, ipv4_address: "{{ansible_host}}" }
+<?php else:?>
+      - { name: <?=$model->net?> }
+<?php endif;?>
     volumes: []
 
   ETSCTF_ROOT_FLAG: "ETSCTF_ROOT_FLAG"
