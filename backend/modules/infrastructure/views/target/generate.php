@@ -21,7 +21,9 @@ $this->params['breadcrumbs'][]=$this->title;
   ---
   ansible_host: <?=$model->ipoctet."\n"?>
   DOCKER: <?=$model->server."\n"?>
+<?php if($model->mac !== null):?>
   mac: "<?=$model->mac?>"
+<?php endif;?>
   hostname: <?=$model->name."\n"?>
   fqdn: <?=$model->fqdn."\n"?>
   rootable: <?=$model->rootable."\n"?>
@@ -32,7 +34,9 @@ $this->params['breadcrumbs'][]=$this->title;
     build: "example" # The current folder name
     image: "example" # The current folder name
     state: "started"
+<?php if($model->mac !== null):?>
     mac_address: "{{mac}}"
+<?php endif;?>
     purge_networks: "yes"
     env:
 <?php foreach($model->targetVariables as $variable):?>
