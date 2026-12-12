@@ -9,6 +9,11 @@ use yii\widgets\Pjax;
 /* @var $timelineRows array|null the rows of timeline.jsonl */
 /* @var $timelineSearch app\modules\moderation\models\AuditTimelineSearch */
 /* @var $timelineProvider yii\data\ArrayDataProvider|null */
+/* @var $bundleFilter string[]|null bundle => its short name, the bundles of a pair that have timeline events */
+?>
+<?php
+$merged = $merged ?? false;
+$bundleFilter = $bundleFilter ?? [];
 ?>
 <div class="pt-3">
 <?php if ($timelineRows === null && $timeline === null) : ?>
@@ -18,11 +23,21 @@ use yii\widgets\Pjax;
   <h5>Timeline (<?= count($timelineRows) ?>)</h5>
     <?php Pjax::begin(['id' => 'audit-timeline', 'timeout' => 10000, 'enablePushState' => false, 'enableReplaceState' => false]); ?>
     <?= GridView::widget([
+      'id' => 'audit-timeline-grid',
       'dataProvider' => $timelineProvider,
       'filterModel' => $timelineSearch,
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
       'columns' => [
         ['attribute' => 'n', 'label' => '#'],
+        [
+          'attribute' => 'bundle',
+          'label' => 'Bundle',
+          'visible' => $merged,
+          'filter' => $bundleFilter,
+          'value' => function ($e) {
+            return substr((string)($e['bundle'] ?? ''), 0, 8);
+          },
+        ],
         [
           'attribute' => 't',
           'label' => 'Time',

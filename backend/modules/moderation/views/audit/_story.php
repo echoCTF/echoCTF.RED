@@ -19,6 +19,14 @@ $lo = $story['left_out'] ?? [];
 $commands = $story['commands'] ?? [];
 $web = $story['web'] ?? [];
 $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
+// the story of a pair (ctf-audit story.py --merge) says which bundle each command is from
+$bundle = empty($story['sessions']) ? [] : [[
+  'label' => 'Bundle',
+  'headerOptions' => ['style' => 'width:90px'],
+  'value' => function ($r) {
+    return substr((string)($r['c']['src'] ?? ''), 0, 8);
+  },
+]];
 ?>
 <p>
   Duration <?= Html::encode($fmt($story['duration_s'] ?? 0)) ?>
@@ -37,7 +45,7 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
     'dataProvider' => $commandProvider,
     'filterModel' => $commandSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
-    'columns' => [
+    'columns' => array_merge($bundle, [
       [
         'attribute' => 't',
         'label' => 'Time',
@@ -76,7 +84,7 @@ $more = $story['web_more'] ?? ['groups' => 0, 'requests' => 0];
           return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt]);
         },
       ],
-    ],
+    ]),
   ]) ?>
   <?php Pjax::end(); ?>
 <?php endif; ?>

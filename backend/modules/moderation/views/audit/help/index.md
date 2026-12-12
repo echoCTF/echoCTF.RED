@@ -1,0 +1,33 @@
+The sessions of the players on the targets that the ctf-audit sensor recorded. One row is one bundle, the recording of one container run of one player on one target. `audit/import` (a cron job) adds the new bundles, analyzes them and scores them. The list is for finding players who cheat, in particular with an LLM or an agent.
+
+The score is a risk indicator to shortlist sessions for a person to look at. It is not a proof.
+
+By default only the sessions with the review status `Unreviewed` are listed. Set the review status filter to see the others, deleted ones included.
+
+Row colors:
+1. grey: the review status is Deleted
+2. green: the review status is Confirmed human
+3. red: the verdict is LIKELY-AGENT
+4. yellow: the verdict is REVIEW, REVIEW-BLIND or REVIEW-GAPS
+5. no color: anything else
+
+Columns:
+1. `Id`: the id of the session in the database
+2. `Bundle`: the first 8 characters of the bundle name, the full name on hover. It opens the session
+3. `ver`: the bundle version
+4. `Player` and `Target`: who played what. A session with no player or no target can be attached from its page
+5. `Lifetime`: the seconds from the start to the end of the session, the duration on hover
+6. `Casts`: the number of terminal captures that can be played in the Replay tab
+7. `Score`: the analyzer score from 0 to 100. Hover it to see how many different types of evidence make it
+8. `Verdict`: what the score says. LIKELY-AGENT is a score of 45 or more, REVIEW is 20 or more, OK is less. REVIEW-BLIND and REVIEW-GAPS are sessions whose score alone would be OK but that have a blind session or recording gaps, see the evidence help in the session
+9. `Review Status`: what a moderator decided: Unreviewed, Reviewed, Confirmed agent, Confirmed human, Inconclusive or Deleted
+10. `Started At` and `Ended At`: the first and the last record of the bundle
+
+Row buttons:
+1. view the session
+2. the repeated commands of the session, to add them to the ignore list of its target
+3. the traffic of the player and the target
+4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out of the merged sessions
+5. delete the session from the database: the row is removed and the bundle is added to the Purged Audit Sessions, so `audit/import` does not import it again. The bundle files are kept
+
+The operation above the grid applies to all the sessions matching the filters, not only to the page you see: set deleted, delete from the database, set the verdict, or set the review status. It asks for a confirmation with the number of sessions.

@@ -8,6 +8,7 @@ use yii\console\ExitCode;
 use yii\db\Expression;
 use yii\db\Query;
 use app\components\AuditBundle;
+use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditTargetIgnore;
 
@@ -16,7 +17,8 @@ use app\modules\moderation\models\AuditTargetIgnore;
  *
  * The bundles are synced onto the moderator server by rsync. audit/import adds the
  * ones that have no audit_session row yet, analyzes them and converts them for the
- * replay in the moderator interface. Meant to run from cron.
+ * replay in the moderator interface. The sessions of one player on one target are then
+ * merged and analyzed as one (audit_pair). Meant to run from cron.
  */
 class AuditController extends Controller
 {
@@ -53,7 +55,7 @@ class AuditController extends Controller
       return ExitCode::USAGE;
     }
 
-    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0];
+    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0, 'merged' => 0];
     foreach (AuditBundle::bundles() as $name) {
       if ($this->bundle !== '' && $name !== $this->bundle) {
         continue;
@@ -127,8 +129,76 @@ class AuditController extends Controller
         $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
       }
     }
-    $this->stdout(sprintf("imported=%d skipped=%d purged=%d incomplete=%d live=%d failed=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['incomplete'], $stats['live'], $stats['failed']));
+    foreach (AuditPair::toMerge() as $pair) {
+      $merged = $this->mergePair($pair['player_id'], $pair['target_id']);
+      $merged === null ? $stats['failed']++ : ($merged && $stats['merged']++);
+    }
+    $this->stdout(sprintf("imported=%d skipped=%d purged=%d incomplete=%d live=%d failed=%d merged=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['incomplete'], $stats['live'], $stats['failed'], $stats['merged']));
     return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
+  }
+
+  /**
+   * Merge the sessions of a player on a target and analyze them as one (ctf-audit --merge).
+   * A pair with no session has no row. On a failure the row stays stale for the next run.
+   * @return bool|null true when the pair was merged, false when it has no session, null on a failure
+   */
+  private function mergePair($playerId, $targetId)
+  {
+    $pair = AuditPair::findOne(['player_id' => $playerId, 'target_id' => $targetId]);
+    $sessions = AuditPair::sessionsOf($playerId, $targetId)->orderBy(['started_at' => SORT_ASC, 'id' => SORT_ASC])->all();
+    if (!$sessions) {
+      if ($pair !== null) {
+        $pair->delete();
+      }
+      return false;
+    }
+    $bundles = array_map(function ($s) {
+      return $s->bundle;
+    }, $sessions);
+    $name = "pair $playerId/$targetId";
+    // a session changed while the merge runs marks the pair stale again, so it is cleared first
+    $ids = array_map(function ($s) {
+      return $s->id;
+    }, $sessions);
+    if ($pair !== null) {
+      $pair->updateAttributes(['stale' => 0]);
+    }
+    $ignore = AuditTargetIgnore::forTarget($targetId);
+    $startMs = AuditTargetIgnore::startMs($targetId);
+    $result = AuditBundle::analyzeMerged($bundles, $error, $ignore, $startMs);
+    $story = $result === null ? null : AuditBundle::storyMerged($bundles, $error, $ignore, $startMs);
+    $summary = $story === null ? null : AuditBundle::summarizeMerged($bundles, $this->flagCodes($targetId, $playerId), $error, $ignore, $startMs);
+    if ($summary === null) {
+      $this->stderr("$name: merge failed: $error\n");
+      if ($pair !== null) {
+        $pair->updateAttributes(['stale' => 1]);
+      }
+      return null;
+    }
+    if ($pair === null) {
+      $pair = new AuditPair(['player_id' => $playerId, 'target_id' => $targetId]);
+    }
+    $starts = array_filter(array_column($sessions, 'started_at'));
+    $ends = array_filter(array_column($sessions, 'ended_at'));
+    $pair->sessions = count($sessions);
+    $pair->merged_session_id = max($ids);
+    $pair->started_at = $starts ? min($starts) : null;
+    $pair->ended_at = $ends ? max($ends) : null;
+    $pair->score = (int)$result['score'];
+    $pair->verdict = (string)$result['verdict'];
+    $pair->evidence = json_encode(array_values($result['evidence'] ?? []));
+    $pair->features = json_encode($result['features'] ?? new \stdClass());
+    $pair->story = $story;
+    $pair->summary = $summary;
+    $pair->analyzed_at = date('Y-m-d H:i:s');
+    $pair->save(false);
+    // the sessions changed while the merge ran, merge again at the next run
+    $now = AuditPair::sessionsOf($playerId, $targetId)->select('id')->column();
+    if (array_diff($now, $ids) || array_diff($ids, $now)) {
+      $pair->updateAttributes(['stale' => 1]);
+    }
+    $this->stdout(sprintf("%s: %d sessions, score %d %s\n", $name, $pair->sessions, $pair->score, $pair->verdict));
+    return true;
   }
 
   /**

@@ -23,6 +23,14 @@ $bySender = $summary['web_by_sender'] ?? [];
 $flags = $summary['flags'] ?? [];
 $actions = $summary['actions'] ?? [];
 $lo = $summary['left_out'] ?? [];
+// the summary of a pair (ctf-audit summary.py --merge) says which bundle each action is from
+$bundle = empty($summary['sessions']) ? [] : [[
+  'label' => 'Bundle',
+  'headerOptions' => ['style' => 'width:90px'],
+  'value' => function ($r) {
+    return substr((string)($r['a']['src'] ?? ''), 0, 8);
+  },
+]];
 $senders = [];
 foreach ($bySender as $who => $n) {
   $senders[] = Html::encode((int)$n . ' ' . $who);
@@ -82,7 +90,7 @@ foreach ($bySender as $who => $n) {
     'dataProvider' => $actionProvider,
     'filterModel' => $actionSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
-    'columns' => [
+    'columns' => array_merge($bundle, [
       [
         'attribute' => 't',
         'label' => 'Time',
@@ -120,7 +128,7 @@ foreach ($bySender as $who => $n) {
           return $this->render('_summary_detail', ['a' => $r['a']]);
         },
       ],
-    ],
+    ]),
   ]) ?>
   <?php Pjax::end(); ?>
 <?php endif; ?>

@@ -2,7 +2,6 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
-use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
 use app\components\tabsx\TabsX;
 
@@ -11,11 +10,19 @@ use app\components\tabsx\TabsX;
 /* @var $headshot app\modules\activity\models\Headshot|null the headshot of the player on the target */
 /* @var $writeups int writeups of the target */
 /* @var $activated app\modules\activity\models\PlayerTargetHelp|null the player activated the writeups of the target */
+/* @var $pair app\modules\moderation\models\AuditPair|null the sessions of the player on the target, merged */
 
 $this->title = 'Audit Session ' . $model->bundle;
 $this->params['breadcrumbs'][] = ['label' => 'Moderation'];
 $this->params['breadcrumbs'][] = ['label' => 'Audit Sessions', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $model->bundle;
+yii\bootstrap5\Modal::begin([
+  'title' => '<h2><i class="bi bi-info-circle-fill"></i> Audit Session Help</h2>',
+  'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
+  'options' => ['id' => 'audit-help-modal', 'class' => 'modal-lg'],
+]);
+echo yii\helpers\Markdown::process($this->render('help/view.md'), 'gfm');
+yii\bootstrap5\Modal::end();
 
 // the replay player: the Replay tab is loaded later, so the script is always on the page
 \app\assets\AuditAsset::register($this);
@@ -25,21 +32,18 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
   <h1><?= Html::encode($this->title) ?>
     <?php if ($model->verdict !== null) : ?>
       <span class="badge bg-<?= $badge ?>"><?= Html::encode($model->verdict) ?></span>
-      <span class="badge bg-secondary">score <?= (int)$model->score ?></span>
+      <span class="badge bg-secondary"<?= $model->evidenceTypes === null ? '' : ' title="' . $model->evidenceTypes . ' type' . ($model->evidenceTypes === 1 ? '' : 's') . ' of evidence"' ?>>score <?= (int)$model->score ?></span>
     <?php endif; ?>
   </h1>
 
   <p>
-    Player: <?= $model->player_id === null ? '-' : ProfileLink::widget(['player_id' => $model->player_id, 'username' => $model->player->username ?? '', 'actions' => false]) ?>
-    &middot; Target: <?= $model->target === null ? '-' : Html::a(Html::encode($model->target->name), ['/infrastructure/target/full-view', 'id' => $model->target_id]) ?>
-    <?php if ($model->player_id !== null && $model->target_id !== null) : ?>
-      &middot; Headshot: <?= $headshot === null ? 'no' : Html::a(Html::encode($headshot->created_at ?? 'yes'), ['/activity/headshot/view', 'player_id' => $headshot->player_id, 'target_id' => $headshot->target_id]) ?>
-      &middot; Writeups: <?= $writeups === 0 ? 'none' : Html::a(Html::encode($writeups), ['/activity/writeup/index', 'WriteupSearch' => ['target_id' => $model->target_id]]) ?>
-      &middot; Writeups activated: <?= $activated === null ? 'no' : Html::a(Html::encode($activated->created_at ?? 'yes'), ['/activity/player-target-help/view', 'player_id' => $activated->player_id, 'target_id' => $activated->target_id]) ?>
-    <?php endif; ?>
+    <?= $this->render('_player_target', ['model' => $model, 'headshot' => $headshot, 'writeups' => $writeups, 'activated' => $activated]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
     &middot; bundle version <?= Html::encode($model->bundle_version) ?>
     &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
+    <?php if ($pair !== null) : ?>
+      &middot; <?= Html::a('Merged with its ' . ((int)$pair->sessions - 1) . ' other session(s)', ['pair', 'id' => $pair->id]) ?>
+    <?php endif; ?>
   </p>
 
   <div class="row">
@@ -77,7 +81,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       'enableCache' => false,
       'cacheTimeout' => 10000
     ],
-    'items' => [
+    'items' => array_values(array_filter([
       [
         'label' => 'Evidence',
         'linkOptions' => ['data-url' => Url::to(['evidence', 'id' => $model->id])],
@@ -104,7 +108,8 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         'options' => ['id' => 'summary-tab'],
         'active' => false,
       ],
-      [
+      // only a session that has no player or no target needs to be attached
+      $model->player_id !== null && $model->target_id !== null ? null : [
         'label' => 'Attach session',
         'linkOptions' => ['data-url' => Url::to(['attach-player-tab', 'id' => $model->id])],
         'options' => ['id' => 'attach-player-tab'],
@@ -140,7 +145,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         'options' => ['id' => 'abuser-tab'],
         'active' => false,
       ],
-    ],
+    ])),
   ]) ?>
 
   <!-- the replay player, shared by the Play buttons of the Replay tab -->

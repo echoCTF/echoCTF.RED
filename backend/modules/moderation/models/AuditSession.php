@@ -31,6 +31,7 @@ class AuditSession extends \yii\db\ActiveRecord
 {
   const REVIEW_STATUSES = [
     'unreviewed' => 'Unreviewed',
+    'reviewed' => 'Reviewed',
     'agent' => 'Confirmed agent',
     'human' => 'Confirmed human',
     'inconclusive' => 'Inconclusive',
@@ -65,6 +66,7 @@ class AuditSession extends \yii\db\ActiveRecord
    */
   public function purge()
   {
+    AuditPair::markStale($this->player_id, $this->target_id);
     $db = static::getDb();
     $trans = $db->beginTransaction();
     try {
@@ -74,6 +76,21 @@ class AuditSession extends \yii\db\ActiveRecord
     } catch (\Throwable $e) {
       $trans->rollBack();
       throw $e;
+    }
+  }
+
+  /**
+   * The pair of the player and the target is merged again (AuditPair) when the session was analyzed
+   * again, got another player or target, or was set as deleted or restored.
+   */
+  public function afterSave($insert, $changedAttributes)
+  {
+    parent::afterSave($insert, $changedAttributes);
+    $status = array_key_exists('review_status', $changedAttributes)
+      && ($changedAttributes['review_status'] === 'deleted' || $this->review_status === 'deleted');
+    if ($status || array_intersect(['analyzed_at', 'player_id', 'target_id'], array_keys($changedAttributes))) {
+      AuditPair::markStale($this->player_id, $this->target_id);
+      AuditPair::markStale($changedAttributes['player_id'] ?? $this->player_id, $changedAttributes['target_id'] ?? $this->target_id);
     }
   }
 
@@ -121,6 +138,16 @@ class AuditSession extends \yii\db\ActiveRecord
   {
     $j = json_decode((string)$this->story, true);
     return is_array($j) ? $j : [];
+  }
+
+  /**
+   * @return int|null how many different kinds of evidence make the score (the lines that say pacing was not judged are not
+   *   evidence), null when the analysis has no kinds
+   */
+  public function getEvidenceTypes()
+  {
+    $kinds = $this->featureData['evidence_kinds'] ?? null;
+    return is_array($kinds) ? count(array_unique(array_diff($kinds, ['none']))) : null;
   }
 
   /**

@@ -1,0 +1,22 @@
+The sessions of one player on one target, merged and analyzed as one by `audit/import`. A restart of the target creates it again, so one attempt is cut into several bundles. Merged, they are one session: the ids of the processes are kept apart per bundle, the time the target was down is not counted as the player pausing, and each restart is an entry in the story and the summary.
+
+Every part of the result can be traced to its bundle: the lines and rows say which bundle they come from, and the grid lists each bundle with its own score and verdict.
+
+Controls: they apply to all the sessions of the pair.
+1. `Save review status`: Reviewed, Confirmed agent, Confirmed human, Inconclusive, Unreviewed or Deleted. It is kept when the pair is merged again. A bundle that arrives after it is flagged at the top of the page and in the `New` column of the list, until you set the review status again
+2. `Change verdict`: replaces the verdict. It is replaced by the analyzer when the pair is merged again, which happens when a session is added, deleted or changed
+3. `Set deleted`: sets all the sessions as deleted. The pair is removed by the next `audit/import`
+4. `Delete from the database`: removes the sessions and the pair, and adds the bundles to the Purged Audit Sessions. The bundle files are kept
+
+The grid is the one of the Audit Sessions list, for the sessions of the pair. `Restarts` lists for each restart the bundle before, the bundle after and how long the target was down.
+
+Tabs:
+1. `Evidence`: the lines that make the score of the merged session. The question mark explains a line and each line says which bundle it comes from
+2. `Analyzer features`: what the analyzer measured on the merged session, as JSON, with the sessions and restarts of the merge
+3. `Session story`: what the player did across the bundles, with the restarts. A Bundle column tells where each command is from
+4. `Session summary`: the same for the summary: flags, web requests, commands and ssh logins, with the restarts and the bundle of each row
+5. `Commands`: the programs started in all the bundles, one after the other. The Bundle filter shows one bundle. `Hide ignored` leaves out the commands that the ignore list of the target leaves out of the analysis. `Offset` and `Gap` are inside each bundle
+6. `Timeline`: the recorded events of all the bundles, one after the other, with a Bundle column
+7. `Traffic`: the packets and bytes between the player and the target, which are totals and not per session
+8. `Replay`: the terminal captures of each bundle
+9. `Add abuser entry`: records the pair as an abuser entry of a player

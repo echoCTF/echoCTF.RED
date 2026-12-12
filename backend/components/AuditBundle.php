@@ -621,7 +621,7 @@ class AuditBundle
 
   /**
    * Run the analyzer on a bundle.
-   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
    * @return array|null the analyzer result for the bundle, null on failure (message in $error)
    */
   public static function analyze($bundle, &$error = null, array $ignore = [], $startMs = 0)
@@ -630,9 +630,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = array_merge([self::python(), self::tool('analyze.py'), '--json'], self::ignoreArgs($ignore, $startMs));
-    $argv[] = self::path() . '/' . $bundle;
-    $rc = self::run($argv, $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
@@ -642,14 +640,56 @@ class AuditBundle
   }
 
   /**
+   * The ignore list goes in a file of its own, a JSON array for --ignore-file. A list of many targets
+   * and entries does not fit on a command line (ARG_MAX), and the file has no such limit.
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
+   * @return string|false|null the path of the file, the caller removes it; null for an empty list, false when it cannot be written
+   */
+  private static function ignoreFile(array $ignore)
+  {
+    if (!$ignore) {
+      return null;
+    }
+    $rules = [];
+    foreach ($ignore as $entry) {
+      $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+      if (($entry['exe'] ?? '') !== '') {
+        $rule['exe'] = $entry['exe'];
+      }
+      if (($entry['uid'] ?? null) !== null) {
+        $rule['uid'] = (int)$entry['uid'];
+      }
+      $rules[] = $rule;
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-ignore-');
+    if ($file === false || file_put_contents($file, json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
+      return false;
+    }
+    chmod($file, 0600);
+    return $file;
+  }
+
+  /**
    * The ignore options of analyze.py, story.py and summary.py.
-   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool] each
+   * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
    * @return string[]
    */
   private static function ignoreArgs(array $ignore, $startMs)
   {
     $argv = [];
     foreach ($ignore as $entry) {
+      if (($entry['exe'] ?? '') !== '' || ($entry['uid'] ?? null) !== null) {
+        // an entry that needs the exe or the uid of the exec goes as a JSON object
+        $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+        if ($entry['exe'] !== '') {
+          $rule['exe'] = $entry['exe'];
+        }
+        if ($entry['uid'] !== null) {
+          $rule['uid'] = (int)$entry['uid'];
+        }
+        $argv[] = '--ignore-rule=' . json_encode($rule, JSON_UNESCAPED_SLASHES);
+        continue;
+      }
       // the = form, so a command line starting with a dash is not taken for an option
       $flag = !empty($entry['tree']) ? '--ignore-exec-tree' : '--ignore-exec';
       $argv[] = $flag . (!empty($entry['regex']) ? '-regex' : '') . '=' . $entry['command'];
@@ -658,6 +698,35 @@ class AuditBundle
       $argv[] = '--ignore-start-ms=' . (int)$startMs;
     }
     return $argv;
+  }
+
+  /**
+   * Run a ctf-audit tool with the ignore list of the target and its ignore start.
+   * @param string[] $head the command and the options before the ignore options
+   * @param string[] $tail the arguments after them (the bundles)
+   * @return int exit code, -1 when the tool could not start or timed out
+   */
+  private static function runWithIgnore(array $head, array $ignore, $startMs, array $tail, &$stdout, &$stderr)
+  {
+    $file = self::ignoreFile($ignore);
+    if ($file === false) {
+      // no file: the options on the command line, for a list that fits there
+      return self::run(array_merge($head, self::ignoreArgs($ignore, $startMs), $tail), $stdout, $stderr);
+    }
+    try {
+      $opts = [];
+      if ($file !== null) {
+        $opts[] = '--ignore-file=' . $file;
+      }
+      if ((int)$startMs > 0) {
+        $opts[] = '--ignore-start-ms=' . (int)$startMs;
+      }
+      return self::run(array_merge($head, $opts, $tail), $stdout, $stderr);
+    } finally {
+      if ($file !== null) {
+        @unlink($file);
+      }
+    }
   }
 
   /**
@@ -671,9 +740,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $argv = array_merge([self::python(), self::tool('story.py'), '--json'], self::ignoreArgs($ignore, $startMs));
-    $argv[] = self::path() . '/' . $bundle;
-    $rc = self::run($argv, $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     if ($rc !== 0 || !is_array(json_decode($out, true))) {
       $error = trim($err) !== '' ? trim($err) : 'story exited ' . $rc;
       return null;
@@ -699,22 +766,108 @@ class AuditBundle
       $output = "cannot create $dir";
       return false;
     }
-    // the codes go in a file of their own, not on the command line where other users of the host see them
-    $flags = tempnam(sys_get_temp_dir(), 'audit-flags-');
-    if ($flags === false || file_put_contents($flags, implode("\n", $codes) . "\n") === false) {
+    $flags = self::flagsFile($codes);
+    if ($flags === false) {
       $output = 'cannot write the flags file';
       return false;
     }
-    chmod($flags, 0600);
     try {
-      $argv = array_merge([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], self::ignoreArgs($ignore, $startMs));
-      $argv[] = self::path() . '/' . $bundle;
-      $rc = self::run($argv, $out, $err);
+      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
     } finally {
       @unlink($flags);
     }
     $output = trim($out . "\n" . $err);
     return $rc === 0;
+  }
+
+  /**
+   * The flag codes go in a file of their own, not on the command line where other users of the host see them.
+   * @return string|false the path of the file, the caller removes it
+   */
+  private static function flagsFile(array $codes)
+  {
+    $flags = tempnam(sys_get_temp_dir(), 'audit-flags-');
+    if ($flags === false || file_put_contents($flags, implode("\n", $codes) . "\n") === false) {
+      return false;
+    }
+    chmod($flags, 0600);
+    return $flags;
+  }
+
+  /**
+   * Run a ctf-audit tool with --merge on the bundles of one player and target, as one session.
+   * @param string[] $bundles
+   * @param string[] $options the options of the tool before the ignore options
+   * @return string|null the output of the tool, null on failure (message in $error)
+   */
+  private static function mergedTool($script, array $bundles, array $options, array $ignore, $startMs, &$error)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $paths = [];
+    foreach ($bundles as $bundle) {
+      $paths[] = self::path() . '/' . $bundle;
+    }
+    $rc = self::runWithIgnore(array_merge([self::python(), self::tool($script), '--merge'], $options), $ignore, $startMs, $paths, $out, $err);
+    if ($rc !== 0) {
+      $error = trim($err) !== '' ? trim($err) : "$script exited $rc";
+      return null;
+    }
+    return $out;
+  }
+
+  /**
+   * analyze() of the bundles of one player and target as one session (analyze.py --merge).
+   * @return array|null the analyzer result, null on failure (message in $error)
+   */
+  public static function analyzeMerged(array $bundles, &$error = null, array $ignore = [], $startMs = 0)
+  {
+    $out = self::mergedTool('analyze.py', $bundles, ['--json'], $ignore, $startMs, $error);
+    $j = $out === null ? null : json_decode($out, true);
+    if ($out !== null && !isset($j[0]['score'])) {
+      $error = 'analyze --merge gave no result';
+    }
+    return isset($j[0]['score']) ? $j[0] : null;
+  }
+
+  /**
+   * story() of the bundles of one player and target as one session (story.py --merge).
+   * @return string|null the story as JSON, null on failure (message in $error)
+   */
+  public static function storyMerged(array $bundles, &$error = null, array $ignore = [], $startMs = 0)
+  {
+    $out = self::mergedTool('story.py', $bundles, ['--json'], $ignore, $startMs, $error);
+    if ($out !== null && !is_array(json_decode($out, true))) {
+      $error = 'story --merge gave no result';
+      return null;
+    }
+    return $out === null ? null : trim($out);
+  }
+
+  /**
+   * summarize() of the bundles of one player and target as one session (summary.py --merge).
+   * @param string[] $codes flag codes to look for in the session, plain and encrypted
+   * @return string|null the summary as JSON, null on failure (message in $error)
+   */
+  public static function summarizeMerged(array $bundles, array $codes, &$error = null, array $ignore = [], $startMs = 0)
+  {
+    $flags = self::flagsFile($codes);
+    if ($flags === false) {
+      $error = 'cannot write the flags file';
+      return null;
+    }
+    try {
+      $out = self::mergedTool('summary.py', $bundles, ['--flags-file', $flags], $ignore, $startMs, $error);
+    } finally {
+      @unlink($flags);
+    }
+    if ($out !== null && !is_array(json_decode($out, true))) {
+      $error = 'summary --merge gave no result';
+      return null;
+    }
+    return $out === null ? null : trim($out);
   }
 
   /**
