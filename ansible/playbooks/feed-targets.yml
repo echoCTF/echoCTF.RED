@@ -36,7 +36,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and mac is defined and hostname is defined and fqdn is defined and container is defined
+    when: target_id is undefined and ansible_host is defined and hostname is defined and fqdn is defined and container is defined
     tags:
       - UI
     uri:
@@ -62,7 +62,7 @@
         description: '{{description|default("")}}'
         ipoctet: '{{ansible_host}}'
         difficulty: "{{difficulty|default('0')}}"
-        mac: '{{mac}}'
+        mac: "{{ mac if (mac is defined and mac is not none and mac|trim|length > 0) else omit }}"
         net: '{{container.networks[0].name}}'
         server: 'tcp://{{DOCKER}}:2376'
         imageparams: "{{imageparams|default(omit)}}"
@@ -88,7 +88,7 @@
     delegate_to: 127.0.0.1
     register: newtarget
 #    ignore_errors: true
-    when: target_id is undefined and ansible_host is defined and mac is defined and hostname is defined and fqdn is defined and container is not defined
+    when: target_id is undefined and ansible_host is defined and hostname is defined and fqdn is defined and container is not defined
     tags:
       - UI
     uri:
@@ -114,7 +114,7 @@
         dynamic_treasures: "{{dynamic_treasures|default('0')}}"
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
-        mac: '{{mac}}'
+        mac: "{{ mac if (mac is defined and mac is not none and mac|trim|length > 0) else omit }}"
         net: 'eth0'
         server: 'tcp://{{fqdn}}:2376'
         imageparams: "{{imageparams|default(omit)}}"
