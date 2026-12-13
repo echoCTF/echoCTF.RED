@@ -1013,14 +1013,14 @@ CREATE TRIGGER `tad_writeup` AFTER DELETE ON `writeup` FOR EACH ROW
 DROP TRIGGER IF EXISTS tai_player_target_help ;;
 CREATE TRIGGER tai_player_target_help AFTER INSERT ON player_target_help FOR EACH ROW
 thisBegin:BEGIN
-  DECLARE stream_player_target_help INT;
-  IF (@TRIGGER_CHECKS = FALSE) THEN
-      LEAVE thisBegin;
-  END IF;
-  SET stream_player_target_help=memc_get('sysconfig:stream_player_target_help');
-  IF stream_player_target_help IS NOT NULL and stream_player_target_help=1 THEN
-    INSERT INTO stream (player_id,model,model_id,points,title,message,pubtitle,pubmessage,ts) VALUES (NEW.player_id,'player_target_help',NEW.target_id,-1*NEW.cost,'Activated writeups for {target}','','','',now());
-  END IF;
+--   DECLARE stream_player_target_help INT;
+--   IF (@TRIGGER_CHECKS = FALSE) THEN
+--       LEAVE thisBegin;
+--   END IF;
+--   SET stream_player_target_help=memc_get('sysconfig:stream_player_target_help');
+--   IF stream_player_target_help IS NOT NULL and stream_player_target_help=1 THEN
+--     INSERT INTO stream (player_id,model,model_id,points,title,message,pubtitle,pubmessage,ts) VALUES (NEW.player_id,'player_target_help',NEW.target_id,-1*NEW.cost,'Activated writeups for {target}','','','',now());
+--   END IF;
 END ;;
 
 DROP TRIGGER IF EXISTS tai_ws_token ;;
