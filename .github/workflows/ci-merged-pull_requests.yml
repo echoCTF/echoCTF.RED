@@ -50,13 +50,13 @@ jobs:
 #    - name: Build the all-in-one Docker image
 #      run: docker build --squash . --file contrib/Dockerfile --tag echoctf.red-all-in-one:$(date +%s)
     - name: Build the DB Docker image
-      run: docker build --squash . --file contrib/Dockerfile-mariadb --tag echoctf.red-db:$(date +%s)
+      run: docker build --squash . --file contrib/Dockerfile-mariadb --tag echoctf.red-db:$(date +%s) -t echothrust/echoctf.red-db:latest
     - name: Build the frontend Docker image
-      run: docker build --squash . --file contrib/Dockerfile-frontend --tag echoctf.red-frontend:$(date +%s)
+      run: docker build --squash . --file contrib/Dockerfile-frontend --tag echoctf.red-frontend:$(date +%s) -t echothrust/echoctf.red-frontend:latest
     - name: Build the backend Docker image
-      run: docker build --squash . --file contrib/Dockerfile-backend --tag echoctf.red-backend:$(date +%s)
+      run: docker build --squash . --file contrib/Dockerfile-backend --tag echoctf.red-backend:$(date +%s) -t echothrust/echoctf.red-backend:latest
     - name: Build the vpn Docker image
-      run: docker build --squash . --file contrib/Dockerfile-vpn --tag echoctf.red-vpn:$(date +%s)
+      run: docker build --squash . --file contrib/Dockerfile-vpn --tag echoctf.red-vpn:$(date +%s) -t echothrust/echoctf.red-vpn:latest
 
     - name: Build the docker compose stack
       run: docker compose up -d --wait --wait-timeout 300
