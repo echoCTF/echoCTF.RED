@@ -10,7 +10,7 @@
   - name: Retrieve host target_id if exists
     delegate_to: 127.0.0.1
     register: target
-    when: ansible_host is defined
+    when: (container.networks | first).ipv4_address is defined
     uri:
       url: "{{mui.URL}}/index.php?r=restapi/target/get-by-ip&ip={{ansible_host}}&access-token={{TOKEN}}"
       validate_certs: false
@@ -29,7 +29,12 @@
 
   - set_fact:
       target_id: "{{target.json.id}}"
-    when: target.status == 200 and target.json is defined and target.json.id is defined
+    when:
+      - target is not skipped
+      - target.status is defined
+      - target.status == 200
+      - target.json is defined
+      - target.json.id is defined
     delegate_to: 127.0.0.1
 
 # Create target if not exists
@@ -61,7 +66,7 @@
         first_headshot_points: "{{first_headshot_points|default('0')}}"
         headshot_points: "{{headshot_points|default('0')}}"
         description: '{{description|default("")}}'
-        ipoctet: "{{ ansible_host | default(omit,true) }}"
+        ipoctet: "{{ (container.networks | first).ipv4_address | default(omit) }}"
         difficulty: "{{difficulty|default('0')}}"
         mac: "{{ mac | default(omit,true)}}"
         net: '{{container.networks[0].name}}'
@@ -110,7 +115,7 @@
         writeup_allowed: "{{writeup_allowed|default('1')}}"
         instance_allowed: "{{instance_allowed|default('1')}}"
         description: '{{description|default("")}}'
-        ipoctet: "{{ ansible_host| default(omit,true) }}"
+        ipoctet: "{{ (container.networks | first).ipv4_address | default(omit) }}"
         difficulty: "{{difficulty|default('0')}}"
         dynamic_treasures: "{{dynamic_treasures|default('0')}}"
         first_headshot_points: "{{first_headshot_points|default('0')}}"
