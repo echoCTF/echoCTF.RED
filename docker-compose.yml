@@ -14,7 +14,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 120s
-      start_interval: 5s
+      #start_interval: 5s
     command: ["mariadbd","--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci","--skip-character-set-client-handshake","--user=mysql"] #, "--init_file=/etc/mysql-init.sql"]
 #    ports:
 #      - 3306:3306
