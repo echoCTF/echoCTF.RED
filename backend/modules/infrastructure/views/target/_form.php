@@ -147,10 +147,6 @@ use yii\bootstrap5\ActiveForm;
 
   <?= $form->field($model, 'parameters')->textarea(['rows' => 6])->hint('Add extra docker parameters as json object (eg. <code>{"hostConfig":{"Memory":"512"}}</code>). To disable the image healthcheck use <code>{"Healthcheck":{"Test":["NONE"]}}</code>') ?>
 
-
-  <?php // $form->field($model, 'parameters')->textInput(['maxlength' => true])->hint('Command line parameters for the target') 
-  ?>
-
   <div class="form-group">
     <?= Html::submitButton('Save', ['name' => 'save', 'class' => 'btn btn-success']) ?>
     <?= Html::submitButton('Save and notify', ['name' => 'notify', 'class' => 'btn btn-warning']) ?>
