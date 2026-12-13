@@ -21,8 +21,8 @@ use yii\db\Expression;
  * @property string $fqdn The FQDN for the target
  * @property string $purpose The purpose of this target
  * @property string $description
- * @property int $ip The IP of the target
- * @property string $mac The mac associated with this IP
+ * @property int|null $ip The IP of the target (NULL when the target has no IP address)
+ * @property string|null $mac The mac associated with this IP (NULL when unused; must be unique when set)
  * @property int $active
  * @property string $status Status for the target (online,offline,powerup,powerdown)
  * @property string $scheduled_at A date to associate with "status" if needed
@@ -120,9 +120,19 @@ class TargetAR extends \yii\db\ActiveRecord
       [['name', 'fqdn', 'purpose', 'net', 'server', 'image', 'dns', 'category'], 'string', 'max' => 255],
       [['image'], 'filter', 'filter' => 'strtolower'],
       [['mac'], 'string', 'max' => 30],
+      [['mac'], 'filter', 'filter' => static function ($value) {
+        if ($value === null) {
+          return null;
+        }
+        $value = trim((string) $value);
+        return $value === '' ? null : $value;
+      }, 'skipOnEmpty' => false],
       [['name'], 'unique'],
       [['fqdn'], 'unique'],
-      [['mac'], 'unique'],
+      // Uniqueness applies only when a MAC value is actually set
+      [['mac'], 'unique', 'when' => static function ($model) {
+        return $model->mac !== null;
+      }],
       [['status'], 'in', 'range' => ['online', 'offline', 'powerup', 'powerdown', 'maintenance']],
       [['status'], 'default', 'value' => 'offline'],
       [['player_type'], 'in', 'range' => ['offense', 'defense', 'both']],
@@ -281,7 +291,7 @@ class TargetAR extends \yii\db\ActiveRecord
   public function afterFind()
   {
     parent::afterFind();
-    $this->ipoctet = long2ip($this->ip);
+    $this->ipoctet = $this->ip === null ? null : long2ip($this->ip);
   }
 
 
@@ -295,7 +305,7 @@ class TargetAR extends \yii\db\ActiveRecord
       $this->created_at = new \yii\db\Expression('now()');
     }
 
-    $this->ip = ip2long($this->ipoctet);
+    $this->ip = ($this->ipoctet === null || trim((string) $this->ipoctet) === '') ? null : ip2long($this->ipoctet);
 
     return true;
   }
@@ -307,7 +317,7 @@ class TargetAR extends \yii\db\ActiveRecord
         Yii::$app->db->createCommand('UPDATE finding SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => $changedAttributes['name'], ':replace' => $this->name, ':tgt' => $this->id])->execute();
         Yii::$app->db->createCommand('UPDATE treasure SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => $changedAttributes['name'], ':replace' => $this->name, ':tgt' => $this->id])->execute();
       }
-      if (array_key_exists('ip', $changedAttributes)) {
+      if (array_key_exists('ip', $changedAttributes) && $changedAttributes['ip'] !== null && $this->ip !== null) {
         Yii::$app->db->createCommand('UPDATE finding SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => long2ip($changedAttributes['ip']), ':replace' => $this->ipoctet, ':tgt' => $this->id])->execute();
         Yii::$app->db->createCommand('UPDATE treasure SET name=REPLACE(name,:search,:replace),pubname=REPLACE(pubname,:search,:replace) WHERE target_id=:tgt', [':search' => long2ip($changedAttributes['ip']), ':replace' => $this->ipoctet, ':tgt' => $this->id])->execute();
       }

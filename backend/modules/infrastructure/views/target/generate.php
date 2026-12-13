@@ -19,9 +19,13 @@ $this->params['breadcrumbs'][]=$this->title;
   <h3>variables.yml</h3>
 <pre>
   ---
+<?php if($model->ip !== null):?>
   ansible_host: <?=$model->ipoctet."\n"?>
+<?php endif;?>
   DOCKER: <?=$model->server."\n"?>
+<?php if($model->mac !== null):?>
   mac: "<?=$model->mac?>"
+<?php endif;?>
   hostname: <?=$model->name."\n"?>
   fqdn: <?=$model->fqdn."\n"?>
   rootable: <?=$model->rootable."\n"?>
@@ -32,7 +36,9 @@ $this->params['breadcrumbs'][]=$this->title;
     build: "example" # The current folder name
     image: "example" # The current folder name
     state: "started"
+<?php if($model->mac !== null):?>
     mac_address: "{{mac}}"
+<?php endif;?>
     purge_networks: "yes"
     env:
 <?php foreach($model->targetVariables as $variable):?>
@@ -41,7 +47,11 @@ $this->params['breadcrumbs'][]=$this->title;
     dns_servers:
       - "<?=$model->dns?>"
     networks:
+<?php if($model->ip !== null):?>
       - { name: <?=$model->net?>, ipv4_address: "{{ansible_host}}" }
+<?php else:?>
+      - { name: <?=$model->net?> }
+<?php endif;?>
     volumes: []
 
   ETSCTF_ROOT_FLAG: "ETSCTF_ROOT_FLAG"

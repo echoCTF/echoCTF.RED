@@ -138,10 +138,19 @@ class TargetAR extends \app\models\ActiveRecordReadOnly
       [['scheduled_at', 'ts'], 'safe'],
       [['name', 'fqdn', 'purpose', 'net', 'server', 'image', 'dns', 'parameters'], 'string', 'max' => 255],
       [['mac'], 'string', 'max' => 30],
+      [['mac'], 'filter', 'filter' => static function ($value) {
+        if ($value === null) {
+          return null;
+        }
+        $value = trim((string) $value);
+        return $value === '' ? null : $value;
+      }, 'skipOnEmpty' => false],
       [['status'], 'string', 'max' => 32],
       [['name'], 'unique'],
       [['fqdn'], 'unique'],
-      [['mac'], 'unique'],
+      [['mac'], 'unique', 'when' => static function ($model) {
+        return $model->mac !== null;
+      }],
     ];
   }
 
