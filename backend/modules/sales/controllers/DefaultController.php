@@ -73,4 +73,31 @@ class DefaultController extends \app\components\BaseController
       return $this->render('shared-payments', ['cards' => $cards, 'ips' => $ips]);
     }
 
+    /**
+     * Monthly VPN connected players, registrations and paying players of the
+     * last 12 months, each next to the same month of the previous year
+     * @return string
+     */
+    public function actionBusinessResults()
+    {
+      $db = Yii::$app->db;
+      $from = date('Y-m-01', strtotime('first day of -23 months'));
+      $queries = [
+        'vpn' => "SELECT DATE_FORMAT(ts,'%Y-%m') AS m, COUNT(DISTINCT player_id) AS n FROM player_vpn_history WHERE ts>=:from GROUP BY m",
+        'registrations' => "SELECT DATE_FORMAT(created,'%Y-%m') AS m, COUNT(*) AS n FROM player WHERE created>=:from GROUP BY m",
+        'paying' => "SELECT DATE_FORMAT(created_at,'%Y-%m') AS m, COUNT(DISTINCT player_id) AS n FROM player_payment_history WHERE amount>0 AND created_at>=:from GROUP BY m",
+      ];
+      $data = [];
+      foreach ($queries as $key => $sql) {
+        $data[$key] = [];
+        foreach ($db->createCommand($sql, [':from' => $from])->queryAll() as $row) {
+          $data[$key][$row['m']] = intval($row['n']);
+        }
+      }
+      $months = [];
+      for ($i = 0; $i < 12; $i++) {
+        $months[] = date('Y-m', strtotime("first day of -$i months"));
+      }
+      return $this->render('business-results', ['months' => $months, 'data' => $data]);
+    }
 }
