@@ -10,17 +10,17 @@ use app\modules\frontend\models\Player;
  *
  * @property int $id
  * @property int $player_id
- * @property string $type page_view, impression or checkout_start
+ * @property string $type page_view or checkout_start
  * @property string|null $price_id
  * @property string $created_at
  *
  * @property Player $player
+ * @property Price|null $price
  */
 class SubscriptionEvent extends \yii\db\ActiveRecord
 {
   const TYPES = [
     'page_view' => 'Page view',
-    'impression' => 'Impression',
     'checkout_start' => 'Checkout start',
   ];
 
@@ -58,6 +58,14 @@ class SubscriptionEvent extends \yii\db\ActiveRecord
       'price_id' => Yii::t('app', 'Price ID'),
       'created_at' => Yii::t('app', 'Created At'),
     ];
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery
+   */
+  public function getPrice()
+  {
+    return $this->hasOne(Price::class, ['id' => 'price_id']);
   }
 
   /**

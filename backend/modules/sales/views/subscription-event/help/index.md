@@ -5,9 +5,10 @@ The listing displays the following fields:
 * `Username`: The player
 * `Type`: What happened
   * `Page view`: The player opened the subscriptions page
-  * `Impression`: A price was shown to the player, one entry per price shown on every page view
   * `Checkout start`: The player picked a price and the Stripe checkout was created
-* `Price ID`: The Stripe price of an impression or a checkout start. Empty for page views
-* `Created At`: When it happened
+* `Price ID`: The Stripe price of a checkout start. Empty for page views
+* `Product`: The product of the price. Empty for page views. Filters by part of the name
+* `Cost`: The cost of the price. Empty for page views. The filter takes a number in currency units, for example `5` or `5.50`, optionally after `<`, `>`, `<=`, `>=`, `<>` or `=`. The currency of the price is not taken into account
+* `Created At`: When it happened. The filter accepts the operators `<`, `>`, `<=`, `>=`, `<>` and `=` in front of the value, for example `>2026-12-01`. Without an operator it matches part of the date, for example `2026-12`
 
 **Truncate** empties the table.

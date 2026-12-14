@@ -53,6 +53,20 @@ yii\bootstrap5\Modal::end();
         'filter' => SubscriptionEvent::TYPES,
       ],
       'price_id',
+      [
+        'attribute' => 'product',
+        'label' => Yii::t('app', 'Product'),
+        'value' => function ($model) {
+          return $model->price->product->name ?? null;
+        },
+      ],
+      [
+        'attribute' => 'cost',
+        'label' => Yii::t('app', 'Cost'),
+        'value' => function ($model) {
+          return $model->price === null ? null : Yii::$app->formatter->asCurrency($model->price->unit_amount / 100, $model->price->currency);
+        },
+      ],
       'created_at',
       ['class' => 'yii\grid\ActionColumn', 'template' => '{view} {delete}'],
     ],
