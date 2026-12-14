@@ -103,9 +103,12 @@ class SysconfigController extends \app\components\BaseController
   public function actionConfigure()
   {
     $model = new ConfigureForm();
-    if ($model->load(Yii::$app->request->post()) && $model->save()) {
-      Yii::$app->session->setFlash('success', Yii::t('app', 'Configuration saved'));
-      return $this->redirect(['configure']);
+    if ($model->load(Yii::$app->request->post())) {
+      if ($model->save()) {
+        Yii::$app->session->setFlash('success', Yii::t('app', 'Configuration saved'));
+        return $this->redirect(['configure']);
+      }
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Configuration not saved [{errors}]', ['errors' => \yii\helpers\Html::encode(implode(', ', $model->getErrorSummary(true)))]));
     }
 
     return $this->render('configure', [

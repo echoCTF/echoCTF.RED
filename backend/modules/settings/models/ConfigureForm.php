@@ -842,6 +842,9 @@ class ConfigureForm extends Model
 
   public function save()
   {
+    if (!$this->validate(['profile_settings_fields'])) {
+      return false;
+    }
     foreach ($this->keys as $id) {
       $sysconfig = Sysconfig::findOne($id);
       if (!$sysconfig) {
