@@ -68,7 +68,7 @@ Stripe only asks for a reason when a player cancels through the Stripe customer 
 
 1. Go to Settings -> Customer portal <https://dashboard.stripe.com/settings/billing/portal>
 2. Under the cancel subscription option, make sure **Cancellation reason** is enabled and select the reasons the players will see
-3. Players cancel through the **Stripe Portal** link of the subscriptions page. The platform's own cancel action (`cancel-subscription`) sets the subscription to cancel at the end of the period without asking for a reason, so such cancellations have no feedback
+3. Players cancel with the **Cancel subscription** button of the subscriptions page, which sends them straight to the cancellation page of the Stripe portal (`cancel-subscription` creates a portal session with `flow_data[type]=subscription_cancel`), or through the **Stripe Portal** link. When the cancellation takes effect, immediately or at the end of the period, is set in the portal settings
 4. Stripe sends the reason in the `cancellation_details` of the subscription. The webhook stores it in the `subscription_cancellation` table, one row per subscription, and the backend lists it under Sales -> Subscription Cancellations
 5. To fill the table with the cancellations that Stripe already has run `./backend/yii sales/pull-cancellations`, subscriptions canceled before reasons were enabled have no feedback to pull
 
