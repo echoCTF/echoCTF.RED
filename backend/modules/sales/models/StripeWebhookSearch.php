@@ -11,6 +11,9 @@ use app\modules\sales\models\StripeWebhook;
  */
 class StripeWebhookSearch extends StripeWebhook
 {
+    /** @var bool only the events that failed */
+    public $failed;
+
     /**
      * {@inheritdoc}
      */
@@ -18,7 +21,8 @@ class StripeWebhookSearch extends StripeWebhook
     {
         return [
             [['id'], 'integer'],
-            [['type', 'object', 'object_id', 'ts'], 'safe'],
+            [['type', 'object', 'object_id', 'event_id', 'error', 'ts'], 'safe'],
+            [['failed'], 'boolean'],
         ];
     }
 
@@ -64,7 +68,13 @@ class StripeWebhookSearch extends StripeWebhook
         $query->andFilterWhere(['like', 'type', $this->type])
         ->andFilterWhere(['like', 'ts', $this->ts])
         ->andFilterWhere(['like', 'object_id', $this->object_id])
+        ->andFilterWhere(['like', 'event_id', $this->event_id])
+        ->andFilterWhere(['like', 'error', $this->error])
         ->andFilterWhere(['like', 'object', $this->object]);
+        if ($this->failed) {
+            $query->andWhere(['not', ['error' => null]]);
+        }
+
         $dataProvider->setSort([
              'defaultOrder' => ['ts'=>SORT_DESC,'id'=>SORT_DESC]]);
         return $dataProvider;

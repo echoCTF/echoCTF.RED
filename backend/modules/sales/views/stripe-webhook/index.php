@@ -16,6 +16,7 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
+        <?= Html::a(Yii::t('app', 'Failed only'), ['index', 'StripeWebhookSearch' => ['failed' => 1]], ['class' => 'btn btn-warning']) ?>
         <?= Html::a(Yii::t('app', 'Truncate'), ['truncate'], [
             'class' => 'btn btn-danger',
             'data' => [
@@ -48,6 +49,16 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
               'attribute'=>'object',
               'format'=>'raw',
               'value'=>function($model) { return sprintf("<small><pre>%s</pre></small>",Html::encode(substr($model->object,0,80)));}
+            ],
+            [
+              'attribute'=>'event_id',
+              'format'=>'raw',
+              'value'=>function($model) { return sprintf("<small>%s</small>",Html::encode($model->event_id));}
+            ],
+            [
+              'attribute'=>'error',
+              'format'=>'raw',
+              'value'=>function($model) { return $model->error===null ? null : sprintf('<small class="text-danger">%s</small>',Html::encode(substr($model->error,0,80)));}
             ],
             'ts',
 

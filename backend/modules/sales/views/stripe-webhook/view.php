@@ -34,6 +34,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'id',
             'type',
             'object_id',
+            'event_id',
+            'error:ntext',
             [
               'attribute'=>'object',
               'format'=>'markdownJson',
