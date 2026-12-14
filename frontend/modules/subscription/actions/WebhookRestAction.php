@@ -305,10 +305,20 @@ class WebhookRestAction extends \yii\rest\Action
         if ($object->status === 'succeeded') {
           try {
             $player = Player::findOne(['stripe_customer_id' => $object->customer]);
+            $fingerprint = null;
+            try {
+              if (!empty($object->latest_charge)) {
+                $charge = \Stripe\Charge::retrieve(is_string($object->latest_charge) ? $object->latest_charge : $object->latest_charge->id);
+                $fingerprint = $charge->payment_method_details->card->fingerprint ?? null;
+              }
+            } catch (\Throwable $e) {
+              Yii::error($e);
+            }
             if ($player !== null)
               Yii::$app->db->createCommand()->insert('player_payment_history', [
                 'payment_id' => $object->id,
                 'player_id' => $player->id,
+                'card_fingerprint' => $fingerprint,
                 'amount' => $object->amount,
                 'metadata' => \yii\helpers\Json::encode($object, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
                 'created_at' => new Expression('NOW()'),
@@ -326,6 +336,7 @@ class WebhookRestAction extends \yii\rest\Action
             Yii::$app->db->createCommand()->insert('player_payment_history', [
               'payment_id' => $object->id,
               'player_id' => $player->id,
+              'card_fingerprint' => $object->payment_method_details->card->fingerprint ?? null,
               'amount' => -$object->amount,
               'metadata' => \yii\helpers\Json::encode($object, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
               'created_at' => new Expression('NOW()'),
