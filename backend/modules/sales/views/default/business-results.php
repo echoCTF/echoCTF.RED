@@ -9,6 +9,13 @@ use yii\helpers\Html;
 $this->title = Yii::t('app', 'Business Results');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Sales Dashboard'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
+yii\bootstrap5\Modal::begin([
+    'title' => '<h2><i class="bi bi-info-circle-fill"></i> '.Html::encode($this->title).' Help</h2>',
+    'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
+  'options'=>['class'=>'modal-lg']
+]);
+echo yii\helpers\Markdown::process($this->render('help/business-results.md'), 'gfm');
+yii\bootstrap5\Modal::end();
 
 $metrics = [
   'vpn' => Yii::t('app', 'VPN connected players'),
