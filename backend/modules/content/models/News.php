@@ -16,6 +16,7 @@ use app\components\WebhookTrigger as Webhook;
  * @property string|null $category
  * @property string|null $created_at
  * @property string|null $updated_at
+ * @property string|null $mailed_at
  */
 class News extends \yii\db\ActiveRecord
 {
@@ -46,6 +47,8 @@ class News extends \yii\db\ActiveRecord
     {
         return [
             [['created_at', 'updated_at'], 'safe'],
+            [['mailed_at'], 'default', 'value' => null],
+            [['mailed_at'], 'datetime', 'format' => 'php:Y-m-d H:i:s'],
             [['title', 'category'], 'string', 'max' => 255],
             [['body'], 'string'],
         ];
@@ -63,6 +66,7 @@ class News extends \yii\db\ActiveRecord
             'category' => Yii::t('app', 'Category'),
             'created_at' => Yii::t('app', 'Created At'),
             'updated_at' => Yii::t('app', 'Updated At'),
+            'mailed_at' => Yii::t('app', 'Mailed At'),
         ];
     }
 

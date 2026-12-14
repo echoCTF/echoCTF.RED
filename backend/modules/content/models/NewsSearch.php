@@ -18,7 +18,7 @@ class NewsSearch extends News
     {
         return [
             [['id'], 'integer'],
-            [['title', 'category', 'created_at', 'updated_at'], 'safe'],
+            [['title', 'category', 'created_at', 'updated_at', 'mailed_at'], 'safe'],
         ];
     }
 
@@ -64,6 +64,7 @@ class NewsSearch extends News
         $query->andFilterWhere(['like', 'title', $this->title])
             ->andFilterWhere(['like', 'created_at', $this->created_at])
             ->andFilterWhere(['like', 'updated_at', $this->updated_at])
+            ->andFilterWhere(['like', 'mailed_at', $this->mailed_at])
             ->andFilterWhere(['like', 'category', $this->category]);
 
         $dataProvider->setSort(['defaultOrder' => ['id'=>SORT_DESC],]);

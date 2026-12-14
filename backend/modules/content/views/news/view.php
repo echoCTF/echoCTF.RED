@@ -39,6 +39,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'category',
             'created_at:datetime',
             'updated_at:datetime',
+            'mailed_at:datetime',
         ],
     ]) ?>
 

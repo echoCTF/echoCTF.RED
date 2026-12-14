@@ -38,6 +38,7 @@ yii\bootstrap5\Modal::end();
             'category',
             'created_at',
             'updated_at',
+            'mailed_at',
             [
               'class' => 'yii\grid\ActionColumn',
               'template' => '{view} {update} {delete} {discord}',
