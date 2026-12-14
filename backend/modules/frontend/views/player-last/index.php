@@ -49,6 +49,7 @@ yii\bootstrap5\Modal::end();
               'attribute'=>'signup_ip',
               'value'=>function($model) {return $model->signup_ip === NULL ? null : long2ip($model->signup_ip);},
             ],
+            'signup_source',
             [
               'attribute'=>'signin_ip',
               'value'=>function($model) {return $model->signin_ip === NULL ? null : long2ip($model->signin_ip);},

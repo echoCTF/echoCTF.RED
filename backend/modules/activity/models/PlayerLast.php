@@ -39,6 +39,7 @@ class PlayerLast extends \yii\db\ActiveRecord
       [['signup_ipoctet', 'signin_ipoctet', 'vpn_local_address_octet', 'vpn_remote_address_octet'], 'ip'],
 
       [['vpn_remote_address', 'vpn_local_address', 'signup_ip', 'signin_ip'], 'integer'],
+      [['signup_source'], 'string', 'max' => 64],
     ];
   }
 
@@ -55,6 +56,7 @@ class PlayerLast extends \yii\db\ActiveRecord
       'vpn_local_address' => 'Vpn Local Address',
       'signin_ip' => 'Signin IP',
       'signup_ip' => 'Signup IP',
+      'signup_source' => 'Signup source',
     ];
   }
   public function resetVPN()

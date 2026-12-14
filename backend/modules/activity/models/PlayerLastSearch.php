@@ -25,7 +25,7 @@ class PlayerLastSearch extends PlayerLast
         return [
             [['id','duplicates'], 'integer'],
             [['vpn_remote_address', 'vpn_local_address', 'signup_ip','signin_ip'],'filter','filter'=>'trim'],
-            [['on_pui', 'on_vpn', 'vpn_remote_address', 'vpn_local_address', 'signup_ip','signin_ip', 'username','ts'], 'safe'],
+            [['on_pui', 'on_vpn', 'vpn_remote_address', 'vpn_local_address', 'signup_ip','signin_ip', 'signup_source', 'username','ts'], 'safe'],
             [['excludeShared'], 'boolean'],
         ];
     }
@@ -248,6 +248,7 @@ class PlayerLastSearch extends PlayerLast
         //$query->andFilterWhere(['=', 'player_last.signup_ip', $this->signup_ip]);
         //$query->orFilterWhere(['like', 'INET_NTOA(player_last.signup_ip)', $this->signup_ip]);
 
+        $query->andFilterWhere(['like', 'player_last.signup_source', $this->signup_source]);
         $query->andFilterWhere(['like', 'player.username', $this->username]);
         $query->andFilterWhere(['like', 'player_last.on_pui', $this->on_pui]);
         $query->andFilterWhere(['like', 'player_last.on_vpn', $this->on_vpn]);
