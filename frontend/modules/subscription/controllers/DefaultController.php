@@ -83,6 +83,26 @@ class DefaultController extends \app\components\BaseController
   }
 
   /**
+   * Record a subscription funnel event, a failure here never breaks the page
+   * @param string $type page_view, impression or checkout_start
+   * @param array $priceIds the prices the event refers to, [null] for none
+   */
+  protected function trackEvent(string $type, array $priceIds = [null])
+  {
+    try {
+      $rows = [];
+      foreach ($priceIds as $priceId) {
+        $rows[] = [\Yii::$app->user->id, $type, $priceId, new \yii\db\Expression('NOW()')];
+      }
+      if ($rows !== []) {
+        \Yii::$app->db->createCommand()->batchInsert('subscription_event', ['player_id', 'type', 'price_id', 'created_at'], $rows)->execute();
+      }
+    } catch (\Throwable $e) {
+      Yii::error($e->getMessage());
+    }
+  }
+
+  /**
    * Renders the available subscription packages
    * @return string
    */
@@ -107,6 +127,22 @@ class DefaultController extends \app\components\BaseController
       'query' => $subscriptions,
       'pagination' => false,
     ]);
+
+    $this->trackEvent('page_view');
+    $shown = [];
+    if ($mine === null || !$mine->active) {
+      foreach ($subscriptionsProvider->getModels() as $product) {
+        foreach ($product->prices as $price) {
+          $shown[] = $price->id;
+        }
+      }
+    }
+    foreach ($productsProvider->getModels() as $product) {
+      foreach ($product->prices as $price) {
+        $shown[] = $price->id;
+      }
+    }
+    $this->trackEvent('impression', $shown);
 
     return $this->render('index', [
       'subscriptionsProvider' => $subscriptionsProvider,
@@ -261,6 +297,7 @@ class DefaultController extends \app\components\BaseController
         'customer' => $cid,
         'metadata' => ['player_id' => Yii::$app->user->id, 'profile_id' => Yii::$app->user->identity->profile->id, 'price_id' => $priceId]
       ]);
+      $this->trackEvent('checkout_start', [$priceId]);
     } catch (\Throwable $e) {
       \Yii::$app->response->statusCode = 403;
       if (empty($cid))
