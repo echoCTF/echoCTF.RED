@@ -45,6 +45,13 @@ $this->params['breadcrumbs'][] = $this->title;
           return $model->amount / 100;
         }
       ],
+      [
+        'attribute' => 'card_fingerprint',
+        'format' => 'raw',
+        'value' => function ($model) {
+          return '<small>' . Html::encode($model->card_fingerprint) . '</small>';
+        }
+      ],
       'created_at',
       [
         'class' => ActionColumn::className(),

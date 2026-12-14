@@ -13,6 +13,7 @@ use app\modules\frontend\models\Player;
  * @property string $payment_id
  * @property int|null $amount
  * @property string|null $metadata
+ * @property string|null $card_fingerprint
  * @property string|null $created_at
  */
 class PlayerPaymentHistory extends \yii\db\ActiveRecord
@@ -37,6 +38,7 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
       [['amount'], 'default', 'value' => 0],
       [['player_id', 'payment_id', 'amount'], 'required'],
       [['amount', 'player_id'], 'integer'],
+      [['card_fingerprint'], 'string', 'max' => 64],
       [['metadata', 'created_at'], 'safe'],
     ];
   }
@@ -53,6 +55,7 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
       'price_id' => Yii::t('app', 'Price ID'),
       'amount' => Yii::t('app', 'Amount'),
       'metadata' => Yii::t('app', 'Metadata'),
+      'card_fingerprint' => Yii::t('app', 'Card fingerprint'),
       'created_at' => Yii::t('app', 'Created At'),
     ];
   }

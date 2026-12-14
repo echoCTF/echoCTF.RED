@@ -33,6 +33,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'payment_id',
             'player_id',
             'amount',
+            'card_fingerprint',
             'metadata:markdownJsonPretty',
             'created_at',
         ],
