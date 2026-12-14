@@ -111,6 +111,14 @@ $this->registerJs(
     </div>
 <?php endif;?>
 
+<?php if ($model->_cf('mail_optin')):?>
+    <div class="row">
+      <div class="col-lg-12">
+        <?=$form->field($model, 'mail_optin')->checkBox(['label'=>'I want to receive emails from '.Html::encode(Yii::$app->sys->event_name)])->Label('<i class="fas fa-envelope"></i> Emails')?>
+      </div>
+    </div>
+<?php endif;?>
+
     <div class="form-group">
         <?=Html::submitButton(Yii::t('app', 'Update Profile'), ['class' => 'btn btn-info pull-right']) ?>
     </div>
