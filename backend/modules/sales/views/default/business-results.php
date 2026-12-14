@@ -5,6 +5,8 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var array $months the last 12 months as Y-m, newest first */
 /** @var array $data counts per metric and Y-m */
+/** @var int|null $year the selected year, null for the last 12 months */
+/** @var array $years the years that can be selected */
 
 $this->title = Yii::t('app', 'Business Results');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Sales Dashboard'), 'url' => ['index']];
@@ -30,6 +32,11 @@ $cell = function ($now, $before) {
 ?>
 <div class="business-results">
   <h1><?= Html::encode($this->title) ?></h1>
+  <?= Html::beginForm(['business-results'], 'get', ['class' => 'mb-3']) ?>
+    <?= Html::dropDownList('year', $year, $years, ['prompt' => Yii::t('app', 'Last 12 months'), 'class' => 'form-select d-inline-block w-auto']) ?>
+    <?= Html::submitButton(Yii::t('app', 'Show'), ['class' => 'btn btn-primary']) ?>
+    <?= Html::a(Yii::t('app', 'Export CSV'), ['export-business-results', 'year' => $year], ['class' => 'btn btn-warning']) ?>
+  <?= Html::endForm() ?>
   <table class="table table-striped table-sm">
     <thead>
       <tr>
