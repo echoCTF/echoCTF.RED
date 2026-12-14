@@ -122,6 +122,8 @@ Currently the following webhook types are used
 
 `customer.subscription.updated` and `customer.subscription.deleted` also store the cancellation reason, feedback and comment of the subscription (see [Cancellation reasons](#cancellation-reasons)).
 
+Events that the webhook missed or failed to apply can be replayed with `./frontend/yii webhook/replay`, see [Frontend Webhook command](console-commands/Frontend_Webhook.md).
+
 ### VIP subscriptions (`sub_vip`)
 
 1. The update and customer portal card is not shown for a `sub_vip` subscription
