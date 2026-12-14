@@ -81,6 +81,26 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
   }
 
   /**
+   * The fingerprint of the card a payment was made with
+   * @param \Stripe\StripeClient $stripe
+   * @param \Stripe\PaymentIntent $payment
+   * @return string|null null when the payment has no card charge or Stripe cannot be reached
+   */
+  protected static function stripeCardFingerprint($stripe, $payment)
+  {
+    if (empty($payment->latest_charge)) {
+      return null;
+    }
+    try {
+      $charge = $stripe->charges->retrieve(is_string($payment->latest_charge) ? $payment->latest_charge : $payment->latest_charge->id);
+      return $charge->payment_method_details->card->fingerprint ?? null;
+    } catch (\Throwable $e) {
+      \Yii::error($e->getMessage());
+      return null;
+    }
+  }
+
+  /**
    * Fetch stripe payments
    */
   public static function FetchStripePayments()
@@ -93,6 +113,19 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
       if ($payment->status !== 'succeeded') {
         continue;
       }
+      $existing = PlayerPaymentHistory::findOne(['payment_id' => $payment->id]);
+      if ($existing !== null) {
+        // Already recorded, fill the card fingerprint of the ones that do not have it
+        if ($existing->card_fingerprint === null) {
+          $fingerprint = self::stripeCardFingerprint($stripe, $payment);
+          if ($fingerprint !== null) {
+            $existing->updateAttributes(['card_fingerprint' => $fingerprint]);
+            if (\Yii::$app instanceof \yii\console\Application)
+              printf("Updated card fingerprint of payment %s\n", $payment->id);
+          }
+        }
+        continue;
+      }
       $filter = ['stripe_customer_id' => $payment->customer];
       $player = Player::findOne($filter);
 
@@ -100,6 +133,7 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
         $pph = new PlayerPaymentHistory([
           'player_id' => $player->id,
           'payment_id' => $payment->id,
+          'card_fingerprint' => self::stripeCardFingerprint($stripe, $payment),
           'amount' => $payment->amount,
           'metadata' => \yii\helpers\Json::encode($payment, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
           'created_at' => new \yii\db\Expression('FROM_UNIXTIME(:ts)', ['ts' => $payment->created]),
@@ -128,6 +162,7 @@ class PlayerPaymentHistory extends \yii\db\ActiveRecord
         $pph = new PlayerPaymentHistory([
           'player_id' => $pp->player_id,
           'payment_id' => $refund->id,
+          'card_fingerprint' => $pp->card_fingerprint,
           'amount' => - ($refund->amount),
           'metadata' => \yii\helpers\Json::encode($refund, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
           'created_at' => new \yii\db\Expression('FROM_UNIXTIME(:ts)', ['ts' => $refund->created]),

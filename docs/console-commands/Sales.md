@@ -29,7 +29,7 @@ Process expired player products
 Usage: `./backend/yii sales/expired-player-products`
 
 ## Import payments from Stripe
-Import all payments from Stripe
+Import all payments from Stripe. Payments that are already recorded are not imported again, the ones without a card fingerprint get it from Stripe (one extra Stripe request per payment), which fills in the fingerprint of past payments for the Shared Payments page.
 
 Usage: `./backend/yii sales/stripe-import-payments`
 
