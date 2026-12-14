@@ -169,6 +169,8 @@ class SignupForm extends Model
 
     $ip = ip2long(\Yii::$app->request->userIp);
     $player->profile->last->signup_ip = $ip === false ? null : $ip;
+    $player->profile->last->signup_source = Yii::$app->getSession()->get('signup_source');
+    Yii::$app->getSession()->remove('signup_source');
     $player->profile->last->save();
 
     if (Yii::$app->getSession()->get('referred_by') !== null) {
