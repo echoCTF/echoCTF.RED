@@ -24,6 +24,40 @@ class WebhookRestAction extends \yii\rest\Action
   public $modelClass = "\app\modules\subscription\models\PlayerSubscription";
   public $serializer = 'yii\rest\Serializer';
 
+  /**
+   * Keep the cancellation reason, feedback and comment Stripe sends with a
+   * canceled subscription, one row per subscription
+   */
+  protected function recordCancellation($object)
+  {
+    try {
+      $details = $object->cancellation_details ?? null;
+      if ($details === null || ($details->reason ?? null) === null) {
+        return;
+      }
+      $player = Player::findOne(['stripe_customer_id' => $object->customer]);
+      if ($player === null) {
+        return;
+      }
+      \Yii::$app->db->createCommand()->upsert('subscription_cancellation', [
+        'player_id' => $player->id,
+        'subscription_id' => $object->id,
+        'reason' => $details->reason,
+        'feedback' => $details->feedback ?? null,
+        'comment' => $details->comment ?? null,
+        'created_at' => new Expression('NOW()'),
+        'updated_at' => new Expression('NOW()'),
+      ], [
+        'reason' => $details->reason,
+        'feedback' => $details->feedback ?? null,
+        'comment' => $details->comment ?? null,
+        'updated_at' => new Expression('NOW()'),
+      ])->execute();
+    } catch (\Throwable $e) {
+      Yii::error($e);
+    }
+  }
+
   public function run()
   {
 
@@ -66,6 +100,7 @@ class WebhookRestAction extends \yii\rest\Action
         }
         // message received when subscription created, renewed or canceled
       case 'customer.subscription.updated':
+        $this->recordCancellation($object);
         $player = Player::findOne(['stripe_customer_id' => $object->customer]);
         if ($player === null) {
           \Yii::$app->response->statusCode = 400;
@@ -152,6 +187,7 @@ class WebhookRestAction extends \yii\rest\Action
        * When a subscription is deleted completely then cancel it on our systems
        */
       case 'customer.subscription.deleted':
+        $this->recordCancellation($object);
         $transaction = \Yii::$app->db->beginTransaction();
         try {
           Subscription::cancel($object);
