@@ -209,6 +209,7 @@ class ConfigureForm extends Model
   public $audit_python;
   public $profile_improvements_disabled;
   public $profile_settings_fields;
+  public $disable_release_announcements;
 
   public $keys = [
     'target_days_updated',
@@ -390,6 +391,7 @@ class ConfigureForm extends Model
     'audit_python',
     'profile_improvements_disabled',
     'profile_settings_fields',
+    'disable_release_announcements',
   ];
 
   /**
@@ -681,6 +683,7 @@ class ConfigureForm extends Model
         'writeups_use_require_xp',
         'disable_stream_tweet',
         'profile_improvements_disabled',
+        'disable_release_announcements',
       ], 'boolean'],
     ];
   }
@@ -750,6 +753,7 @@ class ConfigureForm extends Model
       'failed_claim_scan_players' => 'Failed claim scan players per run',
       'trusted_proxies' => 'Trusted proxies',
       'profile_settings_fields' => 'Profile settings fields',
+      'disable_release_announcements' => 'Disable release announcements',
       'proxy_ip_header' => 'Proxy client IP header',
       'team_encrypted_claims_allowed' => 'Team claims',
       'module_smartcity_disabled' => 'Disable SmartCity module',

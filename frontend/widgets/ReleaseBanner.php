@@ -17,7 +17,7 @@ class ReleaseBanner extends Widget
 {
   public function run()
   {
-    if (Yii::$app->user->isGuest) {
+    if (Yii::$app->user->isGuest || Yii::$app->sys->disable_release_announcements) {
       return '';
     }
     $news = Yii::$app->db->cache(function () {

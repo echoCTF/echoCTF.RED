@@ -23,6 +23,10 @@ class ReleaseController extends Controller
    */
   public function actionMail()
   {
+    if (Yii::$app->sys->disable_release_announcements) {
+      echo "Release announcements are disabled.\n";
+      return ExitCode::OK;
+    }
     $news = (new Query())->from('news')
       ->where(['like', 'category', 'new-target.svg'])
       ->andWhere(['mailed_at' => null])
