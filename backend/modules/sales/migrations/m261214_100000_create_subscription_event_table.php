@@ -3,8 +3,7 @@
 use yii\db\Migration;
 
 /**
- * Funnel events of the subscription page: page views, product (price)
- * impressions and checkout starts.
+ * Funnel events of the subscription page: page views and checkout starts.
  */
 class m261214_100000_create_subscription_event_table extends Migration
 {
