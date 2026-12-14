@@ -37,3 +37,10 @@ Usage: `./backend/yii sales/stripe-import-payments`
 Import all refumds from Stripe associated with an existing payment.
 
 Usage: `./backend/yii sales/stripe-import-refunds`
+
+## Pull cancellations from Stripe
+Pull the cancellation reason, feedback and comment of the subscriptions Stripe already has (canceled ones and the ones set to cancel at the end of the period) into the `subscription_cancellation` table.
+A subscription has one row, so running it again only refreshes the rows. Pass `1` for a dry run that only prints what would be stored.
+Reasons are only available for cancellations made through the Stripe customer portal with **Cancellation reason** enabled, see [Stripe](../Stripe.md#cancellation-reasons).
+
+Usage: `./backend/yii sales/pull-cancellations [dryRun]`

@@ -49,6 +49,7 @@ We assume you have a stripe account already configured for your business.
   - Allow customers to update subscription quantities
   - Prorate subscription updates: Issue invoice immediately
   - Products: add existing products and add restrictions to _Limit quantity to 1_
+  - Allow customers to cancel subscriptions and enable **Cancellation reason**, then pick the reasons your players can choose from (see [Cancellation reasons](#cancellation-reasons))
   - Business Information details
 
 ### 3. Configure automatic emails on purchases
@@ -61,6 +62,16 @@ We assume you have a stripe account already configured for your business.
     - Successful payments
     - Refunds
 
+## Cancellation reasons
+
+Stripe only asks for a reason when a player cancels through the Stripe customer portal, so the reasons come from the portal settings.
+
+1. Go to Settings -> Customer portal <https://dashboard.stripe.com/settings/billing/portal>
+2. Under the cancel subscription option, make sure **Cancellation reason** is enabled and select the reasons the players will see
+3. Players cancel through the **Stripe Portal** link of the subscriptions page. The platform's own cancel action (`cancel-subscription`) sets the subscription to cancel at the end of the period without asking for a reason, so such cancellations have no feedback
+4. Stripe sends the reason in the `cancellation_details` of the subscription. The webhook stores it in the `subscription_cancellation` table, one row per subscription, and the backend lists it under Sales -> Subscription Cancellations
+5. To fill the table with the cancellations that Stripe already has run `./backend/yii sales/pull-cancellations`, subscriptions canceled before reasons were enabled have no feedback to pull
+
 ## Backed Sales Module
 
 The backend provides visibility to the Stripe data through the sales module. The details provided are
@@ -71,6 +82,7 @@ The backend provides visibility to the Stripe data through the sales module. The
 4. Prices
 5. Product Networks
 6. Webhook
+7. Subscription Cancellations (the reason, feedback and comment players gave when canceling)
 
 ### VIP subscriptions (`sub_vip`)
 
@@ -107,6 +119,8 @@ Currently the following webhook types are used
 - _`invoice.payment_failed`_ currently disabled
 - _`checkout.session.completed`_ currently disabled
 - _`invoice.paid`_ currently disabled
+
+`customer.subscription.updated` and `customer.subscription.deleted` also store the cancellation reason, feedback and comment of the subscription (see [Cancellation reasons](#cancellation-reasons)).
 
 ### VIP subscriptions (`sub_vip`)
 
