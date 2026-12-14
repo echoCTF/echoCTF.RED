@@ -43,7 +43,7 @@ class ReleaseController extends Controller
     $txt = '';
     $html = '';
     foreach ($news as $n) {
-      $url = sprintf('https://%s/dashboard/news?id=%d', $domain, $n['id']);
+      $url = sprintf('https://%s/dashboard/news/%d', $domain, $n['id']);
       $txt .= $n['title'] . ' ' . $url . "\n";
       $html .= '<p><a href="' . \yii\helpers\Html::encode($url) . '">' . \yii\helpers\Html::encode($n['title']) . '</a></p>';
     }
