@@ -23,6 +23,9 @@ class WebhookRestAction extends \yii\rest\Action
 {
   public $modelClass = "\app\modules\subscription\models\PlayerSubscription";
   public $serializer = 'yii\rest\Serializer';
+  /** @var int the status of the last processed event */
+  public $statusCode = 200;
+  private $webhookId = null;
 
   /**
    * Keep the cancellation reason, feedback and comment Stripe sends with a
@@ -79,18 +82,55 @@ class WebhookRestAction extends \yii\rest\Action
         $webhookSecret
       );
     } catch (\Throwable $e) {
-      \Yii::$app->response->statusCode = 403;
+      $this->setStatus(403);
       Yii::error($e);
       return ['error' => $e->getMessage()];
     }
+    return $this->processEvent($event);
+  }
+
+  /**
+   * Apply a verified Stripe event and keep the error of a failed one on its
+   * stripe_webhook row
+   * @param \Stripe\Event $event
+   * @param int|null $webhookId the stripe_webhook row of a failed event that is replayed
+   * @return array the response body, with an 'error' key on failure
+   */
+  public function processEvent($event, $webhookId = null)
+  {
+    $this->statusCode = 200;
+    $this->webhookId = null;
+    $result = $this->handleEvent($event, $webhookId);
+    if (isset($result['error']) && $this->webhookId !== null) {
+      \Yii::$app->db->createCommand()->update('stripe_webhook', ['error' => (string)$result['error']], ['id' => $this->webhookId])->execute();
+    }
+    return $result;
+  }
+
+  protected function setStatus(int $code)
+  {
+    $this->statusCode = $code;
+    if (\Yii::$app->response instanceof \yii\web\Response) {
+      \Yii::$app->response->statusCode = $code;
+    }
+  }
+
+  protected function handleEvent($event, $webhookId = null)
+  {
     $type = $event['type'];
     $object = $event['data']['object'];
-    \Yii::$app->db->createCommand()->insert('stripe_webhook', [
-      'type' => $type,
-      'object' => $object,
-      'object_id' => $object->id
-    ])->execute();
-    $webhookId = \Yii::$app->db->getLastInsertID();
+    if ($webhookId === null) {
+      \Yii::$app->db->createCommand()->insert('stripe_webhook', [
+        'type' => $type,
+        'object' => $object,
+        'object_id' => $object->id,
+        'event_id' => $event['id'],
+      ])->execute();
+      $webhookId = \Yii::$app->db->getLastInsertID();
+    } else {
+      \Yii::$app->db->createCommand()->update('stripe_webhook', ['error' => null], ['id' => $webhookId])->execute();
+    }
+    $this->webhookId = $webhookId;
 
     switch ($type) {
       // Checkout can create the subscription already active, without a later updated event
@@ -103,7 +143,7 @@ class WebhookRestAction extends \yii\rest\Action
         $this->recordCancellation($object);
         $player = Player::findOne(['stripe_customer_id' => $object->customer]);
         if ($player === null) {
-          \Yii::$app->response->statusCode = 400;
+          $this->setStatus(400);
           return ['error' => 'No such customer exists on the platform.'];
         }
         $ps = PlayerSubscription::find()->where(['player_id' => $player->id])->one();
@@ -148,7 +188,7 @@ class WebhookRestAction extends \yii\rest\Action
           $transaction->commit();
         } catch (\Throwable $e) {
           $transaction->rollBack();
-          \Yii::$app->response->statusCode = 403;
+          $this->setStatus(403);
           Yii::error($e);
           return ['error' => $e->getMessage()];
         }
@@ -174,11 +214,11 @@ class WebhookRestAction extends \yii\rest\Action
           $transaction->commit();
         } catch (\Stripe\Exception\InvalidRequestException $e) {
           $transaction->rollBack();
-          \Yii::$app->response->statusCode = 403;
+          $this->setStatus(403);
           return ['error' => $e->getMessage()];
         } catch (\Throwable $e) {
           $transaction->rollBack();
-          \Yii::$app->response->statusCode = 403;
+          $this->setStatus(403);
           Yii::error($e);
           return ['error' => $e->getMessage()];
         }
@@ -194,7 +234,7 @@ class WebhookRestAction extends \yii\rest\Action
           $transaction->commit();
         } catch (\yii\base\UserException $e) {
           $transaction->rollBack();
-          \Yii::$app->response->statusCode = 403;
+          $this->setStatus(403);
           Yii::error($e);
           return ['error' => $e->getMessage()];
         }
@@ -254,7 +294,7 @@ class WebhookRestAction extends \yii\rest\Action
           }
           \Yii::$app->db->createCommand()->update('stripe_webhook', ['processed_at' => new Expression('NOW()')], ['id' => $webhookId])->execute();
         } catch (\Throwable $e) {
-          \Yii::$app->response->statusCode = 403;
+          $this->setStatus(403);
           \Yii::error($e);
           return ['error' => $e->getMessage()];
         }
@@ -321,7 +361,7 @@ class WebhookRestAction extends \yii\rest\Action
             }
             \Yii::$app->db->createCommand()->update('stripe_webhook', ['processed_at' => new Expression('NOW()')], ['id' => $webhookId])->execute();
           } catch (\Throwable $e) {
-            \Yii::$app->response->statusCode = 403;
+            $this->setStatus(403);
             \Yii::error($e);
             return ['error' => $e->getMessage()];
           }
