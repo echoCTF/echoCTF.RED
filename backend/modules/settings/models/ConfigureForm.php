@@ -12,6 +12,26 @@ use yii\behaviors\AttributeTypecastBehavior;
  */
 class ConfigureForm extends Model
 {
+  /** The fields the player profile settings page knows, see frontend SettingsForm */
+  const PROFILE_SETTINGS_FIELDS = [
+    'avatar',
+    'bio',
+    'country',
+    'discord',
+    'echoctf',
+    'email',
+    'fullname',
+    'github',
+    'htb',
+    'mail_optin',
+    'pending_progress',
+    'twitch',
+    'twitter',
+    'username',
+    'visibility',
+    'youtube',
+  ];
+
   public $teams;
   public $team_required;
   public $members_per_team;
@@ -188,6 +208,7 @@ class ConfigureForm extends Model
   public $audit_tools_path;
   public $audit_python;
   public $profile_improvements_disabled;
+  public $profile_settings_fields;
 
   public $keys = [
     'target_days_updated',
@@ -368,6 +389,7 @@ class ConfigureForm extends Model
     'audit_tools_path',
     'audit_python',
     'profile_improvements_disabled',
+    'profile_settings_fields',
   ];
 
   /**
@@ -425,6 +447,7 @@ class ConfigureForm extends Model
         'moderator_home',
         'verifymail_key',
         'profile_card_disabled_actions',
+        'profile_settings_fields',
         'target_restart_log_interval',
         'stripe_url_prefix',
         'event_finished_path',
@@ -484,6 +507,7 @@ class ConfigureForm extends Model
         'moderator_home',
         'verifymail_key',
         'profile_card_disabled_actions',
+        'profile_settings_fields',
         'target_restart_log_interval',
         'stripe_url_prefix',
         'event_finished_path',
@@ -547,6 +571,7 @@ class ConfigureForm extends Model
       [['claim_lockout_wrong', 'claim_lockout_window'], 'integer', 'min' => 1],
       ['claim_lockout_duration', 'integer', 'min' => 0],
       ['trusted_proxies', 'validateTrustedProxies'],
+      ['profile_settings_fields', 'validateProfileSettingsFields'],
       ['proxy_ip_header', 'match', 'pattern' => '/^[A-Za-z0-9-]+$/', 'message' => 'Header name can only contain letters, digits and dashes.'],
       [[
         'online_timeout',
@@ -724,6 +749,7 @@ class ConfigureForm extends Model
       'failed_claim_lookup_timeout' => 'Failed claim lookup timeout',
       'failed_claim_scan_players' => 'Failed claim scan players per run',
       'trusted_proxies' => 'Trusted proxies',
+      'profile_settings_fields' => 'Profile settings fields',
       'proxy_ip_header' => 'Proxy client IP header',
       'team_encrypted_claims_allowed' => 'Team claims',
       'module_smartcity_disabled' => 'Disable SmartCity module',
@@ -790,6 +816,22 @@ class ConfigureForm extends Model
       $range = trim($range);
       if (!$validator->validate($range)) {
         $this->addError($attribute, "\"$range\" is not an IP address or CIDR range.");
+      }
+    }
+  }
+
+  /**
+   * Checks that profile_settings_fields is a comma separated list of fields the profile settings page knows.
+   *
+   * @param string $attribute the attribute being validated
+   * @return void
+   */
+  public function validateProfileSettingsFields($attribute)
+  {
+    foreach (explode(',', (string) $this->$attribute) as $field) {
+      $field = trim($field);
+      if ($field !== '' && !in_array($field, self::PROFILE_SETTINGS_FIELDS, true)) {
+        $this->addError($attribute, "\"$field\" is not a profile settings field.");
       }
     }
   }
