@@ -54,6 +54,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `team_encrypted_claims_allowed`: Should we allow claims of flags across teams?
 * `target_metadata_visible`: Whether or not metadata will be visible to normal players. Admins get to see the metadata no matter this settting.
 * `disable_stream_tweet`: Whether the ability to tweed individual stream messages is disabled
+* `disable_release_announcements`: Disables the new target banner on the frontend and the release emails (`./frontend/yii release/mail`). Empty (default) means they are enabled. See [Release announcements](console-commands/Frontend_Release.md)
 * `event_finished`: Whether or not the event has finished.
 * `apply_abuse_penalties`: Whether or not to apply abuse penalties at the end of an event. This applies both failed claims as well as `abuse` table points.
 

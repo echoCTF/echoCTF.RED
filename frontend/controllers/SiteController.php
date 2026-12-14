@@ -211,6 +211,10 @@ class SiteController extends \app\components\BaseController
    */
   public function actionRegister()
   {
+    $src = Yii::$app->request->get('src');
+    if (is_string($src) && preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $src)) {
+      Yii::$app->getSession()->set('signup_source', $src);
+    }
     $model = new SignupForm();
     $transaction = null;
     try {

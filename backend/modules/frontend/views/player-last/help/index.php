@@ -8,5 +8,6 @@ The displayed fields include:
 * `Vpn Remote Address`: The remote IP of the player's VPN connection
 * `Vpn Local Address`: The local IP assigned to the player's VPN session
 * `Signup IP`: The IP the player signed up from
+* `Signup Source`: Where the player came from when registering, taken from the `src` parameter of the registration link (eg `/register?src=hackmex`). Empty for organic registrations
 * `Signin IP`: The IP the player last signed in from
 * `Ts`: Timestamp of the record

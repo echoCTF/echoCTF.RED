@@ -151,6 +151,8 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-3"><?= $form->field($model, 'avatar_generator')->textInput()->hint('Change the avatar generator') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'avatar_robohash_set')->textInput()->hint('Set for Robohash images to use') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'profile_card_disabled_actions')->textInput()->hint('Comma separated list of profile card actions that will be disabled. Can be any combination of <code>badge, edit, profileurl, inviteurl, generate-token, copy-token, revoke, disconnect, delete</code>') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'profile_settings_fields')->textInput(['maxlength' => true])->hint('Comma separated list of the fields players can see and change on their profile settings page. Can be any combination of <code>' . implode(', ', \app\modules\settings\models\ConfigureForm::PROFILE_SETTINGS_FIELDS) . '</code>. Leave empty for all of them') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'disable_release_announcements')->checkbox()->hint('Disable the new target banner on the frontend and the release emails (<code>release/mail</code>)?') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'profile_improvements_disabled')->checkbox()->hint('Disable the improvement tab on player profiles?') ?></div>
     </div>
     <hr />

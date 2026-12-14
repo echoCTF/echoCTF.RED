@@ -82,6 +82,8 @@ nav:
     - Frontend:
         - Generator Commands: console-commands/Frontend_Generator.md
         - Validator Commands: console-commands/Frontend_Validator.md
+        - Webhook Commands: console-commands/Frontend_Webhook.md
+        - Release Commands: console-commands/Frontend_Release.md
         - Tester: console-commands/Tester.md
 
   - API: API.md

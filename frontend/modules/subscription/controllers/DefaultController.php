@@ -83,6 +83,26 @@ class DefaultController extends \app\components\BaseController
   }
 
   /**
+   * Record a subscription funnel event, a failure here never breaks the page
+   * @param string $type page_view or checkout_start
+   * @param array $priceIds the prices the event refers to, [null] for none
+   */
+  protected function trackEvent(string $type, array $priceIds = [null])
+  {
+    try {
+      $rows = [];
+      foreach ($priceIds as $priceId) {
+        $rows[] = [\Yii::$app->user->id, $type, $priceId, new \yii\db\Expression('NOW()')];
+      }
+      if ($rows !== []) {
+        \Yii::$app->db->createCommand()->batchInsert('subscription_event', ['player_id', 'type', 'price_id', 'created_at'], $rows)->execute();
+      }
+    } catch (\Throwable $e) {
+      Yii::error($e->getMessage());
+    }
+  }
+
+  /**
    * Renders the available subscription packages
    * @return string
    */
@@ -107,6 +127,8 @@ class DefaultController extends \app\components\BaseController
       'query' => $subscriptions,
       'pagination' => false,
     ]);
+
+    $this->trackEvent('page_view');
 
     return $this->render('index', [
       'subscriptionsProvider' => $subscriptionsProvider,
@@ -261,6 +283,7 @@ class DefaultController extends \app\components\BaseController
         'customer' => $cid,
         'metadata' => ['player_id' => Yii::$app->user->id, 'profile_id' => Yii::$app->user->identity->profile->id, 'price_id' => $priceId]
       ]);
+      $this->trackEvent('checkout_start', [$priceId]);
     } catch (\Throwable $e) {
       \Yii::$app->response->statusCode = 403;
       if (empty($cid))
@@ -274,8 +297,10 @@ class DefaultController extends \app\components\BaseController
   }
 
   /**
-   * Update a player subscription to be canceled at the end of its period.
-   * https://stripe.com/docs/billing/subscriptions/cancel#reactivating-canceled-subscriptions
+   * Send the player to the cancellation page of the Stripe customer portal for its subscription.
+   * Stripe collects the cancellation reason there, when the cancellation takes effect
+   * (immediately or at the end of the period) is set by the customer portal configuration.
+   * https://docs.stripe.com/customer-management/portal-deep-links
    */
   public function actionCancelSubscription()
   {
@@ -285,14 +310,22 @@ class DefaultController extends \app\components\BaseController
         \Stripe\Stripe::setEnableTelemetry(false);
         \Stripe\Stripe::setApiKey(\Yii::$app->sys->stripe_apiKey);
 
-        \Stripe\Subscription::update(
-          $model->subscription_id,
-          [
-            'cancel_at_period_end' => true,
-          ]
-        );
-        Yii::$app->session->setFlash('info', \Yii::t('app', 'Your subscription will be canceled at the end of the current billing period.'));
+        $stripeSubscription = \Stripe\Subscription::retrieve($model->subscription_id);
+        if ($stripeSubscription->cancel_at_period_end || $stripeSubscription->cancel_at !== null) {
+          Yii::$app->session->setFlash('info', \Yii::t('app', 'Your subscription is already set to be canceled at the end of the current billing period.'));
+          return $this->redirect(['/subscription/default/index']);
+        }
+        $session = \Stripe\BillingPortal\Session::create([
+          'customer' => Yii::$app->user->identity->stripe_customer_id,
+          'return_url' => \yii\helpers\Url::toRoute('/subscriptions', true),
+          'flow_data' => [
+            'type' => 'subscription_cancel',
+            'subscription_cancel' => ['subscription' => $model->subscription_id],
+          ],
+        ]);
+        return $this->redirect($session->url);
       } catch (\Throwable $e) {
+        \Yii::error($e, 'app');
         Yii::$app->session->setFlash('error', \Yii::t('app', 'There was an error canceling your subscription! Please contact our support.'));
       }
     } else {

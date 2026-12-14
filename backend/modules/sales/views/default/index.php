@@ -43,6 +43,22 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
           'title' => Html::a('Webhooks', ['/sales/stripe-webhook/index'], ['title' => 'Webhooks'])
         ]); ?>
       </div>
+      <div class="col-xl-3 col-lg-6">
+        <?= StatsCardModel::widget([
+          'icon' => 'fas fa-shoe-prints',
+          'color' => 'primary',
+          'modelClass' => 'app\modules\sales\models\SubscriptionEvent',
+          'title' => Html::a('Subscription Events', ['/sales/subscription-event/index'], ['title' => 'Subscription Events'])
+        ]); ?>
+      </div>
+      <div class="col-xl-3 col-lg-6">
+        <?= StatsCardModel::widget([
+          'icon' => 'fas fa-user-slash',
+          'color' => 'primary',
+          'modelClass' => 'app\modules\sales\models\SubscriptionCancellation',
+          'title' => Html::a('Subscription Cancellations', ['/sales/subscription-cancellation/index'], ['title' => 'Subscription Cancellations'])
+        ]); ?>
+      </div>
 
       <div class="col">
         <div class="row">
@@ -50,6 +66,12 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         </div>
         <div class="row">
           <h2><?= Html::a('Products &raquo;', ['/sales/product/index']) ?> <?= Product::find()->count() ?></h2>
+        </div>
+        <div class="row">
+          <h2><?= Html::a('Shared Payments &raquo;', ['/sales/default/shared-payments']) ?></h2>
+        </div>
+        <div class="row">
+          <h2><?= Html::a('Business Results &raquo;', ['/sales/default/business-results']) ?></h2>
         </div>
       </div>
     </div>

@@ -66,6 +66,7 @@ $this->registerLayoutOverrides();
       <?= $this->render('header.php'); ?>
       <div class="content">
         <div class="container<?= $this->_fluid ?>">
+          <?= \app\widgets\ReleaseBanner::widget() ?>
           <?= Noti::widget() ?>
           <?= $content ?>
         </div>

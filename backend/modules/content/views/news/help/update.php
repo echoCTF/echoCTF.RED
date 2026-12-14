@@ -4,3 +4,4 @@ The form includes the following fields:
 * `Title`: The title of the news item
 * `Category`: A category for the entry. It supports HTML so you can use images such as `<img src="/images/news/category/target-migration.svg" width="25px" alt="">`
 * `Body`: The content for the new item (supports HTML).
+* `Mailed At`: When the entry was mailed to the players that opted in to receive emails. Empty means it is waiting to be mailed (only new target news from the last 24 hours are mailed), set a date to skip it.

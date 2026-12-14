@@ -26,6 +26,7 @@ use yii\behaviors\AttributeTypecastBehavior;
  * @property string $youtube Youtube handle
  * @property string $twitch Twitch handle
  * @property string $htb HTB avatar
+ * @property bool $mail_optin Opt in for mail notifications
  *
  */
 class SettingsForm extends Model
@@ -40,6 +41,7 @@ class SettingsForm extends Model
     'fullname',
     'github',
     'htb',
+    'mail_optin',
     'pending_progress',
     'twitch',
     'twitter',
@@ -70,6 +72,7 @@ class SettingsForm extends Model
   public $youtube;
   public $visibility;
   public $pending_progress;
+  public $mail_optin;
   public $uploadedAvatar;
 
   /**
@@ -80,7 +83,7 @@ class SettingsForm extends Model
     return [
       [['fullname'], 'trim'],
       [['fullname'], 'string', 'max' => 128],
-      [['pending_progress'], 'boolean', 'trueValue' => true, 'falseValue' => false],
+      [['pending_progress', 'mail_optin'], 'boolean', 'trueValue' => true, 'falseValue' => false],
 
       /* email field rules */
       [['email'], 'trim'],
@@ -180,6 +183,7 @@ class SettingsForm extends Model
     if ($this->_cf('country')) $this->country = $this->_player->profile->country;
     if ($this->_cf('avatar')) $this->avatar = $this->_player->profile->avatar;
     if ($this->_cf('pending_progress')) $this->pending_progress = $this->_player->profile->pending_progress;
+    if ($this->_cf('mail_optin')) $this->mail_optin = $this->_player->profile->mail_optin;
     if ($this->_cf('bio')) $this->bio = $this->_player->profile->bio;
     $this->_player->profile->scenario = 'validator';
 
@@ -254,6 +258,7 @@ class SettingsForm extends Model
     $this->_player->profile->scenario = "me";
     if ($this->_cf('visibility')) $this->_player->profile->visibility = $this->visibility;
     if ($this->_cf('pending_progress')) $this->_player->profile->pending_progress = $this->pending_progress;
+    if ($this->_cf('mail_optin')) $this->_player->profile->mail_optin = $this->mail_optin;
     if ($this->_cf('country')) $this->_player->profile->country = $this->country;
     if ($this->_cf('avatar')) $this->_player->profile->avatar = $this->avatar;
     if ($this->_cf('bio')) $this->_player->profile->bio = $this->bio;

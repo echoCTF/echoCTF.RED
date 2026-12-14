@@ -11,6 +11,8 @@ use Yii;
  * @property string $type
  * @property string|null $object
  * @property string|null $object_id
+ * @property string|null $event_id
+ * @property string|null $error
  * @property string $ts
  */
 class StripeWebhook extends \yii\db\ActiveRecord
@@ -31,6 +33,8 @@ class StripeWebhook extends \yii\db\ActiveRecord
         return [
             [['type'], 'required'],
             [['object','object_id'], 'string'],
+            [['event_id'], 'string', 'max' => 255],
+            [['error'], 'string'],
             [['ts'], 'safe'],
             [['type'], 'string', 'max' => 255],
         ];
@@ -45,6 +49,8 @@ class StripeWebhook extends \yii\db\ActiveRecord
             'id' => Yii::t('app', 'ID'),
             'type' => Yii::t('app', 'Type'),
             'object' => Yii::t('app', 'Object'),
+            'event_id' => Yii::t('app', 'Event ID'),
+            'error' => Yii::t('app', 'Error'),
             'ts' => Yii::t('app', 'Ts'),
         ];
     }

@@ -21,7 +21,7 @@ class PlayerPaymentHistorySearch extends PlayerPaymentHistory
   {
     return [
       [['id', 'amount','player_id'], 'integer'],
-      [['payment_id', 'metadata', 'created_at', 'username'], 'safe'],
+      [['payment_id', 'metadata', 'card_fingerprint', 'created_at', 'username'], 'safe'],
     ];
   }
 
@@ -70,6 +70,7 @@ class PlayerPaymentHistorySearch extends PlayerPaymentHistory
 
     $query->andFilterWhere(['like', 'username', $this->username])
     ->andFilterWhere(['like', 'payment_id', $this->payment_id])
+    ->andFilterWhere(['like', 'card_fingerprint', $this->card_fingerprint])
       ->andFilterWhere(['like', 'metadata', $this->metadata]);
 
       $dataProvider->setSort([
