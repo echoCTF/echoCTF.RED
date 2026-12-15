@@ -154,7 +154,7 @@ class StripeDiscordNotifier
         return static::line('Subscription canceled', [
           'Plan' => $item ? static::productName($item->price->product ?? null) : null,
           'Reason' => $o->cancellation_details->reason ?? null,
-          'Player' => static::playerByCustomer($o->customer ?? null),
+          'Player' => static::playerByCustomer($o->customer ?? null) ?: static::playerBySubscription($o->id ?? null),
           'Subscription' => $o->id,
         ]);
       case 'invoice.payment_failed':
@@ -240,6 +240,23 @@ class StripeDiscordNotifier
       return null;
     }
     return (new Query())->select('username')->from('player')->where(['stripe_customer_id' => $customerId])->scalar() ?: null;
+  }
+
+  /**
+   * The player of a subscription, for when the customer id is not on the player any more
+   * (for example after the Stripe customer was deleted).
+   *
+   * @param string|null $subscriptionId
+   * @return string|null the username
+   */
+  protected static function playerBySubscription($subscriptionId)
+  {
+    if (!is_string($subscriptionId) || $subscriptionId === '') {
+      return null;
+    }
+    return (new Query())->select('p.username')->from('player_subscription ps')
+      ->innerJoin('player p', 'p.id = ps.player_id')
+      ->where(['ps.subscription_id' => $subscriptionId])->scalar() ?: null;
   }
 
   protected static function playerByCharge($chargeId)
