@@ -103,6 +103,9 @@ class WebhookRestAction extends \yii\rest\Action
     $result = $this->handleEvent($event, $webhookId);
     if (isset($result['error']) && $this->webhookId !== null) {
       \Yii::$app->db->createCommand()->update('stripe_webhook', ['error' => (string)$result['error']], ['id' => $this->webhookId])->execute();
+    } elseif (!isset($result['error'])) {
+      // sales, refunds and disputes go to the sales Discord webhook, when it is set
+      \app\modules\subscription\components\StripeDiscordNotifier::notify($event);
     }
     return $result;
   }
