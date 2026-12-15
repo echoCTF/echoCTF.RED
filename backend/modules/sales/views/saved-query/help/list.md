@@ -11,7 +11,7 @@ The queries are listed under their group:
 * `Activity stream classifications`: `E1`
 * `Difficulty engagement and VPN retention`: `F1`, `F2`
 * `Year over year comparison`: `Y1` registrations, `Y2` target completions and finishers, `Y3` VPN players, each month of the last 12 complete months next to the same month a year earlier with the growth in percent. `Y4` is a summary of the last 12 months against the 12 months before
-* `Player email lists`: `P1`, `P2`, the lists of the business proposal (first send and 5 Jan send)
+* `Player email lists`: `P1`, `P2`, the lists of the business proposal (first send and 5 Jan send). They are also the player lists of the promo campaigns (Sales, Promo Campaigns), a campaign gives each player of the list a code of their own. A query used for a campaign must return a `username` column
 
 The date windows of the queries are relative to today (the last 12 or 24 complete calendar months), they need no editing.
 
