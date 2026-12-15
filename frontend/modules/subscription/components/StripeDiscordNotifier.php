@@ -22,11 +22,36 @@ use yii\db\Query;
  * An event that the webhook could not apply is posted too, with a last line
  * `Webhook error: ...` that has the reason.
  * Posting never throws and never changes the answer of the webhook.
+ *
+ * On a web request the post runs after the response was sent, `queue()` ends the
+ * request with fastcgi_finish_request() (PHP-FPM) so Stripe does not wait for
+ * Discord. On the console (webhook/replay) and without PHP-FPM it posts at once.
  */
 class StripeDiscordNotifier
 {
   /** @var int seconds the id of a posted event is remembered, Stripe retries for three days */
   const REMEMBER = 259200;
+
+  /**
+   * Post the event after the response of the webhook was sent
+   *
+   * @param \Stripe\Event|array $event the verified event
+   * @param string|null $error the reason the webhook could not apply the event
+   */
+  public static function queue($event, $error = null)
+  {
+    if (!Yii::$app instanceof \yii\web\Application) {
+      static::notify($event, $error);
+      return;
+    }
+    Yii::$app->response->on(\yii\web\Response::EVENT_AFTER_SEND, function () use ($event, $error) {
+      ignore_user_abort(true);
+      if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+      }
+      static::notify($event, $error);
+    });
+  }
 
   /**
    * @param \Stripe\Event|array $event the verified event
