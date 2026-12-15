@@ -72,8 +72,8 @@ class PromoGenerator
     if (!$rows) {
       return $counts;
     }
-    if (!array_key_exists('username', $rows[0])) {
-      return sprintf('The saved query %s has no username column', $campaign->query_id);
+    if (!array_key_exists('player_id', $rows[0]) && !array_key_exists('username', $rows[0])) {
+      return sprintf('The saved query %s has no player_id or username column', $campaign->query_id);
     }
 
     $have = array_flip((new Query())->select('player_id')->from('promo_code')->where(['campaign_id' => $campaign->id])->column());
@@ -90,15 +90,21 @@ class PromoGenerator
 
     $seen = [];
     foreach ($rows as $row) {
-      $username = (string) $row['username'];
-      if (isset($seen[$username])) {
+      // player_id is preferred, it never changes. username is used when the row has no player_id
+      $hasId = isset($row['player_id']) && $row['player_id'] !== '';
+      $who = $hasId ? 'player ' . (int) $row['player_id'] : (string) ($row['username'] ?? '');
+      if (isset($seen[$who])) {
         continue;
       }
-      $seen[$username] = true;
-      $playerId = (new Query())->select('id')->from('player')->where(['username' => $username])->scalar();
+      $seen[$who] = true;
+      if ($hasId) {
+        $playerId = (new Query())->select('id')->from('player')->where(['id' => (int) $row['player_id']])->scalar();
+      } else {
+        $playerId = (new Query())->select('id')->from('player')->where(['username' => (string) ($row['username'] ?? '')])->scalar();
+      }
       if ($playerId === false) {
         $counts['missing']++;
-        $log(sprintf('No player %s', $username));
+        $log(sprintf('No %s', $hasId ? $who : 'player ' . $who));
         continue;
       }
       if (isset($have[$playerId])) {
@@ -106,7 +112,7 @@ class PromoGenerator
         continue;
       }
       if ($dryRun) {
-        $log(sprintf('Would create a code for %s', $username));
+        $log(sprintf('Would create a code for %s', $who));
         $counts['created']++;
         continue;
       }
@@ -122,7 +128,7 @@ class PromoGenerator
         $counts['created']++;
       } catch (\Throwable $e) {
         $counts['failed']++;
-        $log(sprintf('Failed for %s: %s', $username, $e->getMessage()));
+        $log(sprintf('Failed for %s: %s', $who, $e->getMessage()));
       }
     }
 

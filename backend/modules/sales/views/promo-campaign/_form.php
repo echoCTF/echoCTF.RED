@@ -21,7 +21,7 @@ $locked = $model->isLocked;
     ->hint(Yii::t('app', 'Uppercase letters, digits and dashes. Each code is this name, a dash and 6 random characters.')) ?>
 
   <?= $form->field($model, 'query_id')->dropDownList(PromoCampaign::queryOptions(), ['prompt' => Yii::t('app', 'Choose the saved query')])
-    ->hint(Yii::t('app', 'The saved queries of the group "Player email lists". Every player in the result gets a code.')) ?>
+    ->hint(Yii::t('app', 'The saved queries of the group "Player email lists". Every player in the result gets a code. The query must return a player_id column (the id never changes) or a username column. player_id is used when both are returned.')) ?>
 
   <?= $form->field($model, 'percent_off')->textInput(['maxlength' => true, 'disabled' => $locked])
     ->hint(Yii::t('app', 'The discount of the first charge, for example 10.')) ?>

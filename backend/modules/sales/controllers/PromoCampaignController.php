@@ -154,7 +154,7 @@ class PromoCampaignController extends BaseController
       if (!$result['failed']) {
         $model->updateAttributes(['generate_queued_at' => null]);
       }
-      $summary = Yii::t('app', '{created} codes created, {skipped} players already had one, {missing} usernames not found, {failed} failed.', $result);
+      $summary = Yii::t('app', '{created} codes created, {skipped} players already had one, {missing} players not found, {failed} failed.', $result);
       if ($lines) {
         $summary .= ' ' . implode(' ', array_slice($lines, 0, 10));
       }

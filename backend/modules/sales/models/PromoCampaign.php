@@ -25,6 +25,7 @@ use yii\db\Expression;
  *
  * @property int|null $codes_count Only set by findWithCounts()
  * @property int|null $redeemed_count Only set by findWithCounts()
+ * @property int|null $passed_on_count Only set by findWithCounts()
  */
 class PromoCampaign extends \yii\db\ActiveRecord
 {
@@ -33,6 +34,7 @@ class PromoCampaign extends \yii\db\ActiveRecord
 
   public $codes_count;
   public $redeemed_count;
+  public $passed_on_count;
 
   /**
    * {@inheritdoc}
@@ -224,6 +226,7 @@ class PromoCampaign extends \yii\db\ActiveRecord
       'generate_queued_at' => Yii::t('app', 'Queued for generation'),
       'codes_count' => Yii::t('app', 'Codes'),
       'redeemed_count' => Yii::t('app', 'Redeemed'),
+      'passed_on_count' => Yii::t('app', 'Passed on'),
       'created_at' => Yii::t('app', 'Created'),
       'updated_at' => Yii::t('app', 'Updated'),
     ];

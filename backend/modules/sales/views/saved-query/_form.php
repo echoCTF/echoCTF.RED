@@ -24,7 +24,7 @@ use yii\widgets\ActiveForm;
   <?= $form->field($model, 'description')->textarea(['rows' => 3]) ?>
 
   <?= $form->field($model, 'query_sql')->textarea(['rows' => 14, 'style' => 'font-family: monospace;'])
-    ->hint(Yii::t('app', 'One SELECT statement. It is checked with the database when saved and always runs in a read only transaction.')) ?>
+    ->hint(Yii::t('app', 'One SELECT statement. It is checked with the database when saved and always runs in a read only transaction. Queries of the group "{group}" must return a player_id column (preferred, the id never changes) or a username column, the promo campaigns match the codes to the players by it.', ['group' => \app\modules\sales\models\PromoCampaign::QUERY_GROUP])) ?>
 
   <div class="form-group">
     <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>

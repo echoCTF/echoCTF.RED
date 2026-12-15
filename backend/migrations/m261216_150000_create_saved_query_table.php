@@ -38,7 +38,7 @@ class m261216_150000_create_saved_query_table extends Migration
       $rows = [];
       $order = 0;
       foreach (require $file as $id => $query) {
-        $rows[] = [$id, $query['group'], $query['title'], $query['description'] ?? null, trim($query['sql']), ++$order, new \yii\db\Expression('NOW()'), new \yii\db\Expression('NOW()')];
+        $rows[] = [$id, $query['group'], $query['title'], $query['description'] ?? null, str_replace('SELECT p.email, p.username,', 'SELECT p.id AS player_id, p.email, p.username,', trim($query['sql'])), ++$order, new \yii\db\Expression('NOW()'), new \yii\db\Expression('NOW()')];
       }
       $this->batchInsert('{{%saved_query}}', ['id', 'query_group', 'title', 'description', 'query_sql', 'sort_order', 'created_at', 'updated_at'], $rows);
     }

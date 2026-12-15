@@ -221,7 +221,7 @@ class CronController extends Controller
         $failed++;
         continue;
       }
-      $this->stdout(sprintf("%s: %d codes %s, %d players already had one, %d usernames not found, %d failed\n", $campaign->name, $result['created'], $dryRun ? 'would be created' : 'created', $result['skipped'], $result['missing'], $result['failed']));
+      $this->stdout(sprintf("%s: %d codes %s, %d players already had one, %d players not found, %d failed\n", $campaign->name, $result['created'], $dryRun ? 'would be created' : 'created', $result['skipped'], $result['missing'], $result['failed']));
       if ($result['failed']) {
         $failed++;
       } elseif (!$dryRun) {
