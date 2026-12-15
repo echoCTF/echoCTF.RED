@@ -26,6 +26,10 @@ use yii\db\Query;
  * two channels on and off.
  * A limit that has ended is ignored.
  *
+ * On a web request `queue()` runs the check after the response was sent, with
+ * fastcgi_finish_request() under PHP-FPM, so the signup does not wait for the
+ * mail and Discord. Without PHP-FPM, and on the console, it runs at once.
+ *
  * The backend has the same class (backend/components/GroupingLimitNotifier.php)
  * for the Validate action of Grouping Limits, keep them in sync.
  */
@@ -39,6 +43,25 @@ class GroupingLimitNotifier
 
   /** @var string name of the email template of the full notice */
   const TEMPLATE_FULL = 'groupLimitFull';
+
+  /**
+   * Run check() after the response of the signup was sent
+   * @param int $grouping
+   */
+  public static function queue($grouping)
+  {
+    if (!Yii::$app instanceof \yii\web\Application) {
+      static::check($grouping);
+      return;
+    }
+    Yii::$app->response->on(\yii\web\Response::EVENT_AFTER_SEND, function () use ($grouping) {
+      ignore_user_abort(true);
+      if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+      }
+      static::check($grouping);
+    });
+  }
 
   /**
    * Sends the notice of the grouping when it is due. It never throws.
