@@ -235,6 +235,10 @@ class SiteController extends \app\components\BaseController
           } elseif (Yii::$app->user->login($player)) {
             Yii::$app->session->setFlash('success', \Yii::t('app', 'Thank you for registering. Your account is activated feel free to login.'));
           }
+          if ($model->groupingFull !== null) {
+            // the signup was put in group 0 because the group is full
+            \app\components\GroupingLimitNotifier::check($model->groupingFull);
+          }
           if ($model->groupingClosed) {
             Yii::$app->session->setFlash('warning', $model->groupingMessage !== null ? $model->groupingMessage : \Yii::t('app', 'The seats of your group are full, so you joined the public platform instead. Please contact your group administrator.'));
           }
@@ -249,6 +253,10 @@ class SiteController extends \app\components\BaseController
         }
       }
       Yii::error($e->getMessage());
+      if ($model->groupingFull !== null) {
+        // the signup was refused because the group is full, the transaction is rolled back above
+        \app\components\GroupingLimitNotifier::check($model->groupingFull);
+      }
       Yii::$app->session->setFlash('error', \Yii::t('app', 'Registration failed.'));
     }
     $referred = false;
