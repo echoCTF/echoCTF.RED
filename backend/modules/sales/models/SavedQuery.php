@@ -101,6 +101,8 @@ class SavedQuery extends \yii\db\ActiveRecord
       [['id'], 'unique'],
       [['id'], 'validateKeyUnchanged'],
       [['query_group'], 'string', 'max' => 100],
+      // the autocomplete widget puts the saved group into a JavaScript string
+      [['query_group'], 'match', 'pattern' => '/^[^\'"\\\\<>]+$/', 'message' => Yii::t('app', 'The group cannot contain quotes, backslashes, < or >.')],
       [['title'], 'string', 'max' => 255],
       [['description'], 'string', 'max' => 2000],
       [['description'], 'default', 'value' => null],

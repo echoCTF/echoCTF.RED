@@ -1,6 +1,6 @@
 <?php
 
-use app\modules\sales\models\SavedQuery;
+use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
@@ -13,13 +13,11 @@ use yii\widgets\ActiveForm;
   <?= $form->field($model, 'id')->textInput(['maxlength' => true, 'disabled' => !$model->isNewRecord, 'placeholder' => 'P4'])
     ->hint(Yii::t('app', 'Uppercase letters and digits, starting with a letter. The key cannot change after the query is saved.')) ?>
 
-  <?= $form->field($model, 'query_group')->textInput(['maxlength' => true, 'list' => 'query-groups'])
-    ->hint(Yii::t('app', 'The heading the query is listed under. Choose one of the existing groups or type a new one. The promo campaigns offer the queries of the group "{group}".', ['group' => \app\modules\sales\models\PromoCampaign::QUERY_GROUP])) ?>
-  <datalist id="query-groups">
-    <?php foreach (SavedQuery::groups() as $group): ?>
-      <option value="<?= Html::encode($group) ?>">
-    <?php endforeach; ?>
-  </datalist>
+  <?= $form->field($model, 'query_group')->widget(AutocompleteAjax::class, [
+    'multiple' => false,
+    'url' => ['/sales/saved-query/ajax-search'],
+    'options' => ['placeholder' => 'Find a group or type a new one.'],
+  ])->hint(Yii::t('app', 'The heading the query is listed under. Choose one of the existing groups or type a new name and choose "New group". The promo campaigns offer the queries of the group "{group}".', ['group' => \app\modules\sales\models\PromoCampaign::QUERY_GROUP])) ?>
 
   <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
 

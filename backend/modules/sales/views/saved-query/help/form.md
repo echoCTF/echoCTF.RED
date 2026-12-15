@@ -3,7 +3,7 @@ Add or edit a saved query of the Saved Queries page. The query is stored in the 
 ## Fields
 
 1. **Key**: the short name of the query, 1 to 16 uppercase letters or digits starting with a letter (for example `P4`). The key is unique, it is shown on the page, used in the links and chosen by the promo campaigns. It cannot change after the query was saved, to rename a query add a new one and delete the old one.
-2. **Group**: the heading the query is listed under. Pick an existing group from the list or type a new one. The promo campaigns only offer the queries of the group `Player email lists`.
+2. **Group**: the heading the query is listed under. Start typing, the existing groups that match are suggested. Choose one of them, or choose the entry `New group: <what you typed>` to start a new group. Typing without choosing an entry does not set the group. A group cannot contain quotes, backslashes, `<` or `>`. The promo campaigns only offer the queries of the group `Player email lists`.
 3. **Title**: the name shown on the page and in the campaign drop-down.
 4. **Description**: optional text shown under the title, say what the query returns and whether it contains personal data such as emails.
 5. **SQL**: one `SELECT` (or `WITH ... SELECT`) statement.

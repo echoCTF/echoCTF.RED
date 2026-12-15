@@ -83,6 +83,38 @@ class SavedQueryController extends \app\components\BaseController
   }
 
   /**
+   * Autocomplete of the groups for the form of a query: the existing groups that
+   * contain the term and the term itself as a new group
+   * @param string $term what was typed
+   * @param bool $load true when the form loads the saved value
+   * @return array the items of the autocomplete widget
+   */
+  public function actionAjaxSearch($term, $load = false)
+  {
+    Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    $term = trim($term);
+    if (!Yii::$app->request->isAjax || $term === '') {
+      return [];
+    }
+    if ($load) {
+      return [['id' => $term, 'label' => $term, 'value' => $term]];
+    }
+    $results = [];
+    $exact = false;
+    foreach (SavedQuery::groups() as $group) {
+      if (stripos($group, $term) !== false) {
+        $results[] = ['id' => $group, 'label' => $group, 'value' => $group];
+        $exact = $exact || strcasecmp($group, $term) === 0;
+      }
+    }
+    if (!$exact) {
+      $results[] = ['id' => $term, 'label' => Yii::t('app', 'New group: {group}', ['group' => $term]), 'value' => $term];
+    }
+
+    return $results;
+  }
+
+  /**
    * Adds a query
    * @return string|\yii\web\Response
    */
