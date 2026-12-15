@@ -1,0 +1,23 @@
+The details of one promo campaign.
+
+## Fields
+
+* `Name (code prefix)`: the prefix of the codes
+* `Players`: the saved query that lists the players
+* `Percent off`: the discount of the first charge
+* `Stripe products`: the Stripe products the coupon applies to, `All products` when empty
+* `Codes expire at`: when the codes end (UTC), `Never` when empty
+* `Stripe coupon`: the coupon created in Stripe by the first generate, `Not generated yet` before that
+* `Codes`: the codes generated so far
+* `Redeemed`: the codes that were used, with the redeem rate
+* `Used by another player`: the redeemed codes where the player that paid is not the player the code was made for
+
+## Buttons
+
+1. **Update**: edit the campaign. After the codes were generated only the `Players` query can change.
+2. **Generate codes**: creates the Stripe coupon (the first time) and one single use code for each player of the saved query that has none yet. It asks for confirmation and runs in one request, with no time limit, so a long list can take a while. When it ends the page shows the number of codes created, the players that already had a code, the usernames not found on the platform and the failures (the first lines of the failures are listed). Press it again after a failure or when the list changed, players that have a code are skipped. The same can be run from the console with `./backend/yii promo/generate <id> [dryRun]`, where `dryRun` `1` only prints the players that would get a code.
+3. **Codes**: the list of the codes and who used them.
+4. **Download CSV**: `email`, `username`, `fullname`, `code`, `redeemed_at`, `redeemed_by` of every code, for the mail merge. The file is named `promo-<name>-<date>.csv`. Values that start with `=`, `+`, `-` or `@` get a leading `'` so a spreadsheet does not run them as a formula.
+5. **Delete**: only possible while the Stripe coupon does not exist and there are no codes.
+
+The saved query must return a `username` column. A username that is not found on the platform is reported as not found and skipped.
