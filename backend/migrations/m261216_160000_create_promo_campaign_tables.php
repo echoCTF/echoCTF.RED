@@ -3,8 +3,10 @@
 use yii\db\Migration;
 
 /**
- * Handles the creation of the tables `{{%promo_campaign}}` and `{{%promo_code}}`
- * and the Promo Campaigns item of the Sales menu.
+ * Handles the creation of the tables `{{%promo_campaign}}` and `{{%promo_code}}`.
+ * The Promo Campaigns item of the Sales menu is added by
+ * m261217_100000_add_menu_item_promo_campaigns_to_sales_parent (init_data), the
+ * menu does not exist yet when this schema migration runs on a new installation.
  *
  * A campaign is one mailing or News item. `query_id` is the saved query (key of
  * backend/modules/sales/queries.php) that lists the players of the mailing,
@@ -58,24 +60,6 @@ class m261216_160000_create_promo_campaign_tables extends Migration
     $this->addForeignKey('{{%fk-promo_code-campaign_id}}', '{{%promo_code}}', 'campaign_id', '{{%promo_campaign}}', 'id', 'CASCADE', 'CASCADE');
     $this->addForeignKey('{{%fk-promo_code-player_id}}', '{{%promo_code}}', 'player_id', '{{%player}}', 'id', 'CASCADE', 'CASCADE');
     $this->addForeignKey('{{%fk-promo_code-redeemed_player_id}}', '{{%promo_code}}', 'redeemed_player_id', '{{%player}}', 'id', 'SET NULL', 'CASCADE');
-
-    $parentId = (new \yii\db\Query())
-      ->select('id')
-      ->from('mui_menu')
-      ->where(['like', 'label', 'Sales'])
-      ->andWhere(['parent_id' => null])
-      ->scalar();
-    if (!$parentId) {
-      throw new \yii\base\Exception('Parent menu "Sales" not found, fix lookup.');
-    }
-    $this->insert('mui_menu', [
-      'label' => 'Promo Campaigns',
-      'url' => '/sales/promo-campaign/index',
-      'visibility' => 'admin',
-      'parent_id' => $parentId,
-      'sort_order' => (new \yii\db\Query())->from('mui_menu')->where(['parent_id' => $parentId])->count(),
-      'enabled' => 1,
-    ]);
   }
 
   /**
@@ -83,7 +67,6 @@ class m261216_160000_create_promo_campaign_tables extends Migration
    */
   public function safeDown()
   {
-    $this->delete('mui_menu', ['url' => '/sales/promo-campaign/index']);
     $this->dropTable('{{%promo_code}}');
     $this->dropTable('{{%promo_campaign}}');
   }
