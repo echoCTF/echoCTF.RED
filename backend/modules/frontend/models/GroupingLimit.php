@@ -25,6 +25,9 @@ use yii\db\Expression;
  * @property string|null $ends_at
  * @property int $strict 1 refuses the signup when the grouping is closed, 0 sends the player to grouping 0
  * @property string|null $message text shown to the player when the grouping is closed, replaces the default message
+ * @property int $notify_email 1 sends the notices by email, 0 does not
+ * @property int $notify_discord 1 sends the notices to Discord, 0 does not
+ * @property string|null $discord_webhook Discord webhook url of the limit, also receives the Discord notice
  * @property string|null $warning_template name of the email template of the 90% notice, null for the default
  * @property string|null $full_template name of the email template of the full notice, null for the default
  * @property string|null $admin_email address of the group administrator, also receives the limit notices
@@ -81,6 +84,12 @@ class GroupingLimit extends \yii\db\ActiveRecord
       [['admin_email'], 'trim'],
       [['admin_email'], 'email'],
       [['admin_email'], 'string', 'max' => 255],
+      [['discord_webhook'], 'default', 'value' => null],
+      [['discord_webhook'], 'trim'],
+      [['discord_webhook'], 'url', 'validSchemes' => ['https']],
+      [['discord_webhook'], 'string', 'max' => 255],
+      [['notify_email', 'notify_discord'], 'boolean'],
+      [['notify_email', 'notify_discord'], 'default', 'value' => 1],
       [['warning_template', 'full_template'], 'default', 'value' => null],
       [['warning_template', 'full_template'], 'in', 'range' => array_keys(static::templateNames())],
       [['message'], 'string', 'max' => 1000],
@@ -89,7 +98,8 @@ class GroupingLimit extends \yii\db\ActiveRecord
       [['grouping'], 'unique'],
       [['product_id'], 'string', 'max' => 40],
       [['max_players'], 'integer', 'min' => 0],
-      [['max_players'], 'required'],
+      // no client side check: an empty value is filled from the product by beforeValidate() on the server
+      [['max_players'], 'required', 'enableClientValidation' => false, 'message' => Yii::t('app', '{attribute} cannot be blank. Type it or choose a product that has the players metadata.')],
       [['ends_at'], 'date', 'format' => 'php:Y-m-d H:i:s'],
       [['strict', 'ends_from_product'], 'boolean'],
       [['strict'], 'default', 'value' => 0],
@@ -224,6 +234,30 @@ class GroupingLimit extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return string the players of the grouping per status, the statuses that
+   *                count towards the limit first, e.g. "Counted: Active 359. Not counted: Suspended 102, Deleted 6"
+   */
+  public function getStatusSummary()
+  {
+    $rows = (new \yii\db\Query())->select(['status', 'n' => 'COUNT(*)'])->from('player')
+      ->where(['academic' => $this->grouping])->groupBy('status')->orderBy(['status' => SORT_DESC])->all();
+    $counted = [];
+    $notCounted = [];
+    foreach ($rows as $row) {
+      $label = PlayerAR::STATUSES[(int) $row['status']] ?? (string) $row['status'];
+      if (in_array((int) $row['status'], [8, 9, 10], true)) {
+        $counted[] = $label . ' ' . $row['n'];
+      } else {
+        $notCounted[] = $label . ' ' . $row['n'];
+      }
+    }
+    return Yii::t('app', 'Counted: {c}. Not counted: {n}', [
+      'c' => $counted ? implode(', ', $counted) : '-',
+      'n' => $notCounted ? implode(', ', $notCounted) : '-',
+    ]);
+  }
+
+  /**
    * @return bool whether new players can no longer be assigned to the grouping,
    *              false when the limit has ended
    */
@@ -249,6 +283,9 @@ class GroupingLimit extends \yii\db\ActiveRecord
       'strict' => Yii::t('app', 'Strict'),
       'message' => Yii::t('app', 'Message for the player'),
       'admin_email' => Yii::t('app', 'Group administrator email'),
+      'notify_email' => Yii::t('app', 'Email notices'),
+      'notify_discord' => Yii::t('app', 'Discord notices'),
+      'discord_webhook' => Yii::t('app', 'Discord webhook'),
       'warning_template' => Yii::t('app', '90% notice template'),
       'full_template' => Yii::t('app', 'Full notice template'),
       'ends_from_product' => Yii::t('app', 'Fill Ends at from the product'),

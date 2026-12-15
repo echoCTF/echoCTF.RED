@@ -26,8 +26,8 @@ class GroupingLimitSearch extends GroupingLimit
   public function rules()
   {
     return [
-      [['id', 'grouping', 'max_players', 'player_count', 'closed', 'strict'], 'integer'],
-      [['product_id', 'admin_email', 'warning_template', 'full_template', 'ends_at', 'notified_warning_at', 'notified_full_at', 'created_at', 'updated_at'], 'safe'],
+      [['id', 'grouping', 'max_players', 'player_count', 'closed', 'strict', 'notify_email', 'notify_discord'], 'integer'],
+      [['product_id', 'admin_email', 'discord_webhook', 'warning_template', 'full_template', 'ends_at', 'notified_warning_at', 'notified_full_at', 'created_at', 'updated_at'], 'safe'],
     ];
   }
 
@@ -64,7 +64,7 @@ class GroupingLimitSearch extends GroupingLimit
       'sort' => [
         'defaultOrder' => ['grouping' => SORT_ASC],
         'attributes' => [
-          'id', 'grouping', 'product_id', 'max_players', 'admin_email', 'warning_template', 'full_template', 'ends_at', 'strict', 'notified_warning_at', 'notified_full_at', 'created_at', 'updated_at',
+          'id', 'grouping', 'product_id', 'max_players', 'admin_email', 'discord_webhook', 'warning_template', 'full_template', 'ends_at', 'strict', 'notify_email', 'notify_discord', 'notified_warning_at', 'notified_full_at', 'created_at', 'updated_at',
           'player_count' => ['asc' => ['player_count' => SORT_ASC], 'desc' => ['player_count' => SORT_DESC]],
           'closed' => ['asc' => ['closed' => SORT_ASC], 'desc' => ['closed' => SORT_DESC]],
         ],
@@ -82,9 +82,12 @@ class GroupingLimitSearch extends GroupingLimit
       'grouping_limit.grouping' => $this->grouping,
       'grouping_limit.max_players' => $this->max_players,
       'grouping_limit.strict' => $this->strict,
+      'grouping_limit.notify_email' => $this->notify_email,
+      'grouping_limit.notify_discord' => $this->notify_discord,
     ]);
     $query->andFilterWhere(['like', 'grouping_limit.product_id', $this->product_id])
       ->andFilterWhere(['like', 'grouping_limit.admin_email', $this->admin_email])
+      ->andFilterWhere(['like', 'grouping_limit.discord_webhook', $this->discord_webhook])
       ->andFilterWhere(['like', 'grouping_limit.warning_template', $this->warning_template])
       ->andFilterWhere(['like', 'grouping_limit.full_template', $this->full_template])
       ->andFilterWhere(['like', 'grouping_limit.ends_at', $this->ends_at])

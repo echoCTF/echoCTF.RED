@@ -23,6 +23,13 @@ yii\bootstrap5\Modal::end();
 
   <p>
     <?= Html::a(Yii::t('app', 'Create Grouping Limit'), ['create'], ['class' => 'btn btn-success']) ?>
+    <?= Html::a(Yii::t('app', 'Validate limits and send notices'), ['validate'], [
+      'class' => 'btn btn-warning',
+      'data' => [
+        'method' => 'post',
+        'confirm' => Yii::t('app', 'Check every limit and send the 90% or full notice of the groups that are due?'),
+      ],
+    ]) ?>
   </p>
 
   <?= GridView::widget([
@@ -56,15 +63,21 @@ yii\bootstrap5\Modal::end();
           return (bool) $model->closed;
         },
       ],
-      'admin_email',
-      'warning_template',
-      'full_template',
-      'notified_warning_at',
-      'notified_full_at',
       'created_at',
       'updated_at',
       'ends_at',
-      ['class' => 'yii\grid\ActionColumn', 'template' => '{update} {delete}'],
+      [
+        'class' => 'yii\grid\ActionColumn',
+        'template' => '{view} {update} {reset} {delete}',
+        'buttons' => [
+          'reset' => function ($url, $model) {
+            return Html::a('<i class="bi bi-arrow-counterclockwise"></i>', ['reset-notices', 'id' => $model->id], [
+              'title' => Yii::t('app', 'Reset the notices sent'),
+              'data' => ['method' => 'post', 'confirm' => Yii::t('app', 'Clear the 90% and the full notice sent of this limit?')],
+            ]);
+          },
+        ],
+      ],
     ],
   ]); ?>
 

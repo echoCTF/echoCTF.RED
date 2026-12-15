@@ -17,6 +17,12 @@ if ($groupings && $model->grouping !== null && $model->grouping !== '' && !isset
 if ($model->isNewRecord && $model->ends_from_product === null) {
   $model->ends_from_product = 1;
 }
+if ($model->isNewRecord && $model->notify_email === null) {
+  $model->notify_email = 1;
+}
+if ($model->isNewRecord && $model->notify_discord === null) {
+  $model->notify_discord = 1;
+}
 if ($model->isNewRecord && $model->warning_template === null) {
   $model->warning_template = GroupingLimit::DEFAULT_WARNING_TEMPLATE;
 }
@@ -90,6 +96,18 @@ JS);
     </div>
     <div class="col-md-3">
       <?= $form->field($model, 'notified_full_at')->textInput(['disabled' => true])->hint('Filled when the full notice is sent') ?>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-3">
+      <?= $form->field($model, 'notify_email')->checkbox()->hint('Send the notices by email to the Sales email and to the group administrator email. Unchecked: no email is sent') ?>
+    </div>
+    <div class="col-md-3">
+      <?= $form->field($model, 'notify_discord')->checkbox()->hint('Send the notices to the Sales Discord Webhook and to the Discord webhook below. Unchecked: no Discord message is sent') ?>
+    </div>
+    <div class="col-md-6">
+      <?= $form->field($model, 'discord_webhook')->textInput(['maxlength' => true, 'placeholder' => 'https://discord.com/api/webhooks/...'])->hint('Optional. A Discord webhook of the customer or of a channel for this group, it receives the same Discord notice') ?>
     </div>
   </div>
 

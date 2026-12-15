@@ -26,6 +26,8 @@ class GroupingLimitController extends BaseController
           'class' => VerbFilter::class,
           'actions' => [
             'delete' => ['POST'],
+            'reset-notices' => ['POST'],
+            'validate' => ['POST'],
           ],
         ],
       ]
@@ -45,6 +47,59 @@ class GroupingLimitController extends BaseController
       'searchModel' => $searchModel,
       'dataProvider' => $dataProvider,
     ]);
+  }
+
+  /**
+   * Displays a single GroupingLimit model.
+   * @param int $id ID
+   * @return string
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionView($id)
+  {
+    return $this->render('view', ['model' => $this->findModel($id)]);
+  }
+
+  /**
+   * Clears the 90% and the full notice sent, so the notices are sent again
+   * when the grouping is at 90% or full.
+   * @param int $id ID
+   * @return \yii\web\Response
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionResetNotices($id)
+  {
+    $model = $this->findModel($id);
+    $model->updateAttributes(['notified_warning_at' => null, 'notified_full_at' => null]);
+    Yii::$app->session->setFlash('success', Yii::t('app', 'The notices of grouping {g} were reset, they are sent again when the group is at 90% or full.', ['g' => $model->grouping]));
+
+    return $this->redirect($this->request->referrer ?: ['view', 'id' => $model->id]);
+  }
+
+  /**
+   * Checks every limit and sends the notice that is due: the 90% notice when the
+   * group is at 90% or more of its limit and below 100%, the full notice when it
+   * is at the limit or above. A notice that was already sent is not sent again,
+   * use the reset of the notices for that.
+   * @return \yii\web\Response
+   */
+  public function actionValidate()
+  {
+    $checked = 0;
+    $warning = 0;
+    $full = 0;
+    foreach (GroupingLimit::find()->orderBy(['grouping' => SORT_ASC])->all() as $limit) {
+      $checked++;
+      $sent = \app\components\GroupingLimitNotifier::check($limit->grouping);
+      if ($sent === 'warning') {
+        $warning++;
+      } elseif ($sent === 'full') {
+        $full++;
+      }
+    }
+    Yii::$app->session->setFlash('success', Yii::t('app', 'Checked {n} limits, sent {w} 90% notices and {f} full notices.', ['n' => $checked, 'w' => $warning, 'f' => $full]));
+
+    return $this->redirect(['index']);
   }
 
   /**
