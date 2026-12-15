@@ -3,7 +3,7 @@
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
-/** @var array $queries id => [group, title, description, sql] */
+/** @var array $queries id => [group, title, description, sql], in page order */
 
 $this->title = Yii::t('app', 'Saved Queries');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Sales Dashboard'), 'url' => ['/sales/default/index']];
@@ -24,6 +24,9 @@ foreach ($queries as $id => $query) {
 ?>
 <div class="saved-query-list">
   <h1><?= Html::encode($this->title) ?></h1>
+  <p>
+    <?= Html::a(Yii::t('app', 'Add Query'), ['create'], ['class' => 'btn btn-success']) ?>
+  </p>
   <?php foreach ($grouped as $group => $items): ?>
     <h2 class="h4 mt-4"><?= Html::encode($group) ?></h2>
     <table class="table table-striped table-sm">
@@ -45,6 +48,11 @@ foreach ($queries as $id => $query) {
             <td class="text-nowrap">
               <?= Html::a(Yii::t('app', 'Run'), ['run', 'id' => $id], ['class' => 'btn btn-primary btn-sm']) ?>
               <?= Html::a(Yii::t('app', 'Download CSV'), ['download', 'id' => $id], ['class' => 'btn btn-warning btn-sm']) ?>
+              <?= Html::a(Yii::t('app', 'Edit'), ['update', 'id' => $id], ['class' => 'btn btn-secondary btn-sm']) ?>
+              <?= Html::a(Yii::t('app', 'Delete'), ['delete', 'id' => $id], [
+                'class' => 'btn btn-danger btn-sm',
+                'data' => ['confirm' => Yii::t('app', 'Delete the query {id}?', ['id' => $id]), 'method' => 'post'],
+              ]) ?>
             </td>
           </tr>
         <?php endforeach; ?>

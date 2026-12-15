@@ -3,15 +3,34 @@
 namespace app\modules\sales\controllers;
 
 use Yii;
+use yii\filters\VerbFilter;
 use yii\web\NotFoundHttpException;
+use app\modules\sales\models\SavedQuery;
 
 /**
- * Runs the saved read-only business queries of queries.php and exports the
- * result as CSV. The SQL comes from that file only, never from the request.
- * Admins only: some queries return player emails.
+ * Runs the saved read-only business queries of the table saved_query, exports
+ * the result as CSV and lets admins add, edit and delete them. The SQL comes from
+ * the table only, never from the request of a run. A query runs in a read only
+ * transaction. Admins only: some queries return player emails.
  */
 class SavedQueryController extends \app\components\BaseController
 {
+  /**
+   * {@inheritdoc}
+   */
+  public function behaviors()
+  {
+    return array_merge(
+      parent::behaviors(),
+      [
+        'verbs' => [
+          'class' => VerbFilter::class,
+          'actions' => ['delete' => ['POST']],
+        ],
+      ]
+    );
+  }
+
   /** @var int rows shown on the page, the CSV has all of them */
   const PREVIEW_ROWS = 100;
 
@@ -26,14 +45,14 @@ class SavedQueryController extends \app\components\BaseController
 
   /**
    * Runs one query and shows the first rows
-   * @param string $id the key in queries.php
+   * @param string $id the key of the query
    * @return string
    * @throws NotFoundHttpException for an unknown query
    */
   public function actionRun($id)
   {
     $query = $this->findQuery($id);
-    $rows = Yii::$app->db->createCommand($query['sql'])->queryAll();
+    $rows = SavedQuery::fetchRows($query['sql']);
     return $this->render('run', [
       'id' => $id,
       'query' => $query,
@@ -44,14 +63,14 @@ class SavedQueryController extends \app\components\BaseController
 
   /**
    * Runs one query and downloads all rows as CSV
-   * @param string $id the key in queries.php
+   * @param string $id the key of the query
    * @return \yii\web\Response
    * @throws NotFoundHttpException for an unknown query
    */
   public function actionDownload($id)
   {
     $query = $this->findQuery($id);
-    $rows = Yii::$app->db->createCommand($query['sql'])->queryAll();
+    $rows = SavedQuery::fetchRows($query['sql']);
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
     if (count($rows) > 0) {
       fputcsv($csv, array_keys($rows[0]));
@@ -64,11 +83,77 @@ class SavedQueryController extends \app\components\BaseController
   }
 
   /**
+   * Adds a query
+   * @return string|\yii\web\Response
+   */
+  public function actionCreate()
+  {
+    $model = new SavedQuery();
+    if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Query {id} saved.', ['id' => $model->id]));
+      return $this->redirect(['list']);
+    }
+
+    return $this->render('create', ['model' => $model]);
+  }
+
+  /**
+   * Edits a query, its key cannot change
+   * @param string $id
+   * @return string|\yii\web\Response
+   * @throws NotFoundHttpException for an unknown query
+   */
+  public function actionUpdate($id)
+  {
+    $model = $this->findModel($id);
+    if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Query {id} saved.', ['id' => $model->id]));
+      return $this->redirect(['list']);
+    }
+
+    return $this->render('update', ['model' => $model]);
+  }
+
+  /**
+   * Deletes a query that no promo campaign uses
+   * @param string $id
+   * @return \yii\web\Response
+   * @throws NotFoundHttpException for an unknown query
+   */
+  public function actionDelete($id)
+  {
+    $model = $this->findModel($id);
+    if ($model->campaignCount > 0) {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Query {id} is used by a promo campaign, it cannot be deleted.', ['id' => $model->id]));
+    } else {
+      $model->delete();
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Query {id} deleted.', ['id' => $id]));
+    }
+
+    return $this->redirect(['list']);
+  }
+
+  /**
    * @return array the saved queries
    */
   protected function queries()
   {
-    return require Yii::getAlias('@app/modules/sales/queries.php');
+    return SavedQuery::all();
+  }
+
+  /**
+   * @param string $id
+   * @return SavedQuery
+   * @throws NotFoundHttpException for an unknown query
+   */
+  protected function findModel($id)
+  {
+    $model = SavedQuery::findOne($id);
+    if ($model === null) {
+      throw new NotFoundHttpException('Unknown query.');
+    }
+
+    return $model;
   }
 
   /**
