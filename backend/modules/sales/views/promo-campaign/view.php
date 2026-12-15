@@ -19,6 +19,7 @@ yii\bootstrap5\Modal::begin([
 echo yii\helpers\Markdown::process($this->render('help/view.md'), 'gfm');
 yii\bootstrap5\Modal::end();
 $options = PromoCampaign::queryOptions();
+$products = PromoCampaign::productOptions($model->productList);
 ?>
 <div class="promo-campaign-view">
 
@@ -59,7 +60,11 @@ $options = PromoCampaign::queryOptions();
       ],
       [
         'attribute' => 'product_ids',
-        'value' => $model->product_ids ?: Yii::t('app', 'All products'),
+        'value' => $model->product_ids
+          ? implode(', ', array_map(function ($id) use ($products) {
+            return $products[$id] ?? $id;
+          }, $model->productList))
+          : Yii::t('app', 'All products'),
       ],
       [
         'attribute' => 'expires_at',
@@ -68,6 +73,12 @@ $options = PromoCampaign::queryOptions();
       [
         'attribute' => 'stripe_coupon_id',
         'value' => $model->stripe_coupon_id ?: Yii::t('app', 'Not generated yet'),
+      ],
+      [
+        'label' => Yii::t('app', 'Generation'),
+        'value' => $model->generate_queued_at
+          ? Yii::t('app', 'Queued for the cron since {at}', ['at' => $model->generate_queued_at])
+          : ($model->stripe_coupon_id ? Yii::t('app', 'Done') : Yii::t('app', 'Not generated yet')),
       ],
       [
         'label' => Yii::t('app', 'Codes'),
@@ -89,7 +100,7 @@ $options = PromoCampaign::queryOptions();
   ]) ?>
 
   <h2 class="h4 mt-4"><?= Yii::t('app', 'Generate the codes') ?></h2>
-  <p><?= Yii::t('app', 'The Generate codes button does this, or run this on the backend server. It creates the Stripe coupon the first time, then one single use code for each player of the query that has none yet. Run it again after the list changed, the players that have a code are skipped.') ?></p>
+  <p><?= Yii::t('app', 'The Generate codes button creates the Stripe coupon the first time, then one single use code for each player of the query that has none yet. When more than {limit} codes are to be created the button queues the campaign and the cron sales/generate-pending-promo creates them, a request that creates hundreds of codes could hit the time limit of the server. Press it again after the list changed, the players that have a code are skipped. The same can be run on the backend server:', ['limit' => \app\modules\sales\components\PromoGenerator::INLINE_LIMIT]) ?></p>
   <pre><code>./backend/yii promo/generate <?= (int) $model->id ?></code></pre>
 
 </div>

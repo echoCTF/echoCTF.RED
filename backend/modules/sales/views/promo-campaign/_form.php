@@ -26,8 +26,8 @@ $locked = $model->isLocked;
   <?= $form->field($model, 'percent_off')->textInput(['maxlength' => true, 'disabled' => $locked])
     ->hint(Yii::t('app', 'The discount of the first charge, for example 10.')) ?>
 
-  <?= $form->field($model, 'product_ids')->textInput(['maxlength' => true, 'disabled' => $locked, 'placeholder' => 'prod_Mfilna5GKbhe9N,prod_MfiZF6drvs0UbG'])
-    ->hint(Yii::t('app', 'Optional, Stripe product ids separated by commas. Empty means all products.')) ?>
+  <?= $form->field($model, 'productList')->dropDownList(PromoCampaign::productOptions($model->productList), ['multiple' => true, 'size' => 8, 'disabled' => $locked])
+    ->hint(Yii::t('app', 'Optional, the active products of the platform. Select none for all products, hold Ctrl (or Cmd) to select several.')) ?>
 
   <?= $form->field($model, 'expires_at')->textInput(['maxlength' => true, 'disabled' => $locked, 'placeholder' => '2027-06-30 23:59:59'])
     ->hint(Yii::t('app', 'Optional, UTC. Empty means the codes never expire.')) ?>

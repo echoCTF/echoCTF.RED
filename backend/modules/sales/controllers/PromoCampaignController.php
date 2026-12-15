@@ -115,7 +115,11 @@ class PromoCampaignController extends BaseController
 
   /**
    * Generates the codes of the campaign that the players of its query do not
-   * have yet, the same as `./backend/yii promo/generate`.
+   * have yet, the same as `./backend/yii promo/generate`. Up to
+   * PromoGenerator::INLINE_LIMIT codes are created in the request. A request that
+   * creates hundreds of codes at Stripe could hit the execution time limit of the
+   * server, so more than that is queued and the cron `sales/generate-pending-promo`
+   * creates them.
    * @param int $id
    * @return \yii\web\Response
    * @throws NotFoundHttpException
@@ -123,16 +127,33 @@ class PromoCampaignController extends BaseController
   public function actionGenerate($id)
   {
     $model = $this->findModel($id);
-    // one request creates a code at Stripe for each player
+    $generator = new PromoGenerator();
+    $pending = $generator->generate($model, true);
+    if (is_string($pending)) {
+      Yii::$app->session->setFlash('error', $pending);
+      return $this->redirect(['view', 'id' => $model->id]);
+    }
+    if ($pending['created'] === 0) {
+      $model->updateAttributes(['generate_queued_at' => null]);
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Every player of the query has a code already, nothing to generate.'));
+      return $this->redirect(['view', 'id' => $model->id]);
+    }
+    if ($pending['created'] > PromoGenerator::INLINE_LIMIT) {
+      $model->updateAttributes(['generate_queued_at' => new \yii\db\Expression('COALESCE(generate_queued_at, NOW())')]);
+      Yii::$app->session->setFlash('success', Yii::t('app', '{n} codes are to be created, more than {limit} are left to the cron (sales/generate-pending-promo), they appear on the Codes page when it ran.', ['n' => $pending['created'], 'limit' => PromoGenerator::INLINE_LIMIT]));
+      return $this->redirect(['view', 'id' => $model->id]);
+    }
     ignore_user_abort(true);
-    set_time_limit(0);
     $lines = [];
-    $result = (new PromoGenerator())->generate($model, false, function ($line) use (&$lines) {
+    $result = $generator->generate($model, false, function ($line) use (&$lines) {
       $lines[] = $line;
     });
     if (is_string($result)) {
       Yii::$app->session->setFlash('error', $result);
     } else {
+      if (!$result['failed']) {
+        $model->updateAttributes(['generate_queued_at' => null]);
+      }
       $summary = Yii::t('app', '{created} codes created, {skipped} players already had one, {missing} usernames not found, {failed} failed.', $result);
       if ($lines) {
         $summary .= ' ' . implode(' ', array_slice($lines, 0, 10));

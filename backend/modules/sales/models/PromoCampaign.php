@@ -19,6 +19,7 @@ use yii\db\Expression;
  * @property string|null $product_ids Comma separated Stripe product ids, empty means all products
  * @property string|null $expires_at
  * @property string|null $stripe_coupon_id
+ * @property string|null $generate_queued_at Set while the codes wait for the cron sales/generate-pending-promo
  * @property string|null $created_at
  * @property string|null $updated_at
  *
@@ -57,11 +58,66 @@ class PromoCampaign extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array the saved queries of queries.php
+   * @return array the saved queries, key => [group, title, description, sql]
    */
   public static function savedQueries()
   {
-    return require Yii::getAlias('@app/modules/sales/queries.php');
+    return SavedQuery::all();
+  }
+
+  /**
+   * @param string[] $include ids to keep in the list even when the product is not active (the ones already saved)
+   * @return array Stripe product id => "name (id)" of the active products of the database, and the ones in $include
+   */
+  public static function productOptions(array $include = [])
+  {
+    $options = [];
+    $products = Product::find()->select(['id', 'name'])->where(['active' => 1]);
+    if ($include) {
+      $products->orWhere(['id' => $include]);
+    }
+    foreach ($products->orderBy(['name' => SORT_ASC])->asArray()->all() as $product) {
+      $options[$product['id']] = $product['name'] . ' (' . $product['id'] . ')';
+    }
+
+    return $options;
+  }
+
+  /**
+   * @return string[] the Stripe product ids of the campaign, empty means all products
+   */
+  public function getProductList()
+  {
+    return $this->product_ids ? explode(',', $this->product_ids) : [];
+  }
+
+  /**
+   * Sets product_ids from the list of the form. The products of a campaign
+   * whose codes were generated cannot change.
+   * @param string[]|string|null $ids
+   */
+  public function setProductList($ids)
+  {
+    if ($this->isLocked) {
+      return;
+    }
+    $ids = array_values(array_filter(array_map('trim', (array) $ids), 'strlen'));
+    $this->product_ids = $ids ? implode(',', $ids) : null;
+  }
+
+  /**
+   * The products have to exist in the products of the database
+   * @param string $attribute
+   */
+  public function validateProductList($attribute)
+  {
+    $ids = $this->productList;
+    if (!$ids || (!$this->isNewRecord && !$this->isAttributeChanged('product_ids'))) {
+      return;
+    }
+    if ((int) Product::find()->where(['id' => $ids])->count() !== count(array_unique($ids))) {
+      $this->addError($attribute, Yii::t('app', 'Choose products from the list.'));
+    }
   }
 
   /**
@@ -103,6 +159,8 @@ class PromoCampaign extends \yii\db\ActiveRecord
         return preg_replace('/\s+/', '', (string) $value);
       }],
       [['expires_at', 'product_ids'], 'default', 'value' => null],
+      [['productList'], 'safe'],
+      [['productList'], 'validateProductList'],
       [['name'], 'match', 'pattern' => '/^[A-Z0-9][A-Z0-9-]{1,23}$/', 'message' => Yii::t('app', 'Use 2 to 24 uppercase letters, digits or dashes.')],
       [['name'], 'unique'],
       [['query_id'], 'in', 'range' => array_keys(static::queryOptions())],
@@ -123,6 +181,14 @@ class PromoCampaign extends \yii\db\ActiveRecord
     if (!$this->isNewRecord && $this->stripe_coupon_id && $this->isAttributeChanged($attribute)) {
       $this->addError($attribute, Yii::t('app', 'The codes were generated, this cannot change any more.'));
     }
+  }
+
+  /**
+   * @return PromoCampaign[] the campaigns whose codes wait for the cron, oldest first
+   */
+  public static function findQueued()
+  {
+    return static::find()->where(['IS NOT', 'generate_queued_at', null])->orderBy(['id' => SORT_ASC])->all();
   }
 
   /**
@@ -152,8 +218,10 @@ class PromoCampaign extends \yii\db\ActiveRecord
       'query_id' => Yii::t('app', 'Players'),
       'percent_off' => Yii::t('app', 'Percent off'),
       'product_ids' => Yii::t('app', 'Stripe products'),
+      'productList' => Yii::t('app', 'Stripe products'),
       'expires_at' => Yii::t('app', 'Codes expire at'),
       'stripe_coupon_id' => Yii::t('app', 'Stripe coupon'),
+      'generate_queued_at' => Yii::t('app', 'Queued for generation'),
       'codes_count' => Yii::t('app', 'Codes'),
       'redeemed_count' => Yii::t('app', 'Redeemed'),
       'created_at' => Yii::t('app', 'Created'),

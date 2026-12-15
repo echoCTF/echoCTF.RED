@@ -12,6 +12,8 @@ use yii\db\Migration;
  * comma separated Stripe products that the coupon applies to (empty means all)
  * and `expires_at` the optional end of the codes. `stripe_coupon_id` is the
  * Stripe coupon, created the first time the codes are generated.
+ * `generate_queued_at` is set when the codes of a large campaign are left to
+ * the cron `sales/generate-pending-promo` and cleared when they were generated.
  *
  * A promo code is the single use Stripe promotion code of one player of a
  * campaign. `redeemed_at` and `redeemed_event` (the Stripe checkout session or
@@ -34,6 +36,7 @@ class m261216_160000_create_promo_campaign_tables extends Migration
       'product_ids' => $this->string(255)->null(),
       'expires_at' => $this->datetime()->null(),
       'stripe_coupon_id' => $this->string(255)->null(),
+      'generate_queued_at' => $this->datetime()->null(),
       'created_at' => $this->datetime()->null(),
       'updated_at' => $this->datetime()->null(),
     ]);

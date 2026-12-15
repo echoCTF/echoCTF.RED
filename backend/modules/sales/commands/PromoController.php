@@ -16,7 +16,8 @@ class PromoController extends Controller
    * Generate the single use Stripe promotion codes of a promo campaign.
    * The first run creates the Stripe coupon, then every player in the result of the
    * saved query of the campaign gets one code, players that already have one are skipped.
-   * The campaign page has the same as its Generate codes button.
+   * The campaign page has the same as its Generate codes button, which leaves
+   * large campaigns to the cron sales/generate-pending-promo.
    *
    * @param int $id the id of the campaign
    * @param int $dryRun 1 only prints the players that would get a code

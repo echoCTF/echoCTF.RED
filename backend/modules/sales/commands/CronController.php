@@ -193,4 +193,42 @@ class CronController extends Controller
       echo "Failed to import refunds: " . $e->getMessage() . "\n";
     }
   }
+
+  /**
+   * Generate the promo codes of the campaigns that wait for it, for the crontab.
+   * The Generate codes button of a campaign page queues a campaign with more
+   * codes than fit in a web request. Each queued campaign gets a code for the
+   * players that have none, the ones that have one are skipped. A campaign is
+   * taken off the queue when none failed, a campaign with failures stays queued
+   * and the next run tries the players that still have no code. Nothing is printed
+   * when nothing is queued.
+   *
+   * @param int $dryRun 1 only prints the players that would get a code
+   */
+  public function actionGeneratePendingPromo($dryRun = 0)
+  {
+    $dryRun = (bool) intval($dryRun);
+    $failed = 0;
+    foreach (\app\modules\sales\models\PromoCampaign::findQueued() as $campaign) {
+      $result = (new \app\modules\sales\components\PromoGenerator())->generate($campaign, $dryRun, function ($line) use ($campaign) {
+        $this->stdout($campaign->name . ': ' . $line . "\n");
+      });
+      if ($result === \app\modules\sales\components\PromoGenerator::BUSY) {
+        continue;
+      }
+      if (is_string($result)) {
+        $this->stderr($campaign->name . ': ' . $result . "\n");
+        $failed++;
+        continue;
+      }
+      $this->stdout(sprintf("%s: %d codes %s, %d players already had one, %d usernames not found, %d failed\n", $campaign->name, $result['created'], $dryRun ? 'would be created' : 'created', $result['skipped'], $result['missing'], $result['failed']));
+      if ($result['failed']) {
+        $failed++;
+      } elseif (!$dryRun) {
+        $campaign->updateAttributes(['generate_queued_at' => null]);
+      }
+    }
+
+    return $failed ? \yii\console\ExitCode::UNSPECIFIED_ERROR : \yii\console\ExitCode::OK;
+  }
 }
