@@ -135,9 +135,20 @@ When the `sales_discord_webhook` sysconfig key is set (Settings, Configure, Sale
 - `customer.subscription.deleted`: a canceled subscription, with the reason
 - `invoice.payment_failed`: a failed payment
 
-The message has the product, the amount, the platform username of the player and the Stripe id, never the email. Each event is posted once, also when Stripe sends it again or it is replayed. An event that the webhook could not apply, for example a customer that is not on the platform, is posted too with a last line `Webhook error: ` and the reason. The post is made after the response was sent to Stripe, so Stripe does not wait for Discord (PHP-FPM, `fastcgi_finish_request()`). From the console (`webhook/replay`) it is posted at once. A failure to post does not change the answer of the webhook, it is logged.
+The message has the product, the amount, the platform username of the player and the Stripe id, never the email. A new subscription or a one-off purchase made with a Stripe promotion code also shows the code, so a code made for one email or News item tells which message led to the sale. Each event is posted once, also when Stripe sends it again or it is replayed. An event that the webhook could not apply, for example a customer that is not on the platform, is posted too with a last line `Webhook error: ` and the reason. The post is made after the response was sent to Stripe, so Stripe does not wait for Discord (PHP-FPM, `fastcgi_finish_request()`). From the console (`webhook/replay`) it is posted at once. A failure to post does not change the answer of the webhook, it is logged.
 
 Events that the webhook missed or failed to apply can be replayed with `./frontend/yii webhook/replay`, see [Frontend Webhook command](console-commands/Frontend_Webhook.md).
+
+### Promotion campaigns
+
+Sales, Promo Campaigns gives each player of a mailing a Stripe promotion code of their own that can be used once, so a sale tells which player and which message it came from.
+
+1. Create the campaign: a name (the prefix of the codes), the saved query of the group `Player email lists` that lists the players (it must return a `username` column, P1 and P2 do), the percent off, optionally the Stripe products and an end date.
+2. Press **Generate codes** on the campaign page, or run `./backend/yii promo/generate <id>` on the backend server, see [Promo commands](console-commands/Promo.md). The coupon and the codes are created in Stripe and stored in `promo_code`.
+3. Download the CSV of the campaign (email, username, full name, code, when it was used and who used it) for the mail merge.
+4. The Stripe webhook marks a code as redeemed when a paid checkout session or a new active subscription carries it (`checkout.session.completed` and `customer.subscription.created` must be enabled on the endpoint). The campaign page shows the codes, the redeemed ones and the rate. The player that paid is stored with the code, so a code that was used by another player than the one it was generated for is shown on the Codes page, counted as `Used by another player` and named in the Discord notice (`Code issued to`).
+
+After the codes were generated the name, percent off, products and end date cannot change and the campaign cannot be deleted. The discount applies to the first charge only.
 
 ### VIP subscriptions (`sub_vip`)
 
