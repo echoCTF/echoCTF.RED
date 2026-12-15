@@ -525,17 +525,17 @@ SQL,
   'P1' => [
     'group' => 'Player email lists',
     'title' => 'Players to email about the subscription offer (first send)',
-    'description' => 'Active players of group 0 or 2 with at least 10 headshots, the last one in the last 2 years, without an active subscription. Contains player emails.',
+    'description' => 'Active players of group 0 or 2 with at least 10 headshots, the last one in the last 2 years, without an active subscription. Contains player emails, usernames and full names, the full name is empty for players who did not give one.',
     'sql' => <<<'SQL'
-SELECT p.email FROM player p JOIN headshot h ON h.player_id = p.id WHERE p.status = 10 AND p.academic IN (0,2) AND p.id NOT IN (SELECT player_id FROM player_subscription WHERE active = 1) GROUP BY p.id HAVING COUNT(*) >= 10 AND MAX(h.created_at) >= NOW() - INTERVAL 2 YEAR
+SELECT p.email, p.username, p.fullname FROM player p JOIN headshot h ON h.player_id = p.id WHERE p.status = 10 AND p.academic IN (0,2) AND p.id NOT IN (SELECT player_id FROM player_subscription WHERE active = 1) GROUP BY p.id HAVING COUNT(*) >= 10 AND MAX(h.created_at) >= NOW() - INTERVAL 2 YEAR
 SQL,
   ],
   'P2' => [
     'group' => 'Player email lists',
     'title' => 'Players to email about the subscription offer (5 Jan send)',
-    'description' => 'Same as P1 without the subscription condition. Contains player emails.',
+    'description' => 'Same as P1 without the subscription condition. Contains player emails, usernames and full names, the full name is empty for players who did not give one.',
     'sql' => <<<'SQL'
-SELECT p.email FROM player p JOIN headshot h ON h.player_id = p.id WHERE p.status = 10 AND p.academic IN (0,2) GROUP BY p.id HAVING COUNT(*) >= 10 AND MAX(h.created_at) >= NOW() - INTERVAL 2 YEAR
+SELECT p.email, p.username, p.fullname FROM player p JOIN headshot h ON h.player_id = p.id WHERE p.status = 10 AND p.academic IN (0,2) GROUP BY p.id HAVING COUNT(*) >= 10 AND MAX(h.created_at) >= NOW() - INTERVAL 2 YEAR
 SQL,
   ],
   'P3' => [
