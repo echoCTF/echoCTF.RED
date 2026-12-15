@@ -273,7 +273,7 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-3"><?= $form->field($model, 'stripe_url_prefix')->textInput(['maxlength' => true])->hint('An optional prefix to use (eg <code>test</code> for test mode urls') ?></div>
     </div>
     <div class="row form-group">
-      <div class="col-sm-6"><?= $form->field($model, 'sales_discord_webhook')->textInput(['maxlength' => true])->hint('Discord Webhook URL that receives the grouping limit notices (90% of the limit and full), the same as <b>Sales email</b>') ?></div>
+      <div class="col-sm-6"><?= $form->field($model, 'sales_discord_webhook')->textInput(['maxlength' => true])->hint('Discord Webhook URL that receives the grouping limit notices (90% of the limit and full) and the Stripe sales, refunds, disputes, cancellations and failed payments. Empty: nothing is posted') ?></div>
     </div>
     <hr />
 
