@@ -19,6 +19,10 @@ use yii\db\Query;
  *
  * Every event is posted once, Stripe sends the same event again when it retries.
  * The message has the platform username of the player, never the email.
+ * The sales of a new subscription and of a one-off purchase show the Stripe
+ * promotion code the player used, so a code made for one email or News item
+ * tells which message led to the sale.
+ *
  * An event that the webhook could not apply is posted too, with a last line
  * `Webhook error: ...` that has the reason.
  * Posting never throws and never changes the answer of the webhook.
@@ -100,20 +104,28 @@ class StripeDiscordNotifier
           return null;
         }
         $item = $o->items->data[0] ?? null;
+        $player = static::playerByCustomer($o->customer ?? null);
+        $codes = PromoCodeRecorder::codes($o->discounts ?? [], 'subscription', $o->id);
         return static::line('New subscription', [
           'Plan' => $item ? static::productName($item->price->product ?? null) : null,
           'Amount' => $item ? static::money($item->price->unit_amount ?? null, $item->price->currency ?? null) . static::interval($item->price->recurring ?? null) : null,
-          'Player' => static::playerByCustomer($o->customer ?? null),
+          'Promo code' => $codes ? implode(', ', $codes) : null,
+          'Code issued to' => PromoCodeRecorder::issuedToOthers($codes, $player),
+          'Player' => $player,
           'Subscription' => $o->id,
         ]);
       case 'checkout.session.completed':
         if (($o->mode ?? null) !== 'payment' || ($o->payment_status ?? null) !== 'paid') {
           return null;
         }
+        $player = static::playerById($o->metadata->player_id ?? null);
+        $codes = PromoCodeRecorder::codes($o->discounts ?? [], 'checkout.session', $o->id);
         return static::line('New purchase', [
           'Product' => static::productByPrice($o->metadata->price_id ?? null),
           'Amount' => static::money($o->amount_total ?? null, $o->currency ?? null),
-          'Player' => static::playerById($o->metadata->player_id ?? null),
+          'Promo code' => $codes ? implode(', ', $codes) : null,
+          'Code issued to' => PromoCodeRecorder::issuedToOthers($codes, $player),
+          'Player' => $player,
           'Session' => $o->id,
         ]);
       case 'charge.refunded':

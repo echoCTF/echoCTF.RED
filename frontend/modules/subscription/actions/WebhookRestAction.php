@@ -106,6 +106,8 @@ class WebhookRestAction extends \yii\rest\Action
     }
     // sales, refunds and disputes go to the sales Discord webhook, when it is set, also when the event failed
     \app\modules\subscription\components\StripeDiscordNotifier::queue($event, isset($result['error']) ? (string) $result['error'] : null);
+    // a promo code that was used is marked as redeemed on its campaign
+    \app\modules\subscription\components\PromoCodeRecorder::queue($event);
     return $result;
   }
 
