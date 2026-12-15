@@ -61,13 +61,18 @@ class GroupingFilterValidator extends Validator
   {
     $diverted = false;
     $message = null;
+    $closedGrouping = null;
     $grouping = static::findGrouping(
       (string) $this->client_ip,
       (string) $model->{$this->emailAttribute},
       (string) $model->{$this->usernameAttribute},
       $diverted,
-      $message
+      $message,
+      $closedGrouping
     );
+    if (property_exists($model, 'groupingFull')) {
+      $model->groupingFull = $closedGrouping;
+    }
     if (property_exists($model, 'groupingClosed')) {
       $model->groupingClosed = $diverted;
     }
@@ -88,10 +93,11 @@ class GroupingFilterValidator extends Validator
    * @param string $username
    * @param bool $diverted set to true when the filter matched a closed grouping that is not strict
    * @param string|null $message set to the message of the limit when the grouping is closed and the limit has one
+   * @param int|null $closedGrouping set to the grouping that matched and is closed, whether the limit is strict or not
    * @return int the grouping of the first matching filter, 0 when none matches
    *             or the grouping is closed, or CLOSED when it is closed and its limit is strict
    */
-  public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null)
+  public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null)
   {
     $filters = (new Query())
       ->from('grouping_filter')
@@ -100,7 +106,7 @@ class GroupingFilterValidator extends Validator
 
     foreach ($filters as $filter) {
       if (static::matches($filter['filter'], $filter['value'], $ip, $email, $username)) {
-        return static::applyLimit((int) $filter['grouping'], $diverted, $message);
+        return static::applyLimit((int) $filter['grouping'], $diverted, $message, $closedGrouping);
       }
     }
     return 0;
@@ -115,9 +121,10 @@ class GroupingFilterValidator extends Validator
    * @param int $grouping
    * @param bool $diverted set to true when the player is sent to grouping 0 because the grouping is closed
    * @param string|null $message set to the message of the limit when the grouping is closed and the limit has one
+   * @param int|null $closedGrouping set to the grouping when it is closed
    * @return int
    */
-  public static function applyLimit($grouping, &$diverted = false, &$message = null)
+  public static function applyLimit($grouping, &$diverted = false, &$message = null, &$closedGrouping = null)
   {
     $limit = (new Query())->from('grouping_limit')->where(['grouping' => $grouping])->one();
     if ($limit === false) {
@@ -131,6 +138,7 @@ class GroupingFilterValidator extends Validator
     if ($players < (int) $limit['max_players']) {
       return $grouping;
     }
+    $closedGrouping = (int) $grouping;
     if (isset($limit['message']) && trim($limit['message']) !== '') {
       $message = $limit['message'];
     }
