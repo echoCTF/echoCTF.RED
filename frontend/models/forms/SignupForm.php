@@ -37,6 +37,11 @@ class SignupForm extends Model
   public $groupingMessage;
 
   /**
+   * @var int|null the grouping that the filters matched when its limit is full (the signup was refused or put in group 0), null otherwise
+   */
+  public $groupingFull;
+
+  /**
    * {@inheritdoc}
    */
   public function rules()
