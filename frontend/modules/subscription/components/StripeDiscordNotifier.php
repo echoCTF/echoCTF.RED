@@ -19,6 +19,8 @@ use yii\db\Query;
  *
  * Every event is posted once, Stripe sends the same event again when it retries.
  * The message has the platform username of the player, never the email.
+ * An event that the webhook could not apply is posted too, with a last line
+ * `Webhook error: ...` that has the reason.
  * Posting never throws and never changes the answer of the webhook.
  */
 class StripeDiscordNotifier
@@ -28,8 +30,9 @@ class StripeDiscordNotifier
 
   /**
    * @param \Stripe\Event|array $event the verified event
+   * @param string|null $error the reason the webhook could not apply the event
    */
-  public static function notify($event)
+  public static function notify($event, $error = null)
   {
     try {
       $webhook = trim((string) Yii::$app->sys->sales_discord_webhook);
@@ -40,6 +43,9 @@ class StripeDiscordNotifier
       $text = static::describe($event->type, $event->data->object);
       if ($text === null) {
         return;
+      }
+      if ($error !== null && $error !== '') {
+        $text .= "\nWebhook error: " . $error;
       }
       // post each event once
       $mc = Yii::$app->cache->memcache;

@@ -135,7 +135,7 @@ When the `sales_discord_webhook` sysconfig key is set (Settings, Configure, Sale
 - `customer.subscription.deleted`: a canceled subscription, with the reason
 - `invoice.payment_failed`: a failed payment
 
-The message has the product, the amount, the platform username of the player and the Stripe id, never the email. Each event is posted once, also when Stripe sends it again or it is replayed. A failure to post does not change the answer of the webhook, it is logged.
+The message has the product, the amount, the platform username of the player and the Stripe id, never the email. Each event is posted once, also when Stripe sends it again or it is replayed. An event that the webhook could not apply, for example a customer that is not on the platform, is posted too with a last line `Webhook error: ` and the reason. A failure to post does not change the answer of the webhook, it is logged.
 
 Events that the webhook missed or failed to apply can be replayed with `./frontend/yii webhook/replay`, see [Frontend Webhook command](console-commands/Frontend_Webhook.md).
 
