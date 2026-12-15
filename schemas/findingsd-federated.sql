@@ -170,6 +170,7 @@ CREATE TABLE `vpn_ip_whitelist` (
   `ip` int(10) unsigned NOT NULL,
   `mask` int(10) unsigned NOT NULL DEFAULT 4294967295,
   `description` text DEFAULT NULL,
+  `ends_at` datetime DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -289,7 +290,7 @@ BEGIN
       SELECT COALESCE(NULLIF(is_vip,0),COUNT(*)) INTO is_vip FROM player_vpn_allowance WHERE player_id=usid;
     END;
     -- Limit the number of players connected from the same remote IP
-    IF ip_limit>0 AND is_vip=0 AND (SELECT COUNT(*) FROM vpn_ip_whitelist WHERE (remoteIP & mask)=(ip & mask))=0 THEN
+    IF ip_limit>0 AND is_vip=0 AND (SELECT COUNT(*) FROM vpn_ip_whitelist WHERE (remoteIP & mask)=(ip & mask) AND (ends_at IS NULL OR ends_at>NOW()))=0 THEN
       SELECT COUNT(*) INTO connected FROM player_last WHERE vpn_remote_address=remoteIP AND vpn_local_address IS NOT NULL AND id<>usid;
       IF connected>=ip_limit THEN
         -- The highest allowance of the players connected from this IP, including this one, applies to all of them

@@ -14,6 +14,8 @@ use yii\helpers\ArrayHelper;
  */
 class PlayerScoreController extends \app\components\BaseController
 {
+  use \app\modules\activity\components\ExportGroupsTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -139,9 +141,8 @@ class PlayerScoreController extends \app\components\BaseController
     $searchModel = new PlayerScoreSearch();
     $params = Yii::$app->request->queryParams;
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
 
-    for ($i = 0; $i < $academic_grouping; $i++) {
+    foreach ($this->exportGroups() as $i) {
       $params['PlayerScoreSearch']['team_academic'] = $i;
       $dataProvider = $searchModel->search($params);
       $dataProvider->pagination->pageSize = 15;
@@ -169,8 +170,7 @@ class PlayerScoreController extends \app\components\BaseController
     $searchModel = new PlayerScoreSearch();
     $params = Yii::$app->request->queryParams;
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
-    for ($i = 0; $i < $academic_grouping; $i++) {
+    foreach ($this->exportGroups() as $i) {
       $params['PlayerScoreSearch']['team_academic'] = $i;
       $dataProvider = $searchModel->search($params);
       $dataProvider->pagination = false;

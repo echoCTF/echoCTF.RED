@@ -34,6 +34,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'maskoctet',
             'prefix',
             'description:ntext',
+            'ends_at',
             'created_at',
             'updated_at',
         ],

@@ -568,3 +568,62 @@
       state: "{{ 'restarted' if (rsync_unit.changed or rsync_conf.changed) else 'started' }}"
     tags:
       - rsync
+
+  - name: Ensure cleanup target directory variable is defined
+    ansible.builtin.set_fact:
+      cleanup_dir: "{{ cleanup_dir | default('/var/lib/ctf-audit') }}"
+    tags:
+      - cleanup
+
+  - name: Deploy systemd service for cleaning old folders
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/cleanup-old-folders.service
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        [Unit]
+        Description=Cleanup folders older than 5 days in {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }}
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/bin/find {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }} -mindepth 1 -maxdepth 1 -type d -mtime +5 -exec rm -rf {} +
+    register: cleanup_service
+    tags:
+      - cleanup
+
+  - name: Deploy systemd timer for cleaning old folders
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/cleanup-old-folders.timer
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        [Unit]
+        Description=Daily trigger for folder cleanup in {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }}
+
+        [Timer]
+        OnCalendar=daily
+        Persistent=true
+        Unit=cleanup-old-folders.service
+
+        [Install]
+        WantedBy=timers.target
+    register: cleanup_timer
+    tags:
+      - cleanup
+
+  - name: Reload systemd to pick up new cleanup units
+    ansible.builtin.systemd:
+      daemon_reload: true
+    when: cleanup_service.changed or cleanup_timer.changed
+    tags:
+      - cleanup
+
+  - name: Enable and start cleanup timer
+    ansible.builtin.systemd:
+      name: cleanup-old-folders.timer
+      enabled: true
+      state: started
+    tags:
+      - cleanup

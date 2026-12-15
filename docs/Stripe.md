@@ -18,10 +18,11 @@ We assume you have a stripe account already configured for your business.
     - `weight`: users by ordering
     - `perks`: raw html of the perks the subscription provides
     - `vpn_ip_limit`: Number of players that can be connected to the VPN from the same IP address while the owner of this subscription is connected. Only used when the `vpn_ip_limit` sysconfig key is enabled, the highest value of all the players connected from an IP applies to all of them. Also applies to stand-alone perks while they are active, which requires `days` on the price
+    - `players`: (optional) Number of players a license allows (for example the students of an institution or the members of a team). Marks the product as a license, so it can be picked in Frontend -> Grouping Limits, where it fills the player limit of a grouping
     - `api_bearer_enable`: 0/1 Wheather the subscription includes enables API access to the frontend for the players
     - `standalone_perk`: (optional) 0/1 if this is a stand-alone perk (non-recurring)
     - `contact_only`: (optional) 0/1 the product has no prices and shows a **Contact us** button instead, which opens the player's email client addressed to the `sales_email` sysconfig key. The button is hidden when `sales_email` is empty
-    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe.
+    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe. Also fills the end date of a limit in Frontend -> Grouping Limits and of an entry in the VPN IP Whitelist form, counted from the day it is created.
     - `htmlOptions`: jsonEncoded Options to be used by the UI
       - `title`: title to show on frontend
       - `class`: css classes to add to the product card

@@ -225,6 +225,8 @@ class SiteController extends \app\components\BaseController
         }
         if (($player = $model->signup()) !== null) {
           $transaction->commit();
+          // tell the sales contact when the group of the player reached its limit
+          \app\components\GroupingLimitNotifier::check($model->grouping);
           $mc = \Yii::$app->cache->memcache;
           if (!$mc->add('registeredip:' . \Yii::$app->request->userIp, 1, 3600))
             $mc->increment('registeredip:' . \Yii::$app->request->userIp);
@@ -232,6 +234,9 @@ class SiteController extends \app\components\BaseController
             Yii::$app->session->setFlash('success', \Yii::t('app', 'Thank you for registering. Please check your inbox for the verification email. <small>Make sure you also check the spam or junk folders.</small>'));
           } elseif (Yii::$app->user->login($player)) {
             Yii::$app->session->setFlash('success', \Yii::t('app', 'Thank you for registering. Your account is activated feel free to login.'));
+          }
+          if ($model->groupingClosed) {
+            Yii::$app->session->setFlash('warning', $model->groupingMessage !== null ? $model->groupingMessage : \Yii::t('app', 'The seats of your group are full, so you joined the public platform instead. Please contact your group administrator.'));
           }
         }
         return $this->goHome();

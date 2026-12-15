@@ -5,6 +5,8 @@ If the remote (public) IP address of a connecting player matches any of the entr
 The fields are:
 * `Network`: A single IP address (eg `203.0.113.10`), an IP with prefix length (eg `203.0.113.0/24`) or an IP with netmask (eg `203.0.113.0/255.255.255.0`)
 * `Description`: Notes on why this network is exempt (eg `Campus NAT`)
+* `Ends At`: When the entry stops exempting the network (eg `2027-06-30 23:59:59`). Empty means the entry never expires
+* `License product`: A product with the `days` metadata. When `Ends At` is empty it is set to today plus that many days. Not stored
 
 **NOTE**: Entries are always displayed in dotted notation.
 

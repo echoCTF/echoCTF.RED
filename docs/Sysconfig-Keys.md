@@ -197,7 +197,8 @@ Alternatively, instead of DSN the following keys can be used
 * `stripe_webhook_ips` List of IP's that are allowed to access the stripe webhook endpoint
 * `stripe_webhookLocalEndpoint`: The local endpoint url for the receive of Stripe webhooks. Make it something unique and random so that its not easy to be hit by anyone.
 * `stripe_url_prefix`: An optional prefix to add with the product, subscription and payment linkst of the backend (eg `acct_112345667/test/` for Stripe test mode).
-* `sales_email`: Email address the **Contact us** button of `contact_only` products opens in the player's email client, with their details filled in. When empty the button is not shown.
+* `sales_email`: Email address the **Contact us** button of `contact_only` products opens in the player's email client, with their details filled in. When empty the button is not shown. It also receives the notices that a grouping reached 90% of its limit and that it is full (see Frontend, Grouping Limits).
+* `sales_discord_webhook` (optional): Discord webhook url that receives the same grouping limit notices as `sales_email` (Settings, Configure, Sales Discord Webhook). When empty no Discord message is sent. The notices use the email templates `groupLimitWarning` and `groupLimitFull`.
 
 ## Player Specific
 

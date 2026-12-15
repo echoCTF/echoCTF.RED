@@ -73,6 +73,12 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         <div class="row">
           <h2><?= Html::a('Business Results &raquo;', ['/sales/default/business-results']) ?></h2>
         </div>
+        <div class="row">
+          <h2><?= Html::a('Group Report &raquo;', ['/sales/group-report/report']) ?></h2>
+        </div>
+        <div class="row">
+          <h2><?= Html::a('Saved Queries &raquo;', ['/sales/saved-query/list']) ?></h2>
+        </div>
       </div>
     </div>
   </div>

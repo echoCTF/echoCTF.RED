@@ -4,6 +4,7 @@ namespace app\modules\settings\models;
 
 use Yii;
 use yii\base\UserException;
+
 /**
  * This is the model class for table "sysconfig".
  *
@@ -72,11 +73,11 @@ class Sysconfig extends \yii\db\ActiveRecord
         if (!empty($this->val)) {
           try {
             $Q = Yii::$app->view->renderFile('@app/views/sql/event_end_notification.php', [
-                'val' => $this->val,
+              'val' => $this->val,
             ]);
             \Yii::$app->db->createCommand($Q)->execute();
           } catch (\Throwable $e) {
-            throw new UserException('Failed to create event_end_notification EVENT: '.$e->getMessage());
+            throw new UserException('Failed to create event_end_notification EVENT: ' . $e->getMessage());
           }
           $this->val = strtotime($this->val);
         } else {
@@ -102,7 +103,7 @@ class Sysconfig extends \yii\db\ActiveRecord
   {
     parent::afterSave($insert, $changedAttributes);
 
-    // $insert is true if it’s a new record
+    // $insert is true if it's a new record
     // $changedAttributes is an array of old values
     if ($this->id === 'stripe_webhookLocalEndpoint' && array_key_exists('val', $changedAttributes)) {
       $oldVal = $changedAttributes['val'];

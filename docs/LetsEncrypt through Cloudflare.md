@@ -46,6 +46,40 @@ acme.sh --install-cert -d svc.example.com \
 
 ## Appendix
 
+### Troubleshooting
+
+It may happen that for some reason the installation of the certificate failed to run, while the renewal actually took place. In order to correct this first investigate the certificate
+
+1. List the certificates under acme.sh home
+
+```
+/usr/local/bin/acme.sh --list --home /root/.acme.sh
+```
+
+2. Check the certificate validity
+
+```
+openssl x509 -enddate -noout -in /root/.acme.sh/svc.example.com/svc.example.com.cer
+```
+
+or if you used ecc
+
+```
+openssl x509 -enddate -noout -in /root/.acme.sh/svc.example.com_ecc/svc.example.com.cer
+```
+
+3. Test the installed certificate
+
+```
+echo | openssl s_client -connect srv.example.com:443 -servername srv.example.com 2>/dev/null | openssl x509 -noout -enddate
+```
+
+4. Re-install the certificate
+
+```
+acme.sh --install-cert -d svc.example.com --fullchain-file /etc/ssl/svc.example.com.crt --key-file /etc/ssl/private/svc.example.com.key --reloadcmd "rcctl reload relayd"
+```
+
 ### relayd.conf exmaple
 
 ```

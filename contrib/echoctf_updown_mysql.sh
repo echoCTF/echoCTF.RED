@@ -6,20 +6,37 @@ DBPASS="{{db.pass}}"
 NCOPTS="-N"
 WEBHOOK="{{discord_webhook}}"
 
-# Discord notification for a churn rate-limit hit, one per player per window
-# Backgrounded so the connect/disconnect path never waits on the network
-notify_churn() {
+# Post a message to the Discord webhook (fire-and-forget)
+discord_notify() {
+  local username="$1" content="$2"
   curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' \
-    -d "{\"username\":\"VPN churn\",\"content\":\"$(hostname): CN=${common_name} hit the VPN churn limit on ${1} (remote=${untrusted_ip})\"}" \
+    -d "{\"username\":\"${username}\",\"content\":\"${content}\"}" \
     "$WEBHOOK" &
+}
+
+# Push an in-app toast to a player (fire-and-forget)
+ws_notify() {
+  local cn="$1" type="$2" title="$3" body="$4"
+  /usr/local/bin/backend player/ws-notify "${cn}" "${type}" "${title}" "${body}" &
+}
+
+notify_churn() {
+  discord_notify "VPN churn" \
+    "$(hostname): CN=${common_name} hit the VPN churn limit on ${1} (remote=${untrusted_ip})"
+
+  ws_notify "${common_name}" "swal:warning" \
+    "VPN churn limit reached" \
+    "You hit the VPN churn limit on ${1}. Please wait a moment before reconnecting."
 }
 
 # Discord notification for a player rejected by the per IP connection limit, one per player per window
 notify_iplimit() {
-  curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' \
-    -d "{\"username\":\"VPN IP limit\",\"content\":\"$(hostname): CN=${common_name} hit the VPN connections per IP limit (remote=${untrusted_ip})\"}" \
-    "$WEBHOOK" &
-    /usr/local/bin/backend player/ws-notify "${common_name}" "swal:warning" "VPN connections per IP limit" "You tried to connect to the VPN from an IP that is already connected. You need to either get a subscription that allows multiple IP's or contact our support to be considered for a whitelist!" &
+  discord_notify "VPN IP limit" \
+    "$(hostname): CN=${common_name} hit the VPN connections per IP limit (remote=${untrusted_ip})"
+
+  ws_notify "${common_name}" "swal:warning" \
+    "VPN connections per IP limit" \
+    "You tried to connect to the VPN from an IP that is already connected. You need to either get a subscription that allows multiple IP's or contact our support to be considered for a whitelist!"
 }
 
 # Per player bandwidth slots

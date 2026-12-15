@@ -14,6 +14,8 @@ use yii\helpers\ArrayHelper;
  */
 class TeamScoreController extends \app\components\BaseController
 {
+  use \app\modules\activity\components\ExportGroupsTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -126,8 +128,7 @@ class TeamScoreController extends \app\components\BaseController
     $searchModel = new TeamScoreSearch();
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
     fputcsv($csv, ['Rank', 'Team', 'Full name', 'Username', 'Email', 'category', 'affiliation']);
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
-    for ($academic = 0; $academic < $academic_grouping; $academic++) {
+    foreach ($this->exportGroups() as $academic) {
       $query = TeamScore::find()->joinWith(['team'])->andFilterWhere(['team.academic' => $academic])
         ->orderBy(['points' => SORT_DESC, 'ts' => SORT_ASC, 'team_id' => SORT_ASC])
         ->limit(15);
@@ -162,8 +163,7 @@ class TeamScoreController extends \app\components\BaseController
     $searchModel = new TeamScoreSearch();
     $params = Yii::$app->request->queryParams;
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
-    for ($i = 0; $i < $academic_grouping; $i++) {
+    foreach ($this->exportGroups() as $i) {
       $params['TeamScoreSearch']['team_academic'] = $i;
       $dataProvider = $searchModel->search($params);
       $dataProvider->pagination->pageSize = 15;

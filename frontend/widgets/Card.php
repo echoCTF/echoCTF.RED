@@ -45,7 +45,7 @@ class Card extends \yii\base\Widget
      */
   public $chartId;
   /*
-     * boolean If you want to use the cards on white background you can remove it’s shadow
+     * boolean If you want to use the cards on white background you can remove it's shadow
      * default to false
      */
   public $plain = false;
@@ -108,7 +108,7 @@ class Card extends \yii\base\Widget
       $body = '<div class="card-body">' . $content . '</div>';
 
     if ($this->cardID !== NULL)
-      return '<div class="card ' . $this->type . '" id="'.$this->cardID.'">' .
+      return '<div class="card ' . $this->type . '" id="' . $this->cardID . '">' .
         $this->getHeaderhtml() . $body . $this->getFooterhtml() .
         '</div>';
     return '<div class="card ' . $this->type . '">' .
