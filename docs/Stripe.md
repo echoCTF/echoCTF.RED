@@ -123,6 +123,20 @@ Currently the following webhook types are used
 
 `customer.subscription.updated` and `customer.subscription.deleted` also store the cancellation reason, feedback and comment of the subscription (see [Cancellation reasons](#cancellation-reasons)).
 
+### Discord notices
+
+When the `sales_discord_webhook` sysconfig key is set (Settings, Configure, Sales Discord Webhook) the webhook also posts the interesting events to that Discord channel, nothing is posted when the key is empty. Enable these events on the Stripe webhook endpoint to receive them:
+
+- `customer.subscription.created`: a new subscription (only when it is active)
+- `checkout.session.completed`: a paid one-off purchase
+- `charge.refunded`: a refund or a partial refund
+- `charge.dispute.created`: a dispute was opened, with the date to respond by
+- `charge.dispute.closed`: a dispute was closed, won or lost
+- `customer.subscription.deleted`: a canceled subscription, with the reason
+- `invoice.payment_failed`: a failed payment
+
+The message has the product, the amount, the platform username of the player and the Stripe id, never the email. Each event is posted once, also when Stripe sends it again or it is replayed. A failure to post does not change the answer of the webhook, it is logged.
+
 Events that the webhook missed or failed to apply can be replayed with `./frontend/yii webhook/replay`, see [Frontend Webhook command](console-commands/Frontend_Webhook.md).
 
 ### VIP subscriptions (`sub_vip`)
