@@ -116,6 +116,7 @@ class PromoGenerator
         $counts['created']++;
         continue;
       }
+      $promotionId = null;
       try {
         [$code, $promotionId] = $this->createPromotionCode($stripe, $campaign, (int) $playerId);
         \Yii::$app->db->createCommand()->insert('promo_code', [
@@ -129,6 +130,14 @@ class PromoGenerator
       } catch (\Throwable $e) {
         $counts['failed']++;
         $log(sprintf('Failed for %s: %s', $who, $e->getMessage()));
+        if ($promotionId !== null) {
+          // the code exists in Stripe but was not stored, switch it off so the next run does not leave two valid codes for the player
+          try {
+            $stripe->promotionCodes->update($promotionId, ['active' => false]);
+          } catch (\Throwable $e2) {
+            $log(sprintf('Could not deactivate the Stripe promotion code %s of %s: %s', $promotionId, $who, $e2->getMessage()));
+          }
+        }
       }
     }
 
