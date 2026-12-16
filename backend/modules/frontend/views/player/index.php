@@ -188,7 +188,7 @@ yii\bootstrap5\Modal::end();
             return false;
           }
         ],
-        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-suspended} {set-deleted} {toggle-bandwidth} {notify}',
+        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-suspended} {set-password} {set-deleted} {toggle-bandwidth} {notify}',
         'header' => Html::a(
           '<i class="bi bi-person-fill-exclamation"></i>',
           ['ban-filtered'],
@@ -386,6 +386,17 @@ yii\bootstrap5\Modal::end();
               'data-username' => $model->username,
             ]);
           },
+          'set-password' => function ($url, $model) {
+            return Html::a('<i class="fas fa-key"></i>', '#', [
+              'class' => '',
+              'title' => 'Change player password',
+              'data-pjax' => '0',
+              'data-bs-toggle' => 'modal',
+              'data-bs-target' => '#password-modal',
+              'data-player-id' => $model->id,
+              'data-username' => $model->username,
+            ]);
+          },
           'set-deleted' => function ($url, $model) {
             return Html::a('<i class="fas fa-user-slash"></i>', ['set-deleted', 'id' => $model->id], [
               'class' => '',
@@ -422,3 +433,4 @@ yii\bootstrap5\Modal::end();
   ]); ?>
 </div>
 <?= $this->render('_suspend_modal') ?>
+<?= $this->render('_password_modal') ?>

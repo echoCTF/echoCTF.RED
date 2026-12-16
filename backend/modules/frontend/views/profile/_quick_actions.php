@@ -20,6 +20,16 @@
         ]
       ],
       [
+        'label' => 'Change password for player',
+        'url' => '#',
+        'linkOptions' => [
+          'data-bs-toggle' => 'modal',
+          'data-bs-target' => '#password-modal',
+          'data-player-id' => $model->player_id,
+          'data-username' => $model->owner->username,
+        ]
+      ],
+      [
         'label' => 'Set Delete status for player',
         'url' => ['player/set-deleted', 'id' => $model->player_id],
         'linkOptions' => [
@@ -125,4 +135,5 @@
     ?>
   </div><!--// dropdown -->
 <?= $this->render('@app/modules/frontend/views/player/_suspend_modal') ?>
+<?= $this->render('@app/modules/frontend/views/player/_password_modal') ?>
 </div><!-- /row -->

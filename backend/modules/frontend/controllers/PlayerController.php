@@ -65,6 +65,7 @@ class PlayerController extends \app\components\BaseController
           'reject' => ['POST'],
           'set-deleted' => ['POST'],
           'set-suspended' => ['POST'],
+          'set-password' => ['POST'],
         ],
       ],
     ], parent::behaviors());
@@ -407,6 +408,29 @@ class PlayerController extends \app\components\BaseController
         ? Yii::$app->request->referrer
         : null
     );
+  }
+  /**
+   * Changes the password of a player and regenerates the player authKey
+   * @param integer $id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionSetPassword($id)
+  {
+    $model = $this->findModel($id);
+    $model->new_password = (string) Yii::$app->request->post('new_password');
+    if ($model->new_password === '') {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'The new password cannot be empty.'));
+    } else {
+      $model->auth_key = "";
+      if ($model->save()) {
+        Yii::$app->session->setFlash('success', Yii::t('app', 'Player [{username}] password changed and auth_key regenerated.', ['username' => Html::encode($model->username)]));
+      } else {
+        Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to change the player password.') . ' ' . Html::encode(implode(' ', $model->getErrorSummary(true))));
+      }
+    }
+
+    return $this->redirect(Yii::$app->request->referrer ?? ['index']);
   }
   /**
    * Regenerates a player authKey
