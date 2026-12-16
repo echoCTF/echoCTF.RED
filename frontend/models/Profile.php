@@ -138,6 +138,12 @@ class Profile extends ProfileAR
     return Yii::$app->db->createCommand('SELECT count(*) FROM player_finding WHERE player_id=:player_id')->bindValue(':player_id', $this->player_id)->queryScalar();
   }
 
+  public function getBandwidth(): array
+  {
+    $row = Yii::$app->db->createCommand('SELECT COALESCE(SUM(bytes_received),0) AS received, COALESCE(SUM(bytes_sent),0) AS sent FROM player_bandwidth WHERE player_id=:player_id')->bindValue(':player_id', $this->player_id)->queryOne();
+    return ['received' => intval($row['received']), 'sent' => intval($row['sent'])];
+  }
+
   public function getHeadshotsCount(): int
   {
     return (int) $this->hasMany(Headshot::class, ['player_id' => 'player_id'])->count();
