@@ -206,6 +206,10 @@ Alternatively, instead of DSN the following keys can be used
 * `academic_Nshort` Short name for academic value `N` (starting at 0)
 * `academic_Nicon` An icon name associated with this academic grouping (starting at 0)
 * `academic_grouping` The number for the supported groups or (0) to Disable support for academic grouping of player activity
+* `suspended_message` The message suspended players see on the suspended page. When not set the default message is used: "Your account has been suspended for violating our platform rules. Please contact our Discord support team to resolve this issue."
+* `player_inactive_suspend` Enable the suspension of inactive players by the `player/suspend-inactive` command. When not set the command does nothing
+* `player_inactive_suspend_after` How long a player can be inactive before the account is suspended, as a number followed by `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE` or `SECOND` (eg `10 DAY`, `1 YEAR`). The last activity is the newest of the last visit on the pUI, the last VPN connection, the last stream message and the last update of the profile of the player
+* `player_inactive_suspend_warn_before` How long before the suspension the player is warned by mail, same format as above (eg `3 DAY`). When not set no warning is sent
 
 **example:**
 

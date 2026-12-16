@@ -108,6 +108,10 @@ $this->params['breadcrumbs'][] = $this->title;
     <h4>Player properties</h4>
     <div class="row form-group">
       <div class="col-sm-3"><?= $form->field($model, 'player_require_approval')->checkbox()->hint('Do players need to be approved?') ?></div>
+      <div class="col-sm-6"><?= $form->field($model, 'suspended_message')->textarea(['rows' => 3])->hint('Message suspended players see. Leave empty for the default message') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'player_inactive_suspend')->checkbox()->hint('Suspend players that have no activity (run <code>player/suspend-inactive</code> from cron)') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'player_inactive_suspend_after')->textInput(['placeholder' => '1 YEAR'])->hint('How long a player can be inactive before the account is suspended, for example <code>10 DAY</code> or <code>1 YEAR</code>') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'player_inactive_suspend_warn_before')->textInput(['placeholder' => '3 DAY'])->hint('How long before the suspension the player is warned by mail, for example <code>3 DAY</code>. Leave empty for no warning') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'player_require_identification')->checkbox()->hint('Do players need to provide identification proof?') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'all_players_vip')->checkbox()->hint('Treat all players as VIP?') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'vpn_ip_limit')->textInput(['placeholder' => '0'])->hint('Maximum number of players connected to the VPN from the same IP address. Leave empty or <code>0</code> to disable') ?></div>

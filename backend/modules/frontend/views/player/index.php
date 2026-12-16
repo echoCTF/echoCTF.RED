@@ -49,6 +49,13 @@ yii\bootstrap5\Modal::end();
         unset($tmpObj);
         return ['class' => 'text-danger', 'style' => 'font-weight: 800;'];
       }
+      if ($model->status == $model::STATUS_SUSPENDED) {
+        // suspended for inactivity is light blue, any other suspension is grey
+        return ['class' => ($model->playerSuspend !== null && $model->playerSuspend->type === \app\modules\frontend\models\PlayerSuspend::TYPE_INACTIVITY) ? 'table-info' : 'table-secondary'];
+      }
+      if ($model->inactivityNotice !== null) {
+        return ['class' => 'table-warning'];
+      }
       return [];
     },
     'columns' => [
@@ -154,8 +161,11 @@ yii\bootstrap5\Modal::end();
             return true;
           },
           'activate' => function ($model) {
-            if ($model->status == 0 || $model->active == 0) return true;
+            if ($model->status == 0 || $model->status == 1 || $model->active == 0) return true;
             return false;
+          },
+          'set-suspended' => function ($model) {
+            return $model->status != 1;
           },
           'mail' => function ($model) {
             if ($model->status == 10 || $model->status == 0 || $model->approval == 0 || ( $model->emailToken == null && $model->passwordResetToken == null)) return false;
@@ -178,7 +188,7 @@ yii\bootstrap5\Modal::end();
             return false;
           }
         ],
-        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-deleted} {toggle-bandwidth} {notify}',
+        'template' => '{clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-suspended} {set-deleted} {toggle-bandwidth} {notify}',
         'header' => Html::a(
           '<i class="bi bi-person-fill-exclamation"></i>',
           ['ban-filtered'],
@@ -365,6 +375,17 @@ yii\bootstrap5\Modal::end();
               ],
             ]);
           },
+          'set-suspended' => function ($url, $model) {
+            return Html::a('<i class="fas fa-user-lock"></i>', '#', [
+              'class' => '',
+              'title' => 'Suspend player',
+              'data-pjax' => '0',
+              'data-bs-toggle' => 'modal',
+              'data-bs-target' => '#suspend-modal',
+              'data-player-id' => $model->id,
+              'data-username' => $model->username,
+            ]);
+          },
           'set-deleted' => function ($url, $model) {
             return Html::a('<i class="fas fa-user-slash"></i>', ['set-deleted', 'id' => $model->id], [
               'class' => '',
@@ -400,3 +421,4 @@ yii\bootstrap5\Modal::end();
     ],
   ]); ?>
 </div>
+<?= $this->render('_suspend_modal') ?>

@@ -102,6 +102,10 @@ class ConfigureForm extends Model
   public $subscriptions_menu_show;
   public $subscriptions_emergency_suspend;
   public $player_require_approval;
+  public $suspended_message;
+  public $player_inactive_suspend;
+  public $player_inactive_suspend_after;
+  public $player_inactive_suspend_warn_before;
   public $player_require_identification;
   public $all_players_vip;
   public $vpn_ip_limit;
@@ -299,6 +303,10 @@ class ConfigureForm extends Model
     'subscriptions_menu_show',
     'subscriptions_emergency_suspend',
     'player_require_approval',
+    'suspended_message',
+    'player_inactive_suspend',
+    'player_inactive_suspend_after',
+    'player_inactive_suspend_warn_before',
     'player_require_identification',
     'all_players_vip',
     'vpn_ip_limit',
@@ -464,6 +472,9 @@ class ConfigureForm extends Model
         'audit_chroot_path',
         'audit_tools_path',
         'audit_python',
+        'suspended_message',
+        'player_inactive_suspend_after',
+        'player_inactive_suspend_warn_before',
       ], 'string'],
       [[
         'offense_registered_tag',
@@ -525,6 +536,9 @@ class ConfigureForm extends Model
         'audit_chroot_path',
         'audit_tools_path',
         'audit_python',
+        'suspended_message',
+        'player_inactive_suspend_after',
+        'player_inactive_suspend_warn_before',
       ], 'trim'],
       [
         [
@@ -535,6 +549,8 @@ class ConfigureForm extends Model
           'player_delete_inactive_after',
           'player_delete_deleted_after',
           'player_changed_to_deleted_after',
+          'player_inactive_suspend_after',
+          'player_inactive_suspend_warn_before',
         ],
         'match',
         'pattern' => '/^\d+\s(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND)$/i',
@@ -651,6 +667,7 @@ class ConfigureForm extends Model
         'subscriptions_menu_show',
         'subscriptions_emergency_suspend',
         'player_require_approval',
+        'player_inactive_suspend',
         'player_require_identification',
         'all_players_vip',
         'team_visible_instances',
@@ -775,6 +792,10 @@ class ConfigureForm extends Model
       'subscriptions_menu_show' => 'Show subscriptions menu',
       'subscriptions_emergency_suspend' => 'Emergency suspend subscriptions',
       'player_require_approval' => 'Players require approval',
+      'suspended_message' => 'Suspended message',
+      'player_inactive_suspend' => 'Suspend inactive players',
+      'player_inactive_suspend_after' => 'Suspend inactive players after',
+      'player_inactive_suspend_warn_before' => 'Warn inactive players before suspension',
       'player_require_identification' => 'Players require identification',
       'all_players_vip' => 'Give all players VIP status',
       'instances_only' => 'Instances only',

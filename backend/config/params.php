@@ -1,6 +1,7 @@
 <?php
 Yii::setAlias('@appconfig', realpath(dirname(__FILE__)));
 return [
+  'admin_ids' => [1],
   'bsVersion' => '5.x',
   'vpn_ranges' => [
     '10.43.0.0' => ['127.0.0.1', 11196, 'myovpnadminpass'],

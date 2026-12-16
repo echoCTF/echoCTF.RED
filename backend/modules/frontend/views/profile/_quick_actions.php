@@ -11,12 +11,12 @@
       ['label' => 'Update player', 'url' => ['player/update', 'id' => $model->player_id]],
       [
         'label' => 'Set Suspended status for player',
-        'url' => ['player/set-suspended', 'id' => $model->player_id],
+        'url' => '#',
         'linkOptions' => [
-          'data' => [
-            'confirm' => Yii::t('app', 'Are you sure you want to set the suspended status for the player?'),
-            'method' => 'post',
-          ]
+          'data-bs-toggle' => 'modal',
+          'data-bs-target' => '#suspend-modal',
+          'data-player-id' => $model->player_id,
+          'data-username' => $model->owner->username,
         ]
       ],
       [
@@ -124,4 +124,5 @@
     }
     ?>
   </div><!--// dropdown -->
+<?= $this->render('@app/modules/frontend/views/player/_suspend_modal') ?>
 </div><!-- /row -->

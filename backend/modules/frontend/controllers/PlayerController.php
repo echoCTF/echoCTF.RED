@@ -7,6 +7,7 @@ use app\modules\frontend\models\Player;
 use app\modules\frontend\models\Team;
 use app\modules\frontend\models\TeamPlayer;
 use app\modules\frontend\models\PlayerSsl;
+use app\modules\frontend\models\PlayerSuspend;
 use app\modules\frontend\models\PlayerSearch;
 use app\modules\settings\models\Sysconfig;
 use yii\web\NotFoundHttpException;
@@ -303,6 +304,8 @@ class PlayerController extends \app\components\BaseController
         }
 
         if ($monthlyscore->one() !== null) $monthlyscore->one()->delete();
+        \app\modules\frontend\models\PlayerSuspend::deleteAll(['player_id' => $id]);
+        \app\modules\frontend\models\Profile::updateAll(['updated_at' => new \yii\db\Expression('NOW()')], ['player_id' => $id]);
         Yii::$app->session->setFlash('success', Yii::t('app', 'Player [{username}] activated.', ['username' => Html::encode($model->username)]));
       } else {
         Yii::$app->session->setFlash('error', Yii::t('app', 'Player activation failed.'));
@@ -381,32 +384,22 @@ class PlayerController extends \app\components\BaseController
    */
   public function actionSetSuspended($id)
   {
-    $updateAttributes = [
-      'status' => Player::STATUS_SUSPENDED,
-    ];
+    $model = new PlayerSuspend();
+    $model->load(Yii::$app->request->post());
+    $model->player_id = $id;
 
-    $connection = Yii::$app->db;
-    $transaction = $connection->beginTransaction();
-
-    try {
-      if (($model = Player::findOne($id)) !== null && $model->updateAttributes($updateAttributes)) {
-        Yii::$app->session->setFlash(
-          'success',
-          Yii::t('app', 'Player [{username}] status set to suspended.', [
-            'username' => Html::encode($model->username),
-          ])
-        );
-      } else {
-        Yii::$app->session->setFlash(
-          'error',
-          Yii::t('app', 'Player setting suspension flag failed.')
-        );
-      }
-
-      $transaction->commit();
-    } catch (\Throwable $e) {
-      $transaction->rollBack();
-      Yii::$app->session->setFlash('error', $e->getMessage());
+    if ($model->suspend()) {
+      Yii::$app->session->setFlash(
+        'success',
+        Yii::t('app', 'Player [{username}] status set to suspended.', [
+          'username' => Html::encode($model->player->username),
+        ])
+      );
+    } else {
+      Yii::$app->session->setFlash(
+        'error',
+        Yii::t('app', 'Player setting suspension flag failed.') . ' ' . Html::encode(implode(' ', $model->getErrorSummary(true)))
+      );
     }
 
     return $this->goBack(

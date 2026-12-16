@@ -10,6 +10,8 @@ use yii\base\InvalidArgumentException;
 use yii\filters\VerbFilter;
 use app\overloads\yii\filters\AccessControl;
 use yii\helpers\ArrayHelper;
+use app\models\Player;
+use app\models\Profile;
 use app\models\forms\LoginForm;
 use app\models\forms\SignupForm;
 use app\models\forms\ResendVerificationEmailForm;
@@ -32,7 +34,7 @@ class SiteController extends \app\components\BaseController
     return ArrayHelper::merge($parent, [
       'access' => [
         'class' => AccessControl::class,
-        'only' => ['index', 'login', 'logout', 'changelog', 'register', 'request-password-reset', 'verify-email', 'resend-verification-email', 'captcha', 'suspended'],
+        'only' => ['index', 'login', 'logout', 'changelog', 'register', 'request-password-reset', 'verify-email', 'resend-verification-email', 'captcha', 'suspended', 'reactivate'],
         'rules' => [
           'disabledRegs' => [
             'actions' => ['register'],
@@ -113,7 +115,7 @@ class SiteController extends \app\components\BaseController
             },
           ],
           'allowGuestUsers' => [
-            'actions' => ['login', 'index', 'register', 'verify-email', 'resend-verification-email', 'request-password-reset', 'captcha',],
+            'actions' => ['login', 'index', 'register', 'verify-email', 'resend-verification-email', 'request-password-reset', 'captcha', 'reactivate'],
             'allow' => true,
             'roles' => ['?']
           ],
@@ -127,6 +129,7 @@ class SiteController extends \app\components\BaseController
         'class' => VerbFilter::class,
         'actions' => [
           'logout' => ['post'],
+          'reactivate' => ['post'],
         ],
       ],
     ]);
@@ -420,9 +423,56 @@ class SiteController extends \app\components\BaseController
     $player = Yii::$app->user->identity;
     if ($player->status !== $player::STATUS_SUSPENDED)
       return $this->redirect(['/']);
+    $suspend = (new \yii\db\Query())->select(['message', 'type'])->from('player_suspend')->where(['player_id' => $player->id])->one();
+    $reactivateToken = null;
+    if ($suspend !== false && $suspend['type'] === 'inactivity') {
+      $reactivateToken = Yii::$app->security->hashData('reactivate|' . $player->id . '|' . time(), Yii::$app->request->cookieValidationKey);
+    }
     Yii::$app->user->logout();
     return $this->render('suspended', [
       'player' => $player,
+      'suspendMessage' => $suspend === false ? null : $suspend['message'],
+      'suspendType' => $suspend === false ? null : $suspend['type'],
+      'reactivateToken' => $reactivateToken,
     ]);
+  }
+
+  /**
+   * Reactivates a player that was suspended for inactivity. The player is logged out,
+   * so the signed token given by `actionSuspended` (valid for 10 minutes) identifies them.
+   */
+  public function actionReactivate()
+  {
+    $data = Yii::$app->security->validateData((string) Yii::$app->request->post('token'), Yii::$app->request->cookieValidationKey);
+    $parts = $data === false ? [] : explode('|', $data);
+    if (count($parts) !== 3 || $parts[0] !== 'reactivate' || (int) $parts[2] < time() - 600) {
+      Yii::$app->session->setFlash('error', \Yii::t('app', 'The reactivation request is invalid or has expired, please login again.'));
+      return $this->redirect(['/site/login']);
+    }
+    $id = (int) $parts[1];
+    $type = (new \yii\db\Query())->select('type')->from('player_suspend')->where(['player_id' => $id])->scalar();
+    $player = Player::findOne($id);
+    if ($player === null || $player->active != 1 || $player->status !== Player::STATUS_SUSPENDED || $type !== 'inactivity') {
+      Yii::$app->session->setFlash('error', \Yii::t('app', 'This account cannot be reactivated.'));
+      return $this->redirect(['/site/login']);
+    }
+    $db = Yii::$app->db;
+    $transaction = $db->beginTransaction();
+    try {
+      $player->status = Player::STATUS_ACTIVE;
+      if (!$player->saveWithSsl(false)) {
+        throw new \yii\base\Exception('Failed to reactivate player ' . $id);
+      }
+      $db->createCommand()->delete('player_suspend', ['player_id' => $id])->execute();
+      Profile::updateAll(['updated_at' => new \yii\db\Expression('NOW()')], ['player_id' => $id]);
+      $transaction->commit();
+    } catch (\Throwable $e) {
+      $transaction->rollBack();
+      Yii::error($e->getMessage());
+      Yii::$app->session->setFlash('error', \Yii::t('app', 'Failed to reactivate the account, please contact the administrators.'));
+      return $this->redirect(['/site/login']);
+    }
+    Yii::$app->session->setFlash('success', \Yii::t('app', 'Your account was reactivated, you can login now.'));
+    return $this->redirect(['/site/login']);
   }
 }

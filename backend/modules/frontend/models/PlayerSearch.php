@@ -66,7 +66,7 @@ class PlayerSearch extends Player
      */
     public function search($params)
     {
-        $query=Player::find()->withPresence()->joinWith(['last','metadata'])->with('bandwidthExclusion');
+        $query=Player::find()->withPresence()->joinWith(['last','metadata'])->with(['bandwidthExclusion', 'inactivityNotice', 'playerSuspend']);
 
         $dataProvider=new ActiveDataProvider([
             'query' => $query,
