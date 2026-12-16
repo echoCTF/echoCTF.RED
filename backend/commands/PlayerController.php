@@ -535,8 +535,8 @@ class PlayerController extends Controller
    * Does nothing unless the sysconfig key `player_inactive_suspend` is set and
    * `player_inactive_suspend_after` has a value (eg `10 DAY`, `1 YEAR`). The last
    * activity of a player is the newest of the last visit on the pUI, the last VPN
-   * connection and the last stream message, or the creation of the player when
-   * there is none. A player whose last activity is older than
+   * connection, the last stream message and the last update of the profile, or the
+   * creation of the player when there is none. A player whose last activity is older than
    * `player_inactive_suspend_after` is suspended (the `inactivity` type of
    * player_suspend), a player that will get there in `player_inactive_suspend_warn_before`
    * is warned by mail once. A warning is removed when the player shows activity after it.
@@ -559,12 +559,12 @@ class PlayerController extends Controller
     }
 
     $floor = 'IFNULL(p.created, p.ts)';
-    $lastActive = "GREATEST($floor, IFNULL(pl.on_pui, $floor), IFNULL(pl.on_vpn, $floor), IFNULL((SELECT MAX(s.ts) FROM stream s WHERE s.player_id = p.id), $floor))";
-    $from = 'FROM player p LEFT JOIN player_last pl ON pl.id = p.id LEFT JOIN player_inactivity_notice n ON n.player_id = p.id';
+    $lastActive = "GREATEST($floor, IFNULL(pl.on_pui, $floor), IFNULL(pl.on_vpn, $floor), IFNULL(pr.updated_at, $floor), IFNULL((SELECT MAX(s.ts) FROM stream s WHERE s.player_id = p.id), $floor))";
+    $from = 'FROM player p LEFT JOIN player_last pl ON pl.id = p.id LEFT JOIN profile pr ON pr.player_id = p.id LEFT JOIN player_inactivity_notice n ON n.player_id = p.id';
     $db = Yii::$app->db;
 
     // warnings of players that became active again or are no longer active
-    $db->createCommand("DELETE n FROM player_inactivity_notice n JOIN player p ON p.id = n.player_id LEFT JOIN player_last pl ON pl.id = p.id WHERE p.status != 10 OR $lastActive > n.warned_at")->execute();
+    $db->createCommand("DELETE n FROM player_inactivity_notice n JOIN player p ON p.id = n.player_id LEFT JOIN player_last pl ON pl.id = p.id LEFT JOIN profile pr ON pr.player_id = p.id WHERE p.status != 10 OR $lastActive > n.warned_at")->execute();
 
     // suspend
     $rows = $db->createCommand("SELECT p.id, $lastActive AS last_active, UNIX_TIMESTAMP($lastActive) AS last_active_ts $from WHERE p.status = 10 AND p.active = 1 AND $lastActive + INTERVAL $after <= NOW()")->queryAll();

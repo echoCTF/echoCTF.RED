@@ -305,6 +305,7 @@ class PlayerController extends \app\components\BaseController
 
         if ($monthlyscore->one() !== null) $monthlyscore->one()->delete();
         \app\modules\frontend\models\PlayerSuspend::deleteAll(['player_id' => $id]);
+        \app\modules\frontend\models\Profile::updateAll(['updated_at' => new \yii\db\Expression('NOW()')], ['player_id' => $id]);
         Yii::$app->session->setFlash('success', Yii::t('app', 'Player [{username}] activated.', ['username' => Html::encode($model->username)]));
       } else {
         Yii::$app->session->setFlash('error', Yii::t('app', 'Player activation failed.'));
