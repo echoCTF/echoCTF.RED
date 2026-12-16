@@ -1,0 +1,104 @@
+<?php
+
+namespace app\modules\frontend\models;
+
+use Yii;
+use yii\behaviors\TimestampBehavior;
+use yii\db\Expression;
+
+/**
+ * This is the model class for table "player_suspend".
+ *
+ * @property int $player_id
+ * @property string|null $message shown to the suspended player together with the default message
+ * @property string|null $reason for the administrators only
+ * @property string|null $created_at
+ *
+ * @property Player $player
+ */
+class PlayerSuspend extends \yii\db\ActiveRecord
+{
+  /**
+   * {@inheritdoc}
+   */
+  public static function tableName()
+  {
+    return 'player_suspend';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function behaviors()
+  {
+    return [
+      [
+        'class' => TimestampBehavior::class,
+        'createdAtAttribute' => 'created_at',
+        'updatedAtAttribute' => false,
+        'value' => new Expression('NOW()'),
+      ],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function rules()
+  {
+    return [
+      [['player_id'], 'required'],
+      [['player_id'], 'integer'],
+      [['player_id'], 'unique'],
+      [['message', 'reason'], 'string'],
+      [['message', 'reason'], 'trim'],
+      [['message', 'reason'], 'default', 'value' => null],
+      [['player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['player_id' => 'id']],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function attributeLabels()
+  {
+    return [
+      'player_id' => Yii::t('app', 'Player'),
+      'message' => Yii::t('app', 'Message for the player'),
+      'reason' => Yii::t('app', 'Reason (administrators only)'),
+      'created_at' => Yii::t('app', 'Created at'),
+    ];
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery
+   */
+  public function getPlayer()
+  {
+    return $this->hasOne(Player::class, ['id' => 'player_id']);
+  }
+
+  /**
+   * Saves the suspension and sets the status of the player to suspended, in one transaction.
+   * @return bool whether the suspension was saved
+   */
+  public function suspend()
+  {
+    $transaction = Yii::$app->db->beginTransaction();
+    try {
+      $player = Player::findOne($this->player_id);
+      if ($player === null || !$this->save()) {
+        $transaction->rollBack();
+        return false;
+      }
+      $player->updateAttributes(['status' => Player::STATUS_SUSPENDED]);
+      $transaction->commit();
+    } catch (\Throwable $e) {
+      $transaction->rollBack();
+      $this->addError('player_id', $e->getMessage());
+      return false;
+    }
+
+    return true;
+  }
+}
