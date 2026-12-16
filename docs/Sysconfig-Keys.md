@@ -206,6 +206,7 @@ Alternatively, instead of DSN the following keys can be used
 * `academic_Nshort` Short name for academic value `N` (starting at 0)
 * `academic_Nicon` An icon name associated with this academic grouping (starting at 0)
 * `academic_grouping` The number for the supported groups or (0) to Disable support for academic grouping of player activity
+* `suspended_message` The message suspended players see on the suspended page. When not set the default message is used: "Your account has been suspended for violating our platform rules. Please contact our Discord support team to resolve this issue."
 
 **example:**
 

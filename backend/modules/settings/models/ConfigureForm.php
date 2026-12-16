@@ -102,6 +102,7 @@ class ConfigureForm extends Model
   public $subscriptions_menu_show;
   public $subscriptions_emergency_suspend;
   public $player_require_approval;
+  public $suspended_message;
   public $player_require_identification;
   public $all_players_vip;
   public $vpn_ip_limit;
@@ -299,6 +300,7 @@ class ConfigureForm extends Model
     'subscriptions_menu_show',
     'subscriptions_emergency_suspend',
     'player_require_approval',
+    'suspended_message',
     'player_require_identification',
     'all_players_vip',
     'vpn_ip_limit',
@@ -464,6 +466,7 @@ class ConfigureForm extends Model
         'audit_chroot_path',
         'audit_tools_path',
         'audit_python',
+        'suspended_message',
       ], 'string'],
       [[
         'offense_registered_tag',
@@ -525,6 +528,7 @@ class ConfigureForm extends Model
         'audit_chroot_path',
         'audit_tools_path',
         'audit_python',
+        'suspended_message',
       ], 'trim'],
       [
         [
@@ -775,6 +779,7 @@ class ConfigureForm extends Model
       'subscriptions_menu_show' => 'Show subscriptions menu',
       'subscriptions_emergency_suspend' => 'Emergency suspend subscriptions',
       'player_require_approval' => 'Players require approval',
+      'suspended_message' => 'Suspended message',
       'player_require_identification' => 'Players require identification',
       'all_players_vip' => 'Give all players VIP status',
       'instances_only' => 'Instances only',

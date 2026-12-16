@@ -17,7 +17,7 @@ $this->title=Yii::$app->sys->event_name.' Account Suspended';
         <div class="col">
           <h1 class="text-danger"><b><?=\Yii::t('app','Look what you did!!!')?></b></h1>
           <h3 class="text-warning"><?=\Yii::t('app','You done messed up')?></h3>
-          <h3 class="text-light"><?=\Yii::t('app','Your account has been suspended for violating our platform rules. Please contact our Discord support team to resolve this issue.')?></h3>
+          <h3 class="text-light"><?=nl2br(Html::encode(Yii::$app->sys->suspended_message ?: \Yii::t('app','Your account has been suspended for violating our platform rules. Please contact our Discord support team to resolve this issue.')))?></h3>
         </div>
       </div>
       <center>
