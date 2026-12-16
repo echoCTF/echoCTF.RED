@@ -56,7 +56,14 @@ class BannedPlayer extends \yii\db\ActiveRecord
 
   public static function isBanned(string $email): bool
   {
-    return static::find()->where(new Expression(':email LIKE email', [':email' => $email]))->exists();
+    if (trim($email) === '') return false;
+    return static::find()->where(['and', 'email IS NOT NULL', "email <> ''", new Expression(':email LIKE email', [':email' => $email])])->exists();
+  }
+
+  public static function isUsernameBanned(string $username): bool
+  {
+    if (trim($username) === '') return false;
+    return static::find()->where(['and', 'username IS NOT NULL', "username <> ''", new Expression(':username LIKE username', [':username' => $username])])->exists();
   }
 
   public function save($runValidation = true, $attributeNames = null)
