@@ -46,6 +46,10 @@ nav:
     - Docker Servers: ansible/DOCKER-SERVERS.md
     - Docker Targets: ansible/DOCKER-TARGETS.md
     - Visuals: ansible/VISUALS.md
+    - Playbooks: ansible/PLAYBOOKS.md
+    - Generators: ansible/GENERATORS.md
+    - Maintenance: ansible/MAINTENANCE.md
+    - Raspberry Pi: ansible/RPI.md
     - Examples: ansible/examples.md
     - Monitoring:
       - Conductor: ansible/CONDUCTOR.md
