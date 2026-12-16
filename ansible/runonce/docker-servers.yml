@@ -571,7 +571,7 @@
 
   - name: Ensure cleanup target directory variable is defined
     ansible.builtin.set_fact:
-      cleanup_dir: "{{ cleanup_dir | default('/var/lib/ctf-audit') }}"
+      cleanup_dir: "{{ cleanup_dir | default('/var/lib/ctf-audit/completed') }}"
     tags:
       - cleanup
 
@@ -583,11 +583,11 @@
       mode: '0644'
       content: |
         [Unit]
-        Description=Cleanup folders older than 5 days in {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }}
+        Description=Cleanup folders older than 5 days in {{ cleanup_dir }}
 
         [Service]
         Type=oneshot
-        ExecStart=/usr/bin/find {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }} -mindepth 1 -maxdepth 1 -type d -mtime +5 -exec rm -rf {} +
+        ExecStart=/usr/bin/find {{ cleanup_dir }} -mindepth 1 -maxdepth 1 -type d -mtime +5 -exec rm -rf {} +
     register: cleanup_service
     tags:
       - cleanup
@@ -600,7 +600,7 @@
       mode: '0644'
       content: |
         [Unit]
-        Description=Daily trigger for folder cleanup in {{ cleanup_dir|default("/var/lib/ctf-audit/completed") }}
+        Description=Daily trigger for folder cleanup in {{ cleanup_dir }}
 
         [Timer]
         OnCalendar=daily
