@@ -167,6 +167,7 @@ class WebhookRestAction extends \yii\rest\Action
               $ps->updated_at = new \yii\db\Expression("NOW()");
               $ps->active = 0;
               $ps->revokeApiToken();
+              $ps->removeBadges();
               $ps->save();
               $transaction->commit();
               return ['status' => 'success', 'message' => 'canceled subscription'];

@@ -111,6 +111,7 @@ class Subscription extends \yii\base\Model
       $ps->active = 0;
       $ps->updated_at = new \yii\db\Expression('NOW()');
       $ps->cancel();
+      $ps->removeBadges();
       $player->notify(
         'swal:info',
         \Yii::t('app', 'Your subscription has expired'),

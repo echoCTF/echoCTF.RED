@@ -376,12 +376,29 @@ class PlayerSubscription extends \yii\db\ActiveRecord
         }
       }
 
+      $this->removeBadges();
+
       if (isset($metadata->api_bearer_enable) && boolval($metadata->api_bearer_enable) === true && \Yii::$app->sys->api_bearer_enable === true && \Yii::$app->sys->subscriptions_feature_api === true && $this->player->apiToken !== null) {
         $this->player->apiToken->delete();
       }
     }
 
     return parent::afterSave($insert, $changedAttributes);
+  }
+
+  /**
+   * Remove the badges this subscription gives. Used only when the subscription
+   * ends, so a renewal never removes and adds the badge again (new stream entry).
+   */
+  public function removeBadges()
+  {
+    if ($this->product === null) {
+      return;
+    }
+    $metadata = json_decode($this->product->metadata);
+    if (isset($metadata->badge_ids)) {
+      \Yii::$app->db->createCommand()->delete('player_badge', ['and', ['player_id' => $this->player_id], ['in', 'badge_id', explode(',', $metadata->badge_ids)]])->execute();
+    }
   }
 
   /**
@@ -398,6 +415,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
           ['in', 'network_id', explode(',', $metadata->network_ids)]
         ]);
       }
+      $this->removeBadges();
       // Only reset the spins when the stored subscription is still active, so
       // that calling cancel() on an ended subscription (eg. DeleteInactive) is harmless
       if (intval($this->getOldAttribute('active')) === 1 && isset($metadata->spins) && intval($metadata->spins) > 0) {

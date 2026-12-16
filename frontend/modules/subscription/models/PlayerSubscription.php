@@ -111,6 +111,22 @@ class PlayerSubscription extends \yii\db\ActiveRecord
     }
   }
 
+  /**
+   * Remove the badges this subscription gives. Called only when the subscription
+   * ends, not from cancel(), because cancel() also runs on every renewal and
+   * give() would add the badge again and write a new stream entry each time.
+   */
+  public function removeBadges()
+  {
+    if ($this->product === null) {
+      return;
+    }
+    $metadata = json_decode($this->product->metadata);
+    if (isset($metadata->badge_ids)) {
+      \Yii::$app->db->createCommand()->delete('player_badge', ['and', ['player_id' => $this->player_id], ['in', 'badge_id', explode(',', $metadata->badge_ids)]])->execute();
+    }
+  }
+
   public function revokeApiToken()
   {
     if ($this->product === null) {
