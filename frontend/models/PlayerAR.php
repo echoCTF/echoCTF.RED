@@ -71,6 +71,9 @@ class PlayerAR extends ActiveRecord
       ['username', 'unique', 'targetClass' => '\app\models\Player', 'message' => 'This username has already been taken.', 'when' => function ($model, $attribute) {
         return $model->{$attribute} !== $model->getOldAttribute($attribute);
       }],
+      ['username', '\app\components\validators\BannedUsernameValidator', 'when' => function ($model, $attribute) {
+        return $model->{$attribute} !== $model->getOldAttribute($attribute);
+      }],
 
       /* active field rules */
       //[['active'], 'filter', 'filter' => 'boolval'],

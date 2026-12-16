@@ -57,6 +57,7 @@ class BannedPlayer extends \yii\db\ActiveRecord
             [['registered_at', 'banned_at'], 'safe'],
             [['username'], 'string', 'max' => 32],
             [['email'], 'string', 'max' => 128],
+            [['username', 'email'], 'default', 'value' => null],
             [['email'], 'unique'],
         ];
     }

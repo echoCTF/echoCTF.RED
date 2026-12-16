@@ -113,6 +113,9 @@ class SettingsForm extends Model
       ['username', 'unique', 'targetClass' => '\app\models\Player', 'message' => \Yii::t('app', 'This username has already been taken.'), 'when' => function ($model, $attribute) {
         return $model->{$attribute} !== $model->_player->{$attribute};
       }],
+      ['username', '\app\components\validators\BannedUsernameValidator', 'when' => function ($model, $attribute) {
+        return $model->{$attribute} !== $model->_player->{$attribute};
+      }],
       [['new_password',], 'string', 'min' => 8, 'max' => 255],
       [['confirm_password'], 'string', 'min' => 8, 'max' => 255],
       [['new_password'], 'compare', 'compareAttribute' => 'confirm_password'],
