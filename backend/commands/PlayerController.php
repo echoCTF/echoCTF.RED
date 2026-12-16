@@ -32,6 +32,19 @@ use yii\console\widgets\Table;
  */
 class PlayerController extends Controller
 {
+  /**
+   * @var bool when set, `player/suspend-inactive` sends no mail (no warning, no suspension mail) and does not warn
+   */
+  public $silent = false;
+
+  public function options($actionID)
+  {
+    $options = parent::options($actionID);
+    if ($actionID === 'suspend-inactive') {
+      $options[] = 'silent';
+    }
+    return $options;
+  }
 
   /**
    * Player list.
@@ -541,6 +554,7 @@ class PlayerController extends Controller
    * player_suspend), a player that will get there in `player_inactive_suspend_warn_before`
    * is warned by mail once. A warning is removed when the player shows activity after it.
    * Only active players (status 10) that are not admins are checked.
+   * With `--silent` no mail is sent, there is no warning step and the overdue players are only suspended.
    */
   public function actionSuspendInactive()
   {
@@ -585,11 +599,11 @@ class PlayerController extends Controller
       }
       PlayerInactivityNotice::deleteAll(['player_id' => $player->id]);
       $this->stdout("Suspended {$player->username}, no activity since {$row['last_active']}\n");
-      $this->mailInactivity($player, 'inactivitySuspended', ['player' => $player->username, 'lastActive' => $row['last_active']]);
+      if (!$this->silent) $this->mailInactivity($player, 'inactivitySuspended', ['player' => $player->username, 'lastActive' => $row['last_active']]);
     }
 
     // warn
-    if ($warn === '') {
+    if ($warn === '' || $this->silent) {
       return ExitCode::OK;
     }
     $rows = $db->createCommand("SELECT p.id, $lastActive AS last_active, $lastActive + INTERVAL $after AS suspend_at, NOW() AS now $from WHERE p.status = 10 AND p.active = 1 AND n.player_id IS NULL AND $lastActive + INTERVAL $after - INTERVAL $warn <= NOW()")->queryAll();

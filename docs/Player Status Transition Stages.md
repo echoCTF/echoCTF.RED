@@ -46,7 +46,7 @@ Account cleanup is **not** done by the PHP cron (`backend/commands/CronControlle
 
 Timed lifecycle of a non-active account: **9** (inactive signup, never verified) → row deleted after `player_delete_inactive_after`; **8** (email changed, never re-verified) → **0** after `player_changed_to_deleted_after`; the resulting **0** → row purged after `player_delete_deleted_after`.
 
-**CLI `player/suspend-inactive` - run from cron (for example once a day).** Does nothing unless the sysconfig key `player_inactive_suspend` is on and `player_inactive_suspend_after` is set. Only players with `status=10`, `active=1` that are not admins (`admin_ids` of `backend/config/params.php`, sysconfig `admin_ids`, `admin_player:ID`) are checked.
+**CLI `player/suspend-inactive` - run from cron (for example once a day).** Does nothing unless the sysconfig key `player_inactive_suspend` is on and `player_inactive_suspend_after` is set. Only players with `status=10`, `active=1` that are not admins (`admin_ids` of `backend/config/params.php`, sysconfig `admin_ids`, `admin_player:ID`) are checked. With `--silent` no mail is sent and the warning step is skipped, the overdue players are only suspended.
 
 | sysconfig key                         | Meaning                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
