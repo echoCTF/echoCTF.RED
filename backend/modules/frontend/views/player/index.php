@@ -154,7 +154,7 @@ yii\bootstrap5\Modal::end();
             return true;
           },
           'activate' => function ($model) {
-            if ($model->status == 0 || $model->active == 0) return true;
+            if ($model->status == 0 || $model->status == 1 || $model->active == 0) return true;
             return false;
           },
           'set-suspended' => function ($model) {

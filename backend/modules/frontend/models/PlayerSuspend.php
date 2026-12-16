@@ -79,7 +79,7 @@ class PlayerSuspend extends \yii\db\ActiveRecord
   }
 
   /**
-   * Saves the suspension and sets the status of the player to suspended, in one transaction.
+   * Saves the suspension, sets the status of the player to suspended and deletes the SSL keys of the player, in one transaction.
    * @return bool whether the suspension was saved
    */
   public function suspend()
@@ -92,6 +92,7 @@ class PlayerSuspend extends \yii\db\ActiveRecord
         return false;
       }
       $player->updateAttributes(['status' => Player::STATUS_SUSPENDED]);
+      PlayerSsl::deleteAll(['player_id' => $this->player_id]);
       $transaction->commit();
     } catch (\Throwable $e) {
       $transaction->rollBack();
