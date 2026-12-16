@@ -7,7 +7,8 @@ use yii\db\Migration;
  *
  * A row holds why a player was suspended. `message` is shown to the player on
  * the suspended page together with the default message, `reason` is for the
- * administrators only.
+ * administrators only. `type` is `manual` for a suspension by an administrator
+ * and `inactivity` for one by the `player/suspend-inactive` command.
  */
 class m261216_160000_create_player_suspend_table extends Migration
 {
@@ -20,6 +21,7 @@ class m261216_160000_create_player_suspend_table extends Migration
       'player_id' => $this->integer(10)->unsigned()->notNull(),
       'message' => $this->text()->null(),
       'reason' => $this->text()->null(),
+      'type' => $this->string(16)->notNull()->defaultValue('manual'),
       'created_at' => $this->datetime()->null(),
       'PRIMARY KEY(player_id)',
     ]);

@@ -493,6 +493,24 @@ class PlayerAR extends \yii\db\ActiveRecord
   }
 
   /**
+   * The warning that the account is about to be suspended for inactivity, null when the player was not warned.
+   * @return \yii\db\ActiveQuery
+   */
+  public function getInactivityNotice()
+  {
+    return $this->hasOne(PlayerInactivityNotice::class, ['player_id' => 'id']);
+  }
+
+  /**
+   * Why the player was suspended, null when there is no record.
+   * @return \yii\db\ActiveQuery
+   */
+  public function getPlayerSuspend()
+  {
+    return $this->hasOne(PlayerSuspend::class, ['player_id' => 'id']);
+  }
+
+  /**
    * @return \yii\db\ActiveQuery
    */
   public function getDisconnectQueue()

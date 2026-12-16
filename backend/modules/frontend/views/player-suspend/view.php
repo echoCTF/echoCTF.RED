@@ -34,6 +34,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'format' => 'raw',
         'value' => Html::a(Html::encode($model->player->username), ['/frontend/profile/view-full', 'id' => $model->player->profile->id]),
       ],
+      'type',
       'message:ntext',
       'reason:ntext',
       'created_at',

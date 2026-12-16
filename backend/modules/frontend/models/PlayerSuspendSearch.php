@@ -19,7 +19,7 @@ class PlayerSuspendSearch extends PlayerSuspend
   {
     return [
       [['player_id'], 'integer'],
-      [['message', 'reason', 'created_at', 'player'], 'safe'],
+      [['message', 'reason', 'type', 'created_at', 'player'], 'safe'],
     ];
   }
 
@@ -51,6 +51,7 @@ class PlayerSuspendSearch extends PlayerSuspend
           'created_at',
           'message',
           'reason',
+          'type',
           'player' => [
             'asc' => ['player_suspend.player_id' => SORT_ASC],
             'desc' => ['player_suspend.player_id' => SORT_DESC],
@@ -65,7 +66,7 @@ class PlayerSuspendSearch extends PlayerSuspend
       return $dataProvider;
     }
 
-    $query->andFilterWhere(['player_suspend.player_id' => $this->player_id]);
+    $query->andFilterWhere(['player_suspend.player_id' => $this->player_id, 'player_suspend.type' => $this->type]);
     $query->andFilterWhere(['like', 'player_suspend.message', $this->message])
       ->andFilterWhere(['like', 'player_suspend.reason', $this->reason])
       ->andFilterWhere(['like', 'player_suspend.created_at', $this->created_at]);

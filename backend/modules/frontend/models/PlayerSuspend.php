@@ -12,12 +12,19 @@ use yii\db\Expression;
  * @property int $player_id
  * @property string|null $message shown to the suspended player together with the default message
  * @property string|null $reason for the administrators only
+ * @property string $type TYPE_MANUAL or TYPE_INACTIVITY
  * @property string|null $created_at
  *
  * @property Player $player
  */
 class PlayerSuspend extends \yii\db\ActiveRecord
 {
+  /** @var string suspended by an administrator */
+  const TYPE_MANUAL = 'manual';
+
+  /** @var string suspended by the `player/suspend-inactive` command */
+  const TYPE_INACTIVITY = 'inactivity';
+
   /**
    * {@inheritdoc}
    */
@@ -53,6 +60,8 @@ class PlayerSuspend extends \yii\db\ActiveRecord
       [['message', 'reason'], 'string'],
       [['message', 'reason'], 'trim'],
       [['message', 'reason'], 'default', 'value' => null],
+      [['type'], 'default', 'value' => self::TYPE_MANUAL],
+      [['type'], 'in', 'range' => [self::TYPE_MANUAL, self::TYPE_INACTIVITY]],
       [['player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['player_id' => 'id']],
     ];
   }
@@ -66,6 +75,7 @@ class PlayerSuspend extends \yii\db\ActiveRecord
       'player_id' => Yii::t('app', 'Player'),
       'message' => Yii::t('app', 'Message for the player'),
       'reason' => Yii::t('app', 'Reason (administrators only)'),
+      'type' => Yii::t('app', 'Type'),
       'created_at' => Yii::t('app', 'Created at'),
     ];
   }

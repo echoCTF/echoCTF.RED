@@ -5,7 +5,7 @@
 | Value | Constant            | Meaning                                                                                                      |
 | ----- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
 | 0     | `STATUS_DELETED`    | Soft-delete flag: `active=0`, account unusable; the row may still exist                                      |
-| 1     | `STATUS_SUSPENDED`  | Suspended: can authenticate, but every request is redirected to `/site/suspended`, which logs the player out |
+| 1     | `STATUS_SUSPENDED`  | Suspended: can authenticate, but every request is redirected to `/site/suspended`, which logs the player out. `player_suspend.type` tells a suspension by an administrator (`manual`) from one for inactivity (`inactivity`) |
 | 8     | `STATUS_UNVERIFIED` | Email (re-)verification pending - set only when a player changes their email address                         |
 | 9     | `STATUS_INACTIVE`   | Fresh registration, email not yet verified                                                                   |
 | 10    | `STATUS_ACTIVE`     | Fully playable account                                                                                       |
@@ -25,8 +25,9 @@ A second flag `player.active` (tinyint) is toggled alongside status; login (`Pla
 | 7   | _any_ → _row removed_                                          | Admin Delete / Delete filtered: real `ActiveRecord::delete()` - hard delete of the `player` row                                                                                                                                        | `PlayerController.php` `actionDelete`, `actionDeleteFiltered`                                                                           |
 | 8   | _any_ → _archived + removed_                                   | Admin Ban / Ban filtered (`Player::ban()`): copies the row into the `banned_player` table with `banned_at`, then hard deletes it                                                                                                       | `backend/modules/frontend/models/Player.php` `ban()`                                                                                    |
 | 9   | **INACTIVE (9) / SUSPENDED (1)** → **ACTIVE (10)**             | Admin "Activate" button: `status=10, active=1` (plus `approval=3` when approval mode is on). Deletes the `player_suspend` row. `saveWithSsl()` creates the SSL keys when the player has none, which is the case after a suspension                 | `PlayerController.php` `actionActivate`                                                                                                 |
-| 10  | _any_ → **SUSPENDED (1)**                                      | Admin "Suspend" (player grid and profile quick actions, with a message and reason popup) or Create on the Player Suspensions page: saves a `player_suspend` row (`message` is shown to the player, `reason` is for administrators only), sets `status=1` and deletes the SSL keys of the player. `BaseController` redirects the player to `site/suspended`, which logs the player out and shows the message | `PlayerController.php` `actionSetSuspended`, `PlayerSuspendController.php` `actionCreate`, `PlayerSuspend::suspend()`, `frontend/components/BaseController.php`, `SiteController.php` `actionSuspended` |
+| 10  | _any_ → **SUSPENDED (1)**                                      | Admin "Suspend" (player grid and profile quick actions, with a message and reason popup) or Create on the Player Suspensions page: saves a `player_suspend` row (`type=manual`, `message` is shown to the player, `reason` is for administrators only), sets `status=1` and deletes the SSL keys of the player. `BaseController` redirects the player to `site/suspended`, which logs the player out and shows the message | `PlayerController.php` `actionSetSuspended`, `PlayerSuspendController.php` `actionCreate`, `PlayerSuspend::suspend()`, `frontend/components/BaseController.php`, `SiteController.php` `actionSuspended` |
 | 11  | _any_ → _archived + removed (automated)_                       | CLI `player/check-stopforumspam` bans players whose email matches StopForumSpam above the configured confidence → `ban()`                                                                                                              | `backend/commands/PlayerController.php` `actionCheckStopforumspam`                                                                      |
+| 12  | **ACTIVE (10)** → **SUSPENDED (1)** (automated)                | CLI `player/suspend-inactive`, when sysconfig `player_inactive_suspend` is on and the last activity of the player is older than `player_inactive_suspend_after`: saves a `player_suspend` row (`type=inactivity`), sets `status=1`, deletes the SSL keys and mails the `inactivitySuspended` template. The `inactivityWarning` template is mailed once before, `player_inactive_suspend_warn_before` ahead | `backend/commands/PlayerController.php` `actionSuspendInactive`, `PlayerSuspend::suspend()` |
 
 ## 3. Automated transitions - MySQL event scheduler
 
@@ -45,7 +46,21 @@ Account cleanup is **not** done by the PHP cron (`backend/commands/CronControlle
 
 Timed lifecycle of a non-active account: **9** (inactive signup, never verified) → row deleted after `player_delete_inactive_after`; **8** (email changed, never re-verified) → **0** after `player_changed_to_deleted_after`; the resulting **0** → row purged after `player_delete_deleted_after`.
 
-`STATUS_SUSPENDED (1)` is outside the model's allowed validation range `[10, 8, 9, 0]` (`PlayerAR::rules()`), so it cannot be set through the admin edit form. It is set only by the Suspend actions of transition #10, and no automated job sets it.
+**CLI `player/suspend-inactive` - run from cron (for example once a day).** Does nothing unless the sysconfig key `player_inactive_suspend` is on and `player_inactive_suspend_after` is set. Only players with `status=10`, `active=1` that are not admins (`admin_ids`, `admin_player:ID`) are checked.
+
+| sysconfig key                         | Meaning                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `player_inactive_suspend`             | Turns the check on and off                                                                                   |
+| `player_inactive_suspend_after`       | Inactivity before the suspension, an interval such as `10 DAY` or `1 YEAR`                                   |
+| `player_inactive_suspend_warn_before` | How long before the suspension the warning is mailed, such as `3 DAY`. Not set means no warning             |
+
+The last activity of a player is the newest of `player_last.on_pui`, `player_last.on_vpn`, the newest `stream.ts` of the player, and `player.created` when there is none. The command:
+
+1. Removes the warning of players that show activity after it or that are not active any more.
+2. Suspends the players whose last activity plus `player_inactive_suspend_after` has passed: `ACTIVE (10)` → `SUSPENDED (1)` with a `player_suspend` row of `type=inactivity`, SSL keys deleted, `inactivitySuspended` mail sent.
+3. Warns the players that reach the suspension within `player_inactive_suspend_warn_before`: the `inactivityWarning` mail is sent and a `player_inactivity_notice` row is saved, so the warning is sent once. These players are yellow in the backend player grid.
+
+`STATUS_SUSPENDED (1)` is outside the model's allowed validation range `[10, 8, 9, 0]` (`PlayerAR::rules()`), so it cannot be set through the admin edit form. It is set by the Suspend actions of transition #10 and by `player/suspend-inactive` (transition #12), and no MySQL event sets it.
 
 ## 4. Approval sub-flag (only when sysconfig `player_require_approval=true`)
 

@@ -49,6 +49,13 @@ yii\bootstrap5\Modal::end();
         unset($tmpObj);
         return ['class' => 'text-danger', 'style' => 'font-weight: 800;'];
       }
+      if ($model->status == $model::STATUS_SUSPENDED) {
+        // suspended for inactivity is light blue, any other suspension is grey
+        return ['class' => ($model->playerSuspend !== null && $model->playerSuspend->type === \app\modules\frontend\models\PlayerSuspend::TYPE_INACTIVITY) ? 'table-info' : 'table-secondary'];
+      }
+      if ($model->inactivityNotice !== null) {
+        return ['class' => 'table-warning'];
+      }
       return [];
     },
     'columns' => [

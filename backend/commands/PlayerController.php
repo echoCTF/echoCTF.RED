@@ -19,6 +19,9 @@ use app\modules\frontend\models\Profile;
 use app\modules\frontend\models\Team;
 use app\modules\frontend\models\TeamPlayer;
 use app\modules\frontend\models\PlayerSsl;
+use app\modules\frontend\models\PlayerSuspend;
+use app\modules\frontend\models\PlayerInactivityNotice;
+use yii\console\ExitCode;
 use yii\helpers\ArrayHelper;
 use yii\console\widgets\Table;
 
@@ -524,5 +527,124 @@ class PlayerController extends Controller
     foreach ($players->all() as $p) {
       $p->notify($type, $title, $body);
     }
+  }
+
+  /**
+   * Warns and suspends the players that have no activity.
+   *
+   * Does nothing unless the sysconfig key `player_inactive_suspend` is set and
+   * `player_inactive_suspend_after` has a value (eg `10 DAY`, `1 YEAR`). The last
+   * activity of a player is the newest of the last visit on the pUI, the last VPN
+   * connection and the last stream message, or the creation of the player when
+   * there is none. A player whose last activity is older than
+   * `player_inactive_suspend_after` is suspended (the `inactivity` type of
+   * player_suspend), a player that will get there in `player_inactive_suspend_warn_before`
+   * is warned by mail once. A warning is removed when the player shows activity after it.
+   * Only active players (status 10) that are not admins are checked.
+   */
+  public function actionSuspendInactive()
+  {
+    if (Yii::$app->sys->player_inactive_suspend !== true) {
+      return ExitCode::OK;
+    }
+    $after = trim((string) Yii::$app->sys->player_inactive_suspend_after);
+    $warn = trim((string) Yii::$app->sys->player_inactive_suspend_warn_before);
+    if ($after === '') {
+      return ExitCode::OK;
+    }
+    foreach (['player_inactive_suspend_after' => $after, 'player_inactive_suspend_warn_before' => $warn] as $key => $value) {
+      if ($value !== '' && !preg_match('/^\d+\s(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND)$/i', $value)) {
+        throw new ConsoleException(Yii::t('app', 'The value of {key} must be a number followed by one of: YEAR, MONTH, DAY, HOUR, MINUTE, SECOND.', ['key' => $key]));
+      }
+    }
+
+    $floor = 'IFNULL(p.created, p.ts)';
+    $lastActive = "GREATEST($floor, IFNULL(pl.on_pui, $floor), IFNULL(pl.on_vpn, $floor), IFNULL((SELECT MAX(s.ts) FROM stream s WHERE s.player_id = p.id), $floor))";
+    $from = 'FROM player p LEFT JOIN player_last pl ON pl.id = p.id LEFT JOIN player_inactivity_notice n ON n.player_id = p.id';
+    $db = Yii::$app->db;
+
+    // warnings of players that became active again or are no longer active
+    $db->createCommand("DELETE n FROM player_inactivity_notice n JOIN player p ON p.id = n.player_id LEFT JOIN player_last pl ON pl.id = p.id WHERE p.status != 10 OR $lastActive > n.warned_at")->execute();
+
+    // suspend
+    $rows = $db->createCommand("SELECT p.id, $lastActive AS last_active, UNIX_TIMESTAMP($lastActive) AS last_active_ts $from WHERE p.status = 10 AND p.active = 1 AND $lastActive + INTERVAL $after <= NOW()")->queryAll();
+    foreach ($rows as $row) {
+      $player = Player::findOne($row['id']);
+      if ($player === null || $this->isAdminPlayer($player->id)) {
+        continue;
+      }
+      $suspend = new PlayerSuspend([
+        'player_id' => $player->id,
+        'type' => PlayerSuspend::TYPE_INACTIVITY,
+        'message' => Yii::t('app', 'Your account was suspended because it had no activity for a long time. Last activity was at {last} UTC.', ['last' => gmdate('Y-m-d H:i', (int) $row['last_active_ts'])]),
+        'reason' => Yii::t('app', 'Suspended by the inactivity check, no activity since {last}.', ['last' => $row['last_active']]),
+      ]);
+      if (!$suspend->suspend()) {
+        $this->stdout("Failed to suspend {$player->username}: " . implode(' ', $suspend->getErrorSummary(true)) . "\n");
+        continue;
+      }
+      PlayerInactivityNotice::deleteAll(['player_id' => $player->id]);
+      $this->stdout("Suspended {$player->username}, no activity since {$row['last_active']}\n");
+      $this->mailInactivity($player, 'inactivitySuspended', ['player' => $player->username, 'lastActive' => $row['last_active']]);
+    }
+
+    // warn
+    if ($warn === '') {
+      return ExitCode::OK;
+    }
+    $rows = $db->createCommand("SELECT p.id, $lastActive AS last_active, $lastActive + INTERVAL $after AS suspend_at, NOW() AS now $from WHERE p.status = 10 AND p.active = 1 AND n.player_id IS NULL AND $lastActive + INTERVAL $after - INTERVAL $warn <= NOW()")->queryAll();
+    foreach ($rows as $row) {
+      $player = Player::findOne($row['id']);
+      if ($player === null || $this->isAdminPlayer($player->id)) {
+        continue;
+      }
+      $days = max(0, (int) ceil((strtotime($row['suspend_at']) - strtotime($row['now'])) / 86400));
+      if (!$this->mailInactivity($player, 'inactivityWarning', ['player' => $player->username, 'lastActive' => $row['last_active'], 'suspendAt' => $row['suspend_at'], 'days' => $days])) {
+        continue;
+      }
+      $notice = new PlayerInactivityNotice(['player_id' => $player->id, 'warned_at' => $row['now']]);
+      $notice->save();
+      $this->stdout("Warned {$player->username}, suspension on {$row['suspend_at']}\n");
+    }
+
+    return ExitCode::OK;
+  }
+
+  /**
+   * Sends an email template to a player, the title of the template is the subject.
+   * @param Player $player the receiver
+   * @param string $name the name of the email template
+   * @param array $params the variables of the template
+   * @return bool whether the email was sent
+   */
+  protected function mailInactivity($player, $name, $params)
+  {
+    $tpl = \app\modules\content\models\EmailTemplate::findOne(['name' => $name]);
+    if ($tpl === null) {
+      Yii::error("Missing email template $name");
+      return false;
+    }
+    $subject = trim(\app\components\BaseController::renderPhpContent('?>' . $tpl->title, $params));
+    $html = \app\components\BaseController::renderPhpContent('?>' . $tpl->html, $params);
+    $txt = \app\components\BaseController::renderPhpContent('?>' . $tpl->txt, $params);
+
+    return $player->mail($subject, $html, $txt) === true;
+  }
+
+  /**
+   * @param int $id player id
+   * @return bool whether the player is an admin (sysconfig `admin_ids` or `admin_player:ID`)
+   */
+  protected function isAdminPlayer($id)
+  {
+    if (Yii::$app->sys->{'admin_player:' . $id}) {
+      return true;
+    }
+    $ids = Yii::$app->sys->admin_ids;
+    if (!$ids) {
+      return false;
+    }
+
+    return in_array((int) $id, array_map('intval', explode(',', (string) $ids)), true);
   }
 }
