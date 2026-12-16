@@ -109,7 +109,7 @@ class DashboardController extends \app\components\BaseController
     ]);
 
 
-    $query = News::find();
+    $query = News::find()->forGrouping(Yii::$app->user->identity->academic);
     $pages = (Yii::$app->sys->dashboard_news_total_pages === false ? 42 : Yii::$app->sys->dashboard_news_total_pages);
     $recordsPerpage = (Yii::$app->sys->dashboard_news_records_per_page === false ? 4 : Yii::$app->sys->dashboard_news_records_per_page);
     $query->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])->limit($pages * $recordsPerpage);
@@ -139,7 +139,7 @@ class DashboardController extends \app\components\BaseController
 
   public function actionNews($id)
   {
-    $query = News::find();
+    $query = News::find()->forGrouping(Yii::$app->user->identity->academic);
     $pages = (Yii::$app->sys->dashboard_news_total_pages === false ? 42 : Yii::$app->sys->dashboard_news_total_pages);
     $recordsPerpage = (Yii::$app->sys->dashboard_news_records_per_page === false ? 4 : Yii::$app->sys->dashboard_news_records_per_page);
     $query->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])->limit($pages * $recordsPerpage);

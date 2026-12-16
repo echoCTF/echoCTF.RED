@@ -40,12 +40,10 @@ class ReleaseController extends Controller
 
     $domain = Yii::$app->sys->offense_domain;
     $subject = Yii::t('app', 'New targets on {event_name}', ['event_name' => trim(Yii::$app->sys->event_name)]);
-    $txt = '';
-    $html = '';
-    foreach ($news as $n) {
+    foreach ($news as $k => $n) {
       $url = sprintf('https://%s/dashboard/news/%d', $domain, $n['id']);
-      $txt .= $n['title'] . ' ' . $url . "\n";
-      $html .= '<p><a href="' . \yii\helpers\Html::encode($url) . '">' . \yii\helpers\Html::encode($n['title']) . '</a></p>';
+      $news[$k]['txt'] = $n['title'] . ' ' . $url . "\n";
+      $news[$k]['html'] = '<p><a href="' . \yii\helpers\Html::encode($url) . '">' . \yii\helpers\Html::encode($n['title']) . '</a></p>';
     }
 
     $sent = 0;
@@ -53,7 +51,14 @@ class ReleaseController extends Controller
       ->innerJoin('profile', 'profile.player_id=player.id')
       ->where(['profile.mail_optin' => 1, 'player.active' => 1, 'player.status' => Player::STATUS_ACTIVE]);
     foreach ($query->each(100) as $player) {
-      if ($player->mail($subject, $html, $txt)) {
+      // entries for all and the ones of the grouping of the player
+      $visible = array_filter($news, function ($n) use ($player) {
+        return $n['grouping'] === null || (int) $n['grouping'] === (int) $player->academic;
+      });
+      if ($visible === []) {
+        continue;
+      }
+      if ($player->mail($subject, implode('', array_column($visible, 'html')), implode('', array_column($visible, 'txt')))) {
         $sent++;
       }
     }

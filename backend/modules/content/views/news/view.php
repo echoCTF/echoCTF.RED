@@ -37,6 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
               'value'=>function($model) { return str_replace('<!--TEASER-->','&lt;!--TEASER--&gt;',$model->body); }
             ],
             'category',
+            'grouping',
             'created_at:datetime',
             'updated_at:datetime',
             'mailed_at:datetime',

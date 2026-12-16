@@ -36,6 +36,7 @@ yii\bootstrap5\Modal::end();
             'id',
             'title',
             'category',
+            'grouping',
             'created_at',
             'updated_at',
             'mailed_at',

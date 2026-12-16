@@ -17,6 +17,7 @@ use app\components\WebhookTrigger as Webhook;
  * @property string|null $created_at
  * @property string|null $updated_at
  * @property string|null $mailed_at
+ * @property int|null $grouping Grouping (player.academic) that sees this entry, null for all
  */
 class News extends \yii\db\ActiveRecord
 {
@@ -49,6 +50,8 @@ class News extends \yii\db\ActiveRecord
             [['created_at', 'updated_at'], 'safe'],
             [['mailed_at'], 'default', 'value' => null],
             [['mailed_at'], 'datetime', 'format' => 'php:Y-m-d H:i:s'],
+            [['grouping'], 'integer', 'min' => 0, 'max' => 127],
+            [['grouping'], 'default', 'value' => null],
             [['title', 'category'], 'string', 'max' => 255],
             [['body'], 'string'],
         ];
@@ -67,6 +70,7 @@ class News extends \yii\db\ActiveRecord
             'created_at' => Yii::t('app', 'Created At'),
             'updated_at' => Yii::t('app', 'Updated At'),
             'mailed_at' => Yii::t('app', 'Mailed At'),
+            'grouping' => Yii::t('app', 'Grouping'),
         ];
     }
 

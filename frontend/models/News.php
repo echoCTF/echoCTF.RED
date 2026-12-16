@@ -13,6 +13,7 @@ use Yii;
  * @property string|null $category
  * @property string|null $created_at
  * @property string|null $updated_at
+ * @property int|null $grouping Grouping (player.academic) that sees this entry, null for all
  */
 class News extends \app\models\ActiveRecordReadOnly
 {
@@ -32,6 +33,7 @@ class News extends \app\models\ActiveRecordReadOnly
     {
         return [
             [['created_at', 'updated_at'], 'safe'],
+            [['grouping'], 'integer'],
             [['title', 'category'], 'string', 'max' => 255],
             [['body'], 'string'],
         ];
@@ -47,6 +49,7 @@ class News extends \app\models\ActiveRecordReadOnly
             'title' => Yii::t('app', 'Title'),
             'body' => Yii::t('app', 'Body'),
             'category' => Yii::t('app', 'Category'),
+            'grouping' => Yii::t('app', 'Grouping'),
             'created_at' => Yii::t('app', 'Created At'),
             'updated_at' => Yii::t('app', 'Updated At'),
         ];
