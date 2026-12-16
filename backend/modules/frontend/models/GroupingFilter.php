@@ -3,6 +3,7 @@
 namespace app\modules\frontend\models;
 
 use Yii;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "grouping_filter".
@@ -59,6 +60,92 @@ class GroupingFilter extends \yii\db\ActiveRecord
       [['priority'], 'integer'],
       [['priority'], 'default', 'value' => 0],
     ];
+  }
+
+  /**
+   * IPv4 only. A value without prefix is treated as /32.
+   *
+   * @param string $cidr
+   * @return int[]|null [network, mask] as unsigned integers, null when invalid
+   */
+  public static function cidrRange($cidr)
+  {
+    $parts = explode('/', trim($cidr), 2);
+    if (filter_var($parts[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+      return null;
+    }
+    $prefix = isset($parts[1]) ? $parts[1] : '32';
+    if (!ctype_digit($prefix) || (int) $prefix > 32) {
+      return null;
+    }
+    $prefix = (int) $prefix;
+    $mask = $prefix === 0 ? 0 : ((~((1 << (32 - $prefix)) - 1)) & 0xFFFFFFFF);
+    return [ip2long($parts[0]) & $mask, $mask];
+  }
+
+  /**
+   * Runs the filter on the players that are not under the grouping already.
+   * CIDR is matched against player_last.signup_ip, signin_ip and vpn_remote_address, EMAIL against player.email
+   * and USERNAME against player.username.
+   *
+   * @return int[] ids of the matching players
+   */
+  public function matchingPlayerIds()
+  {
+    $query = (new \yii\db\Query())->select(['player.id'])->from('player')
+      ->where(new Expression('NOT (player.academic <=> :grouping)', [':grouping' => (int) $this->grouping]));
+    switch ($this->filter) {
+      case self::FILTER_CIDR:
+        $range = self::cidrRange($this->value);
+        if ($range === null) {
+          return [];
+        }
+        return array_map('intval', $query
+          ->innerJoin('player_last', 'player_last.id=player.id')
+          ->andWhere([
+            'or',
+            new Expression('(player_last.signup_ip & :mask) = :network', [':mask' => $range[1], ':network' => $range[0]]),
+            new Expression('(player_last.signin_ip & :mask) = :network', [':mask' => $range[1], ':network' => $range[0]]),
+            new Expression('(player_last.vpn_remote_address & :mask) = :network', [':mask' => $range[1], ':network' => $range[0]]),
+          ])
+          ->column());
+      case self::FILTER_EMAIL:
+        $column = 'email';
+        break;
+      case self::FILTER_USERNAME:
+        $column = 'username';
+        break;
+      default:
+        return [];
+    }
+    $ids = [];
+    foreach ($query->select(['player.id', 'player.' . $column . ' AS subject'])->each(1000) as $row) {
+      if (@preg_match($this->value, (string) $row['subject']) === 1) {
+        $ids[] = (int) $row['id'];
+      }
+    }
+    return $ids;
+  }
+
+  /**
+   * Moves the matching players, that are not under the grouping already, to the grouping.
+   *
+   * @return int number of players moved
+   */
+  public function applyToPlayers()
+  {
+    $moved = 0;
+    foreach ($this->matchingPlayerIds() as $id) {
+      $player = Player::findOne($id);
+      if ($player === null) {
+        continue;
+      }
+      $player->academic = (int) $this->grouping;
+      if ($player->save(false, ['academic'])) {
+        $moved++;
+      }
+    }
+    return $moved;
   }
 
   /**
