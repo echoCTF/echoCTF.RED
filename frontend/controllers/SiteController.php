@@ -420,9 +420,11 @@ class SiteController extends \app\components\BaseController
     $player = Yii::$app->user->identity;
     if ($player->status !== $player::STATUS_SUSPENDED)
       return $this->redirect(['/']);
+    $suspendMessage = (new \yii\db\Query())->select('message')->from('player_suspend')->where(['player_id' => $player->id])->scalar();
     Yii::$app->user->logout();
     return $this->render('suspended', [
       'player' => $player,
+      'suspendMessage' => $suspendMessage,
     ]);
   }
 }
