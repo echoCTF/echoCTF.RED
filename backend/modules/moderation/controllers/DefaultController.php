@@ -382,30 +382,48 @@ class DefaultController extends \app\components\BaseController
     $error   = null;
 
     if ($ip !== null) {
+      $cidr = null;
       if (empty($ip)) {
         $error = 'IP address is required.';
+      } elseif (strpos($ip, '/') !== false) {
+        $cidr = static::parseCidr($ip);
+        if ($cidr === null) {
+          $error = 'Invalid IPv4 CIDR.';
+        }
       } elseif (!filter_var($ip, FILTER_VALIDATE_IP)) {
         $error = 'Invalid IP address.';
-      } else {
-        // last-seen: OR across signup_ip / signin_ip, LIKE against INET_NTOA()
+      }
+
+      if ($error === null) {
         $lastSearch   = new \app\modules\activity\models\PlayerLastSearch();
         $lastProvider = $lastSearch->search(Yii::$app->request->queryParams);
-        $lastProvider->query->andFilterWhere([
-          'or',
-          ['like', new \yii\db\Expression('INET_NTOA(signup_ip)'), $ip],
-          ['like', new \yii\db\Expression('INET_NTOA(signin_ip)'), $ip],
-        ]);
+        $vpnSearch   = new \app\modules\activity\models\PlayerVpnHistorySearch();
+        $vpnProvider = $vpnSearch->search(Yii::$app->request->queryParams);
+        if ($cidr !== null) {
+          // CIDR: network match against signup_ip / signin_ip / vpn_remote_address
+          $lastProvider->query->andWhere([
+            'or',
+            static::cidrExpression('player_last.signup_ip', $cidr, 'last_su'),
+            static::cidrExpression('player_last.signin_ip', $cidr, 'last_si'),
+          ]);
+          $vpnProvider->query->andWhere(static::cidrExpression('player_vpn_history.vpn_remote_address', $cidr, 'vpn'));
+        } else {
+          // last-seen: OR across signup_ip / signin_ip, LIKE against INET_NTOA()
+          $lastProvider->query->andFilterWhere([
+            'or',
+            ['like', new \yii\db\Expression('INET_NTOA(signup_ip)'), $ip],
+            ['like', new \yii\db\Expression('INET_NTOA(signin_ip)'), $ip],
+          ]);
+          $vpnProvider->query->andFilterWhere([
+            'like',
+            new \yii\db\Expression('INET_NTOA(vpn_remote_address)'),
+            $ip,
+          ]);
+        }
         $lastProvider->pagination->pageSize  = 20;
         $lastProvider->pagination->pageParam = 'last-page';
         $lastProvider->sort->sortParam       = 'last-sort';
 
-        $vpnSearch   = new \app\modules\activity\models\PlayerVpnHistorySearch();
-        $vpnProvider = $vpnSearch->search(Yii::$app->request->queryParams);
-        $vpnProvider->query->andFilterWhere([
-          'like',
-          new \yii\db\Expression('INET_NTOA(vpn_remote_address)'),
-          $ip,
-        ]);
         $vpnProvider->pagination->pageSize  = 20;
         $vpnProvider->pagination->pageParam = 'vpn-page';
         $vpnProvider->sort->sortParam       = 'vpn-sort';
@@ -429,6 +447,37 @@ class DefaultController extends \app\components\BaseController
       'ip'      => $ip,
       'results' => $results,
       'error'   => $error,
+    ]);
+  }
+
+  /**
+   * Parses an IPv4 CIDR (eg 192.0.2.0/24)
+   *
+   * @param string $cidr
+   * @return int[]|null [network, mask] as unsigned integers, null when invalid
+   */
+  protected static function parseCidr($cidr)
+  {
+    $parts = explode('/', $cidr, 2);
+    if (count($parts) !== 2 || filter_var($parts[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false || !ctype_digit($parts[1]) || (int) $parts[1] > 32) {
+      return null;
+    }
+    $prefix = (int) $parts[1];
+    $mask = $prefix === 0 ? 0 : ((~((1 << (32 - $prefix)) - 1)) & 0xFFFFFFFF);
+    return [ip2long($parts[0]) & $mask, $mask];
+  }
+
+  /**
+   * @param string $column unsigned int IP column
+   * @param int[] $cidr [network, mask] as returned by parseCidr()
+   * @param string $prefix unique prefix for the bound parameter names
+   * @return \yii\db\Expression
+   */
+  protected static function cidrExpression($column, $cidr, $prefix)
+  {
+    return new \yii\db\Expression("({$column} & :{$prefix}_mask) = :{$prefix}_network", [
+      ":{$prefix}_mask" => $cidr[1],
+      ":{$prefix}_network" => $cidr[0],
     ]);
   }
 }
