@@ -29,6 +29,9 @@ $locked = $model->isLocked;
   <?= $form->field($model, 'productList')->dropDownList(PromoCampaign::productOptions($model->productList), ['multiple' => true, 'size' => 8, 'disabled' => $locked])
     ->hint(Yii::t('app', 'Optional, the active products of the platform. Select none for all products, hold Ctrl (or Cmd) to select several.')) ?>
 
+  <?= $form->field($model, 'price_id')->dropDownList(PromoCampaign::priceOptions($model->price_id ? [$model->price_id] : []), ['prompt' => Yii::t('app', 'No minimum'), 'disabled' => $locked])
+    ->hint(Yii::t('app', 'Optional. The amount of the chosen price is the minimum cost of the codes, so they cannot be used on a cheaper price, for example the monthly price when the 6 month price is chosen. With no products selected the codes apply only to the product of the chosen price.')) ?>
+
   <?= $form->field($model, 'expires_at')->textInput(['maxlength' => true, 'disabled' => $locked, 'placeholder' => '2027-06-30 23:59:59'])
     ->hint(Yii::t('app', 'Optional, UTC. Empty means the codes never expire.')) ?>
 

@@ -135,7 +135,13 @@ class PromoCampaignController extends BaseController
     }
     if ($pending['created'] === 0) {
       $model->updateAttributes(['generate_queued_at' => null]);
-      Yii::$app->session->setFlash('success', Yii::t('app', 'Every player of the query has a code already, nothing to generate.'));
+      if ($pending['skipped'] > 0) {
+        Yii::$app->session->setFlash('success', Yii::t('app', 'Every player of the query has a code already, nothing to generate.'));
+      } elseif ($pending['missing'] > 0) {
+        Yii::$app->session->setFlash('error', Yii::t('app', 'The query returned {n} players but none of them was found in the players, nothing to generate. Check the player_id or username column of the query.', ['n' => $pending['missing']]));
+      } else {
+        Yii::$app->session->setFlash('error', Yii::t('app', 'The query returned no players, nothing to generate. Run the query on the Saved Queries page to see its result.'));
+      }
       return $this->redirect(['view', 'id' => $model->id]);
     }
     if ($pending['created'] > PromoGenerator::INLINE_LIMIT) {

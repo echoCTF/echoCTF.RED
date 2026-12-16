@@ -5,7 +5,8 @@ The details of one promo campaign.
 * `Name (code prefix)`: the prefix of the codes
 * `Players`: the saved query that lists the players
 * `Percent off`: the discount of the first charge
-* `Stripe products`: the Stripe products the coupon applies to, `All products` when empty
+* `Stripe products`: the Stripe products the coupon applies to, `All products` when no product and no price is chosen. A chosen price without products shows its product
+* `Minimum price`: the price whose amount is the minimum amount of the codes, `No minimum` when empty
 * `Codes expire at`: when the codes end (UTC), `Never` when empty
 * `Stripe coupon`: the coupon created in Stripe by the first generate, `Not generated yet` before that
 * `Generation`: `Not generated yet`, `Queued for the cron since ...` while the cron has to create the codes, or `Done`
