@@ -494,7 +494,7 @@ class Player extends PlayerAR implements IdentityInterface, RateLimitInterface
   }
 
   /**
-   * RAΤΕ LIMIT METHODS
+   * RATE LIMIT METHODS
    */
 
   /**

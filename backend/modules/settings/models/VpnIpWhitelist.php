@@ -14,6 +14,7 @@ use yii\behaviors\AttributeTypecastBehavior;
  * @property int $ip
  * @property int $mask
  * @property string|null $description
+ * @property string|null $ends_at when the entry stops applying, NULL never expires
  * @property string|null $created_at
  * @property string|null $updated_at
  *
@@ -25,6 +26,9 @@ use yii\behaviors\AttributeTypecastBehavior;
 class VpnIpWhitelist extends \yii\db\ActiveRecord
 {
   public $network;
+
+  /** @var string|null product whose `days` metadata fills `ends_at` when it is empty, not stored */
+  public $product_id;
 
   /**
    * {@inheritdoc}
@@ -62,6 +66,9 @@ class VpnIpWhitelist extends \yii\db\ActiveRecord
       [['network'], 'filter', 'filter' => 'trim'],
       [['network'], 'validateNetwork'],
       [['description'], 'string'],
+      [['ends_at'], 'default', 'value' => null],
+      [['product_id'], 'string', 'max' => 40],
+      [['ends_at'], 'date', 'format' => 'php:Y-m-d H:i:s'],
       [['created_at', 'updated_at'], 'safe'],
     ];
   }
@@ -80,6 +87,8 @@ class VpnIpWhitelist extends \yii\db\ActiveRecord
       'maskoctet' => Yii::t('app', 'Netmask'),
       'prefix' => Yii::t('app', 'Prefix'),
       'description' => Yii::t('app', 'Description'),
+      'ends_at' => Yii::t('app', 'Ends At'),
+      'product_id' => Yii::t('app', 'License product'),
       'created_at' => Yii::t('app', 'Created At'),
       'updated_at' => Yii::t('app', 'Updated At'),
     ];
@@ -92,6 +101,20 @@ class VpnIpWhitelist extends \yii\db\ActiveRecord
   public static function find()
   {
     return new VpnIpWhitelistQuery(get_called_class());
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function beforeValidate()
+  {
+    if (($this->ends_at === null || $this->ends_at === '') && $this->product_id !== null && $this->product_id !== '') {
+      $metadata = \app\modules\frontend\models\GroupingLimit::productMetadata($this->product_id);
+      if ($metadata !== null && isset($metadata->days)) {
+        $this->ends_at = date('Y-m-d H:i:s', strtotime('+' . (int) $metadata->days . ' days'));
+      }
+    }
+    return parent::beforeValidate();
   }
 
   /**

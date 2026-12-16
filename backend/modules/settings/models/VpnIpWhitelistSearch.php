@@ -23,7 +23,7 @@ class VpnIpWhitelistSearch extends VpnIpWhitelist
     return [
       [['id'], 'integer'],
       [['ipoctet', 'maskoctet'], 'filter', 'filter' => 'trim'],
-      [['ipoctet', 'maskoctet', 'description', 'created_at', 'updated_at'], 'safe'],
+      [['ipoctet', 'maskoctet', 'description', 'ends_at', 'created_at', 'updated_at'], 'safe'],
     ];
   }
 
@@ -96,6 +96,7 @@ class VpnIpWhitelistSearch extends VpnIpWhitelist
     }
 
     $query->andFilterWhere(['like', 'description', $this->description])
+      ->andFilterWhere(['like', 'ends_at', $this->ends_at])
       ->andFilterWhere(['like', 'created_at', $this->created_at])
       ->andFilterWhere(['like', 'updated_at', $this->updated_at]);
 

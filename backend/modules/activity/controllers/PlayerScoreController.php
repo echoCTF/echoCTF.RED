@@ -14,6 +14,8 @@ use yii\helpers\ArrayHelper;
  */
 class PlayerScoreController extends \app\components\BaseController
 {
+  use \app\modules\activity\components\ExportGroupsTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -139,9 +141,8 @@ class PlayerScoreController extends \app\components\BaseController
     $searchModel = new PlayerScoreSearch();
     $params = Yii::$app->request->queryParams;
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
 
-    for ($i = 0; $i < $academic_grouping; $i++) {
+    foreach ($this->exportGroups() as $i) {
       $params['PlayerScoreSearch']['team_academic'] = $i;
       $dataProvider = $searchModel->search($params);
       $dataProvider->pagination->pageSize = 15;
@@ -149,10 +150,10 @@ class PlayerScoreController extends \app\components\BaseController
         $event_name = \Yii::$app->sys->{"event_name_" . $i};
       else
         $event_name = \Yii::$app->sys->event_name;
-      fputcsv($csv, ['---------', $event_name, '---------']);
-      fputcsv($csv, ['Rank', 'Username', 'Email', 'Points']);
+      \app\components\helpers\Csv::put($csv, ['---------', $event_name, '---------']);
+      \app\components\helpers\Csv::put($csv, ['Rank', 'Username', 'Email', 'Points']);
       foreach ($dataProvider->getModels() as $k => $line) {
-        fputcsv($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
+        \app\components\helpers\Csv::put($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
       }
     }
     rewind($csv);
@@ -169,8 +170,7 @@ class PlayerScoreController extends \app\components\BaseController
     $searchModel = new PlayerScoreSearch();
     $params = Yii::$app->request->queryParams;
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    $academic_grouping = \Yii::$app->sys->academic_grouping ?: 1;
-    for ($i = 0; $i < $academic_grouping; $i++) {
+    foreach ($this->exportGroups() as $i) {
       $params['PlayerScoreSearch']['team_academic'] = $i;
       $dataProvider = $searchModel->search($params);
       $dataProvider->pagination = false;
@@ -178,10 +178,10 @@ class PlayerScoreController extends \app\components\BaseController
         $event_name = \Yii::$app->sys->{"event_name_" . $i};
       else
         $event_name = \Yii::$app->sys->event_name;
-      fputcsv($csv, ['---------', $event_name, '---------']);
-      fputcsv($csv, ['Rank', 'Username', 'Email', 'Points']);
+      \app\components\helpers\Csv::put($csv, ['---------', $event_name, '---------']);
+      \app\components\helpers\Csv::put($csv, ['Rank', 'Username', 'Email', 'Points']);
       foreach ($dataProvider->getModels() as $k => $line) {
-        fputcsv($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
+        \app\components\helpers\Csv::put($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
       }
     }
     rewind($csv);

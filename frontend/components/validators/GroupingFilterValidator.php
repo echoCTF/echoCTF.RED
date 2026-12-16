@@ -8,7 +8,8 @@ use yii\validators\Validator;
 /**
  * Finds the grouping (player.academic) for a registration using the rows of
  * the grouping_filter table. The row with the lowest priority (then lowest id)
- * that matches wins. When nothing matches the grouping is 0.
+ * that matches wins. When nothing matches the grouping is 0. A matching grouping
+ * that has a full row in grouping_limit also gives 0, see applyLimit().
  *
  * It never adds errors. It writes the result into $groupingAttribute of the model.
  *
@@ -39,6 +40,11 @@ class GroupingFilterValidator extends Validator
   public $usernameAttribute = 'username';
 
   /**
+   * Returned by findGrouping() when the grouping is closed and its limit is strict
+   */
+  const CLOSED = -1;
+
+  /**
    * @var string model attribute that receives the grouping
    */
   public $groupingAttribute = 'grouping';
@@ -53,20 +59,45 @@ class GroupingFilterValidator extends Validator
    */
   public function validateAttribute($model, $attribute)
   {
-    $model->{$this->groupingAttribute} = static::findGrouping(
+    $diverted = false;
+    $message = null;
+    $closedGrouping = null;
+    $grouping = static::findGrouping(
       (string) $this->client_ip,
       (string) $model->{$this->emailAttribute},
-      (string) $model->{$this->usernameAttribute}
+      (string) $model->{$this->usernameAttribute},
+      $diverted,
+      $message,
+      $closedGrouping
     );
+    if (property_exists($model, 'groupingFull')) {
+      $model->groupingFull = $closedGrouping;
+    }
+    if (property_exists($model, 'groupingClosed')) {
+      $model->groupingClosed = $diverted;
+    }
+    if (property_exists($model, 'groupingMessage')) {
+      $model->groupingMessage = $message;
+    }
+    if ($grouping === static::CLOSED) {
+      $model->{$this->groupingAttribute} = 0;
+      $this->addError($model, $attribute, $message !== null ? $message : \Yii::t('app', 'Registration is closed for your group, there are no seats left. Please contact your group administrator.'));
+      return;
+    }
+    $model->{$this->groupingAttribute} = $grouping;
   }
 
   /**
    * @param string $ip
    * @param string $email
    * @param string $username
-   * @return int the grouping of the first matching filter or 0
+   * @param bool $diverted set to true when the filter matched a closed grouping that is not strict
+   * @param string|null $message set to the message of the limit when the grouping is closed and the limit has one
+   * @param int|null $closedGrouping set to the grouping that matched and is closed, whether the limit is strict or not
+   * @return int the grouping of the first matching filter, 0 when none matches
+   *             or the grouping is closed, or CLOSED when it is closed and its limit is strict
    */
-  public static function findGrouping($ip, $email, $username)
+  public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null)
   {
     $filters = (new Query())
       ->from('grouping_filter')
@@ -75,9 +106,46 @@ class GroupingFilterValidator extends Validator
 
     foreach ($filters as $filter) {
       if (static::matches($filter['filter'], $filter['value'], $ip, $email, $username)) {
-        return (int) $filter['grouping'];
+        return static::applyLimit((int) $filter['grouping'], $diverted, $message, $closedGrouping);
       }
     }
+    return 0;
+  }
+
+  /**
+   * The grouping, or when its row in grouping_limit is closed (the player
+   * count reached max_players) 0, or CLOSED when the limit is strict. A limit
+   * whose ends_at has passed no longer applies. The players that count are the active ones and the ones
+   * that did not verify their email yet.
+   *
+   * @param int $grouping
+   * @param bool $diverted set to true when the player is sent to grouping 0 because the grouping is closed
+   * @param string|null $message set to the message of the limit when the grouping is closed and the limit has one
+   * @param int|null $closedGrouping set to the grouping when it is closed
+   * @return int
+   */
+  public static function applyLimit($grouping, &$diverted = false, &$message = null, &$closedGrouping = null)
+  {
+    $limit = (new Query())->from('grouping_limit')->where(['grouping' => $grouping])->one();
+    if ($limit === false) {
+      return $grouping;
+    }
+    // a limit that has ended no longer applies
+    if ($limit['ends_at'] !== null && strtotime($limit['ends_at']) < time()) {
+      return $grouping;
+    }
+    $players = (new Query())->from('player')->where(['academic' => $grouping, 'status' => [8, 9, 10]])->count();
+    if ($players < (int) $limit['max_players']) {
+      return $grouping;
+    }
+    $closedGrouping = (int) $grouping;
+    if (isset($limit['message']) && trim($limit['message']) !== '') {
+      $message = $limit['message'];
+    }
+    if ($limit['strict']) {
+      return static::CLOSED;
+    }
+    $diverted = true;
     return 0;
   }
 

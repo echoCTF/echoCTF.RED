@@ -24,6 +24,7 @@ yii\bootstrap5\Modal::end();
     <?= Html::a('Create Player Score', ['create'], ['class' => 'btn btn-success']) ?>
     <?= Html::a('Export Top15 CSV', ['top15'], ['class' => 'btn btn-warning']) ?>
     <?= Html::a('Export CSV', ['export'], ['class' => 'btn btn-warning']) ?>
+    <?= $this->render('@app/modules/activity/views/_export_group', ['action' => 'export', 'label' => 'Export group CSV']) ?>
   </p>
 
   <?php // echo $this->render('_search', ['model' => $searchModel]);

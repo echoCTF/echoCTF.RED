@@ -12,3 +12,5 @@ The listing displays the following fields:
 Use **Failed only** to list the events that failed.
 
 Events that were missed or failed can be replayed from the console with `./frontend/yii webhook/replay`.
+
+The events `checkout.session.completed` and `customer.subscription.created` also mark the promo codes of the promo campaigns (Sales, Promo Campaigns) as redeemed, so both must be enabled on the Stripe webhook endpoint.

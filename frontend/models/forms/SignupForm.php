@@ -27,6 +27,21 @@ class SignupForm extends Model
   public $grouping = 0;
 
   /**
+   * @var bool true when the grouping filters matched a closed grouping and the player was put in grouping 0
+   */
+  public $groupingClosed = false;
+
+  /**
+   * @var string|null the message of the grouping limit that closed the grouping, null for the default message
+   */
+  public $groupingMessage;
+
+  /**
+   * @var int|null the grouping that the filters matched when its limit is full (the signup was refused or put in group 0), null otherwise
+   */
+  public $groupingFull;
+
+  /**
    * {@inheritdoc}
    */
   public function rules()

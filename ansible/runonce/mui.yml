@@ -583,6 +583,7 @@
       - { name: "Update admin IP's", minute: "*/5", job: "-ns nstables {{admins_domain}}" }
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
       - { name: "Import ctf-audit sessions", minute: "*/5", job: "-ns /usr/local/bin/backend audit/import >> /var/log/cron/audit.log" }
+      - { name: "Generate queued promo codes", minute: "*/5", job: "-ns /usr/local/bin/backend sales/generate-pending-promo >> /var/log/cron/promo.log 2>&1" }
 
   - name: Install rsync from dockers
     when: docker_servers is defined

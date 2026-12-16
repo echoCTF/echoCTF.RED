@@ -18,10 +18,11 @@ We assume you have a stripe account already configured for your business.
     - `weight`: users by ordering
     - `perks`: raw html of the perks the subscription provides
     - `vpn_ip_limit`: Number of players that can be connected to the VPN from the same IP address while the owner of this subscription is connected. Only used when the `vpn_ip_limit` sysconfig key is enabled, the highest value of all the players connected from an IP applies to all of them. Also applies to stand-alone perks while they are active, which requires `days` on the price
+    - `players`: (optional) Number of players a license allows (for example the students of an institution or the members of a team). Marks the product as a license, so it can be picked in Frontend -> Grouping Limits, where it fills the player limit of a grouping
     - `api_bearer_enable`: 0/1 Wheather the subscription includes enables API access to the frontend for the players
     - `standalone_perk`: (optional) 0/1 if this is a stand-alone perk (non-recurring)
     - `contact_only`: (optional) 0/1 the product has no prices and shows a **Contact us** button instead, which opens the player's email client addressed to the `sales_email` sysconfig key. The button is hidden when `sales_email` is empty
-    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe.
+    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe. Also fills the end date of a limit in Frontend -> Grouping Limits and of an entry in the VPN IP Whitelist form, counted from the day it is created.
     - `htmlOptions`: jsonEncoded Options to be used by the UI
       - `title`: title to show on frontend
       - `class`: css classes to add to the product card
@@ -122,7 +123,32 @@ Currently the following webhook types are used
 
 `customer.subscription.updated` and `customer.subscription.deleted` also store the cancellation reason, feedback and comment of the subscription (see [Cancellation reasons](#cancellation-reasons)).
 
+### Discord notices
+
+When the `sales_discord_webhook` sysconfig key is set (Settings, Configure, Sales Discord Webhook) the webhook also posts the interesting events to that Discord channel, nothing is posted when the key is empty. Enable these events on the Stripe webhook endpoint to receive them:
+
+- `customer.subscription.created`: a new subscription (only when it is active)
+- `checkout.session.completed`: a paid one-off purchase
+- `charge.refunded`: a refund or a partial refund
+- `charge.dispute.created`: a dispute was opened, with the date to respond by
+- `charge.dispute.closed`: a dispute was closed, won or lost
+- `customer.subscription.deleted`: a canceled subscription, with the reason
+- `invoice.payment_failed`: a failed payment
+
+The message has the product, the amount, the platform username of the player and the Stripe id, never the email. A new subscription or a one-off purchase made with a Stripe promotion code also shows the code, so a code made for one email or News item tells which message led to the sale. Each event is posted once, also when Stripe sends it again or it is replayed. An event that the webhook could not apply, for example a customer that is not on the platform, is posted too with a last line `Webhook error: ` and the reason. The post is made after the response was sent to Stripe, so Stripe does not wait for Discord (PHP-FPM, `fastcgi_finish_request()`). From the console (`webhook/replay`) it is posted at once. A failure to post does not change the answer of the webhook, it is logged.
+
 Events that the webhook missed or failed to apply can be replayed with `./frontend/yii webhook/replay`, see [Frontend Webhook command](console-commands/Frontend_Webhook.md).
+
+### Promotion campaigns
+
+Sales, Promo Campaigns gives each player of a mailing a Stripe promotion code of their own that can be used once, so a sale tells which player and which message it came from.
+
+1. Create the campaign: a name (the prefix of the codes), the saved query of the group `Player email lists` that lists the players (it must return a `player_id` column, or a `username` column when there is no `player_id`, because a player can change the username and the id never changes. P1 and P2 return both), the percent off, optionally the Stripe products and an end date.
+2. Press **Generate codes** on the campaign page. Up to 50 codes are created at once, a larger campaign is queued and the cron `sales/generate-pending-promo` creates the codes within 5 minutes. Or run `./backend/yii promo/generate <id>` on the backend server, see [Promo commands](console-commands/Promo.md). The coupon and the codes are created in Stripe and stored in `promo_code`.
+3. Download the CSV of the campaign (email, username, full name, code, when it was used and who used it) for the mail merge.
+4. The Stripe webhook marks a code as redeemed when a paid checkout session or a new active subscription carries it (`checkout.session.completed` and `customer.subscription.created` must be enabled on the endpoint). The campaign page shows the codes, the redeemed ones and the rate. The player that paid is stored with the code, so a code that was used by another player than the one it was generated for is shown on the Codes page, counted as `Used by another player` and named in the Discord notice (`Code issued to`).
+
+After the codes were generated the name, percent off, products and end date cannot change and the campaign cannot be deleted. The discount applies to the first charge only.
 
 ### VIP subscriptions (`sub_vip`)
 

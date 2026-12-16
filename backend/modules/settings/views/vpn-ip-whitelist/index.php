@@ -38,6 +38,7 @@ yii\bootstrap5\Modal::end();
             'maskoctet',
             ['attribute' => 'prefix', 'filter' => false, 'enableSorting' => false],
             'description:ntext',
+            'ends_at',
             'created_at',
             'updated_at',
 

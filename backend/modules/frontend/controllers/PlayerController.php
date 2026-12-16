@@ -209,6 +209,7 @@ class PlayerController extends \app\components\BaseController
             throw new \Exception(implode(", ", $playerSsl->getErrorSummary(true)));
           }
           $trans->commit();
+          $this->warnGroupingLimit($model);
           return $this->redirect(['view', 'id' => $model->id]);
         }
         $trans->rollBack();
@@ -235,12 +236,26 @@ class PlayerController extends \app\components\BaseController
     $model = $this->findModel($id);
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
+      $this->warnGroupingLimit($model);
       return $this->redirect(['view', 'id' => $model->id]);
     }
 
     return $this->render('update', [
       'model' => $model,
     ]);
+  }
+
+  /**
+   * Warns the admin when the grouping that was set on the player is over its
+   * limit (Frontend, Grouping Limits).
+   * @param Player $model
+   */
+  protected function warnGroupingLimit($model)
+  {
+    $warning = \app\modules\frontend\models\GroupingLimit::warningFor($model->academic);
+    if ($warning !== null) {
+      Yii::$app->session->addFlash('warning', Html::encode($warning));
+    }
   }
 
   /**

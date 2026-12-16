@@ -31,14 +31,14 @@ class ExportAction extends \yii\base\Action
     if ($identification) $header[] = 'Affiliation';
     if ($approval) $header[] = 'Approval Stage';
     $header[] = 'Account status';
-    fputcsv($csv, $header);
+    \app\components\helpers\Csv::put($csv, $header);
     foreach (Player::find()->with('metadata')->all() as $p) {
       $row = [$p->username, $p->fullname, $p->email];
       if ($grouping) $row[] = $p->academicShort;
       if ($identification) $row[] = ($p->metadata ? $p->metadata->affiliation : '');
       if ($approval) $row[] = $p::APPROVAL[$p->approval];
       $row[] = Player::STATUSES[$p->status];
-      fputcsv($csv, $row);
+      \app\components\helpers\Csv::put($csv, $row);
     }
     rewind($csv);
     return \Yii::$app->response->sendStreamAsFile($csv, 'players-full.csv');

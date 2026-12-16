@@ -16,6 +16,10 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'description')->textarea(['rows' => 6]) ?>
 
+    <?= $form->field($model, 'ends_at')->textInput(['placeholder' => 'Y-m-d H:i:s'])->hint('Empty: the entry never expires') ?>
+
+    <?= $form->field($model, 'product_id')->dropDownList(\app\modules\frontend\models\GroupingLimit::daysProducts(), ['prompt' => ''])->hint('Products with the <code>days</code> metadata. Fills Ends At with today plus that many days when Ends At is empty') ?>
+
     <div class="form-group">
         <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>
     </div>

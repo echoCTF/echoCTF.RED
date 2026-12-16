@@ -87,6 +87,7 @@ class ConfigureForm extends Model
   public $stripe_webhookLocalEndpoint;
   public $stripe_url_prefix;
   public $sales_email;
+  public $sales_discord_webhook;
   public $player_monthly_rankings;
   public $player_point_rankings;
   public $country_rankings;
@@ -273,6 +274,7 @@ class ConfigureForm extends Model
     'stripe_webhookSecret',
     'stripe_url_prefix',
     'sales_email',
+    'sales_discord_webhook',
     'player_monthly_rankings',
     'player_point_rankings',
     'country_rankings',
@@ -421,6 +423,7 @@ class ConfigureForm extends Model
         'twitter_account',
         'twitter_hashtags',
         'discord_news_webhook',
+        'sales_discord_webhook',
         'time_zone',
         'dn_countryName',
         'dn_stateOrProvinceName',
@@ -486,6 +489,7 @@ class ConfigureForm extends Model
         'twitter_account',
         'twitter_hashtags',
         'discord_news_webhook',
+        'sales_discord_webhook',
         'time_zone',
         'dn_countryName',
         'dn_stateOrProvinceName',
@@ -609,7 +613,7 @@ class ConfigureForm extends Model
         'dashboard_news_records_per_page',
       ], 'integer'],
       [['online_timeout'], 'default', 'value' => 900],
-      [['sales_email'], 'trim'],
+      [['sales_email', 'sales_discord_webhook'], 'trim'],
       [['sales_email'], 'email'],
       [['spins_per_day'], 'default', 'value' => 2],
       ['max_target_instances', 'integer', 'min' => 1, 'max' => 255],
@@ -775,6 +779,7 @@ class ConfigureForm extends Model
       'all_players_vip' => 'Give all players VIP status',
       'instances_only' => 'Instances only',
       'sales_email' => 'Sales email',
+      'sales_discord_webhook' => 'Sales Discord Webhook',
       'vpn_ip_limit' => 'VPN connections per IP',
       'team_visible_instances' => 'Team instances',
       'target_hide_inactive' => 'Hide inactive targets',

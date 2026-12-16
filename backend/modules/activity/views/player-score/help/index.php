@@ -13,3 +13,4 @@ The page provides the following actions:
 * `Create Player Score`: Create a score entry for a player
 * `Export Top15 CSV`: Export the top 15 players to a CSV file
 * `Export CSV`: Export all the scores to a CSV file
+* `Export group CSV`: Pick a group (`N: name`) and export only the scores of that group to a CSV file. The dropdown is shown only when player grouping is enabled

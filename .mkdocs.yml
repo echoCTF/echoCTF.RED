@@ -75,6 +75,7 @@ nav:
         - VPN Commands: console-commands/Vpn.md
         - Template Commands: console-commands/Template.md
         - Sales Commands: console-commands/Sales.md
+        - Promo Commands: console-commands/Promo.md
         - Maintenance Commands: console-commands/Maintenance.md
         - Tester: console-commands/Tester.md
         - Server: console-commands/Server.md
