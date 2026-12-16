@@ -63,6 +63,9 @@ class PromoGenerator
   {
     $log = $log ?: function ($line) {
     };
+    if ($campaign->price_id && $campaign->price === null) {
+      return sprintf('The minimum price %s of the campaign does not exist', $campaign->price_id);
+    }
     $queries = PromoCampaign::savedQueries();
     if (!isset($queries[$campaign->query_id])) {
       return sprintf('The saved query %s of the campaign does not exist', $campaign->query_id);
@@ -160,8 +163,8 @@ class PromoGenerator
     if ($campaign->expires_at) {
       $params['redeem_by'] = strtotime($campaign->expires_at . ' UTC');
     }
-    if ($campaign->product_ids) {
-      $params['applies_to'] = ['products' => explode(',', $campaign->product_ids)];
+    if ($campaign->appliesToProducts) {
+      $params['applies_to'] = ['products' => $campaign->appliesToProducts];
     }
     return $stripe->coupons->create($params)->id;
   }
@@ -187,6 +190,10 @@ class PromoGenerator
       ];
       if ($campaign->expires_at) {
         $params['expires_at'] = strtotime($campaign->expires_at . ' UTC');
+      }
+      if ($campaign->price_id) {
+        // the amount of the chosen price is the least a purchase must cost to use the code
+        $params['restrictions'] = ['minimum_amount' => (int) $campaign->price->unit_amount, 'minimum_amount_currency' => strtolower($campaign->price->currency)];
       }
       try {
         try {

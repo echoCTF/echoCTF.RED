@@ -19,7 +19,7 @@ yii\bootstrap5\Modal::begin([
 echo yii\helpers\Markdown::process($this->render('help/view.md'), 'gfm');
 yii\bootstrap5\Modal::end();
 $options = PromoCampaign::queryOptions();
-$products = PromoCampaign::productOptions($model->productList);
+$products = PromoCampaign::productOptions($model->appliesToProducts);
 ?>
 <div class="promo-campaign-view">
 
@@ -60,11 +60,15 @@ $products = PromoCampaign::productOptions($model->productList);
       ],
       [
         'attribute' => 'product_ids',
-        'value' => $model->product_ids
+        'value' => $model->appliesToProducts
           ? implode(', ', array_map(function ($id) use ($products) {
             return $products[$id] ?? $id;
-          }, $model->productList))
+          }, $model->appliesToProducts))
           : Yii::t('app', 'All products'),
+      ],
+      [
+        'attribute' => 'price_id',
+        'value' => $model->price ? PromoCampaign::priceLabel($model->price) : ($model->price_id ?: Yii::t('app', 'No minimum')),
       ],
       [
         'attribute' => 'expires_at',

@@ -17,6 +17,7 @@ use yii\db\Expression;
  * @property string $query_id Key of the saved query that lists the players
  * @property float $percent_off
  * @property string|null $product_ids Comma separated Stripe product ids, empty means all products
+ * @property string|null $price_id Stripe price id, its amount is the minimum amount of the codes, empty means no minimum
  * @property string|null $expires_at
  * @property string|null $stripe_coupon_id
  * @property string|null $generate_queued_at Set while the codes wait for the cron sales/generate-pending-promo
@@ -83,6 +84,79 @@ class PromoCampaign extends \yii\db\ActiveRecord
     }
 
     return $options;
+  }
+
+  /**
+   * @param string[] $include ids to keep in the list even when the price is not active (the one already saved)
+   * @return array Stripe price id => "product name: amount / interval" of the active prices of the database, and the ones in $include
+   */
+  public static function priceOptions(array $include = [])
+  {
+    $prices = Price::find()->with('product')->where(['active' => 1]);
+    if ($include) {
+      $prices->orWhere(['id' => $include]);
+    }
+    $options = [];
+    foreach ($prices->all() as $price) {
+      $options[$price->id] = static::priceLabel($price);
+    }
+    asort($options);
+
+    return $options;
+  }
+
+  /**
+   * @param Price $price
+   * @return string for example "echoCTF.RED Hunter: 40.00 EUR / 6 months"
+   */
+  public static function priceLabel(Price $price)
+  {
+    $every = $price->recurring_interval === 'one-off'
+      ? Yii::t('app', 'one-off')
+      : '/ ' . ($price->interval_count > 1 ? $price->interval_count . ' ' . $price->recurring_interval . 's' : $price->recurring_interval);
+
+    return sprintf('%s: %s %s %s', $price->product ? $price->product->name : $price->product_id, number_format($price->unit_amount / 100, 2, '.', ''), strtoupper($price->currency), $every);
+  }
+
+  /**
+   * The price has to exist and, when products are selected, to belong to one of them
+   * @param string $attribute
+   */
+  public function validatePriceId($attribute)
+  {
+    if (!$this->price_id || (!$this->isNewRecord && !$this->isAttributeChanged('price_id'))) {
+      return;
+    }
+    $price = $this->price;
+    if ($price === null) {
+      $this->addError($attribute, Yii::t('app', 'Choose a price from the list.'));
+    } elseif ($this->productList && !in_array($price->product_id, $this->productList, true)) {
+      $this->addError($attribute, Yii::t('app', 'The price belongs to a product that is not selected.'));
+    }
+  }
+
+  /**
+   * The products the coupon applies to, for the three ways to set a campaign:
+   * nothing chosen is every product, products chosen are those products on any
+   * price (1, 6 or 12 months), and a price chosen alone is the product of that
+   * price, with the amount of the price as the minimum cost.
+   * @return string[] Stripe product ids, empty means all products
+   */
+  public function getAppliesToProducts()
+  {
+    if ($this->productList) {
+      return $this->productList;
+    }
+
+    return $this->price ? [$this->price->product_id] : [];
+  }
+
+  /**
+   * @return \yii\db\ActiveQuery
+   */
+  public function getPrice()
+  {
+    return $this->hasOne(Price::class, ['id' => 'price_id']);
   }
 
   /**
@@ -156,11 +230,13 @@ class PromoCampaign extends \yii\db\ActiveRecord
   {
     return [
       [['name', 'query_id', 'percent_off'], 'required'],
-      [['name', 'query_id', 'product_ids', 'expires_at'], 'trim'],
+      [['name', 'query_id', 'product_ids', 'price_id', 'expires_at'], 'trim'],
       [['product_ids'], 'filter', 'filter' => function ($value) {
         return preg_replace('/\s+/', '', (string) $value);
       }],
-      [['expires_at', 'product_ids'], 'default', 'value' => null],
+      [['expires_at', 'product_ids', 'price_id'], 'default', 'value' => null],
+      [['price_id'], 'match', 'pattern' => '/^[A-Za-z0-9_]+$/', 'message' => Yii::t('app', 'Choose a price from the list.')],
+      [['price_id'], 'validatePriceId'],
       [['productList'], 'safe'],
       [['productList'], 'validateProductList'],
       [['name'], 'match', 'pattern' => '/^[A-Z0-9][A-Z0-9-]{1,23}$/', 'message' => Yii::t('app', 'Use 2 to 24 uppercase letters, digits or dashes.')],
@@ -169,7 +245,7 @@ class PromoCampaign extends \yii\db\ActiveRecord
       [['percent_off'], 'number', 'min' => 0.01, 'max' => 100],
       [['product_ids'], 'match', 'pattern' => '/^[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*$/', 'message' => Yii::t('app', 'Use Stripe product ids separated by commas.')],
       [['expires_at'], 'date', 'format' => 'php:Y-m-d H:i:s', 'message' => Yii::t('app', 'Use the format 2027-06-30 23:59:59.')],
-      [['name', 'percent_off', 'product_ids', 'expires_at'], 'validateNotLocked'],
+      [['name', 'percent_off', 'product_ids', 'price_id', 'expires_at'], 'validateNotLocked'],
     ];
   }
 
@@ -221,6 +297,7 @@ class PromoCampaign extends \yii\db\ActiveRecord
       'percent_off' => Yii::t('app', 'Percent off'),
       'product_ids' => Yii::t('app', 'Stripe products'),
       'productList' => Yii::t('app', 'Stripe products'),
+      'price_id' => Yii::t('app', 'Minimum price'),
       'expires_at' => Yii::t('app', 'Codes expire at'),
       'stripe_coupon_id' => Yii::t('app', 'Stripe coupon'),
       'generate_queued_at' => Yii::t('app', 'Queued for generation'),
