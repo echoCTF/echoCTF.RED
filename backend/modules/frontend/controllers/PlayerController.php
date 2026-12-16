@@ -201,16 +201,16 @@ class PlayerController extends \app\components\BaseController
     if ($model->load(Yii::$app->request->post())) {
       $trans = Yii::$app->db->beginTransaction();
       try {
-        if ($model->save()) {
-          $playerSsl = new PlayerSsl();
-          $playerSsl->player_id = $model->id;
-          $playerSsl->generate();
-          if (!$playerSsl->save()) {
-            throw new \Exception(implode(", ", $playerSsl->getErrorSummary(true)));
+        if ($model->saveNewPlayer() !== false) {
+          if (!$model->completeRegistration()) {
+            throw new \Exception(implode(", ", $model->getErrorSummary(true)));
           }
           $trans->commit();
           $this->warnGroupingLimit($model);
           return $this->redirect(['view', 'id' => $model->id]);
+        }
+        if (!$model->hasErrors()) {
+          throw new \Exception(Yii::t('app', 'Failed to save new player.'));
         }
         $trans->rollBack();
       } catch (\Throwable $e) {
@@ -292,7 +292,15 @@ class PlayerController extends \app\components\BaseController
     $transaction = $connection->beginTransaction();
     try {
       $monthlyscore = \app\modules\activity\models\PlayerScoreMonthly::find()->where('dated_at=EXTRACT(YEAR_MONTH FROM NOW())')->andWhere(['player_id' => $id]);
-      if (($model = Player::findOne($id)) !== null && $model->updateAttributes($updateAttributes)) {
+      $model = Player::findOne($id);
+      $oldStatus = $model !== null ? $model->status : null;
+      if ($model !== null && $model->updateAttributes($updateAttributes)) {
+        if (!$model->saveWithSsl()) {
+          throw new \Exception(implode(", ", $model->getErrorSummary(true)));
+        }
+        if ($oldStatus === Player::STATUS_INACTIVE) {
+          $model->trigger(Player::NEW_PLAYER);
+        }
 
         if ($monthlyscore->one() !== null) $monthlyscore->one()->delete();
         Yii::$app->session->setFlash('success', Yii::t('app', 'Player [{username}] activated.', ['username' => Html::encode($model->username)]));

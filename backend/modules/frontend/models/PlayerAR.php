@@ -136,6 +136,7 @@ class PlayerAR extends \yii\db\ActiveRecord
   public function rules()
   {
     return [
+      [['username', 'email', 'fullname'], 'trim'],
       [['username', 'type', 'status', 'email'], 'required'],
       [['active', 'status', 'approval'], 'integer'],
       [['academic'], 'integer'],

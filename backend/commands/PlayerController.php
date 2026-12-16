@@ -213,14 +213,12 @@ class PlayerController extends Controller
 
       $player->auth_key = Yii::$app->security->generateRandomString();
 
-      if (!$player->saveWithSsl()) {
+      if (!$player->saveNewPlayer()) {
         throw new ConsoleException('Failed to save player:' . $player->username . "\n");
       }
 
-      if ((!$player->active || $player->status === 9) && intval(\Yii::$app->sys->disable_mailer) == 0) {
-        if ($player->generateEmailVerificationToken() === false) {
-          throw new ConsoleException('Failed to generate verification token for player:' . $player->username . "\n");
-        }
+      if (!$player->completeRegistration()) {
+        throw new ConsoleException('Failed to complete registration for player:' . $player->username . "\n");
       }
 
       $player->createTeam($team_name, $approved);

@@ -63,6 +63,7 @@ class ImportPlayerForm extends Model
       $p->username = $rec[0];
       $p->fullname = $rec[1];
       $p->email = $rec[2];
+      $p->active = 1;
       //FIXME: $p->academic = $rec[3] == 'no' ? 0 : 1;
       if ($p->saveWithSsl() === false) {
         \Yii::error('Import failed for ' . $rec[0] . ': ' . implode(", ", $p->getErrorSummary(true)));

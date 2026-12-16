@@ -30,7 +30,17 @@ use yii\helpers\html;
  */
 class Player extends PlayerAR
 {
+  const NEW_PLAYER = 'new-player';
   private $_skip_bandwidth;
+
+  public function init()
+  {
+    parent::init();
+    $this->on(self::NEW_PLAYER, ['\app\components\PlayerEvents', 'addToRank']);
+    $this->on(self::NEW_PLAYER, ['\app\components\PlayerEvents', 'giveInitialHint']);
+    $this->on(self::NEW_PLAYER, ['\app\components\PlayerEvents', 'sendInitialNotification']);
+    $this->on(self::NEW_PLAYER, ['\app\components\PlayerEvents', 'addStream']);
+  }
 
   /**
    * {@inheritdoc}
@@ -114,14 +124,54 @@ class Player extends PlayerAR
       return false;
     }
 
-    $playerSsl = new PlayerSsl();
-    $playerSsl->player_id = $this->id;
-    $playerSsl->generate();
-    if ($playerSsl->save()) {
-      return $playerSsl->refresh();
+    if ($this->active == 1 && $this->status == self::STATUS_ACTIVE && $this->playerSsl === null) {
+      $playerSsl = new PlayerSsl();
+      $playerSsl->player_id = $this->id;
+      $playerSsl->generate();
+      if ($playerSsl->save()) {
+        return $playerSsl->refresh();
+      }
+      Yii::error($playerSsl->getErrorSummary(true));
+      return false;
     }
-    Yii::error($playerSsl->getErrorSummary(true));
-    return false;
+    return true;
+  }
+
+  public function saveNewPlayer()
+  {
+    if (!$this->saveWithSsl())
+      return false;
+
+    if (($profile = $this->profile) === null) {
+      $profile = new Profile();
+      $profile->player_id = $this->id;
+    }
+
+    $visibility = \Yii::$app->sys->profile_visibility;
+    $profile->visibility = ($visibility === false || $visibility === null) ? 'ingame' : $visibility;
+    $profile->gdpr = true;
+    $profile->terms_and_conditions = true;
+    if (!$profile->save()) {
+      Yii::error($profile->getErrorSummary(true));
+      return false;
+    }
+    return $profile;
+  }
+
+  /**
+   * Steps that follow the creation of a new player, same as the frontend signup.
+   * Activated players fire NEW_PLAYER, pending players get an email verification token.
+   */
+  public function completeRegistration()
+  {
+    if ($this->active == 1 && $this->status == self::STATUS_ACTIVE) {
+      $this->trigger(self::NEW_PLAYER);
+      return true;
+    }
+    if (!$this->active || $this->status == self::STATUS_INACTIVE) {
+      return $this->generateEmailVerificationToken();
+    }
+    return true;
   }
 
   /**
