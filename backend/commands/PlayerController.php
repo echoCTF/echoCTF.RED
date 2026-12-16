@@ -633,10 +633,13 @@ class PlayerController extends Controller
 
   /**
    * @param int $id player id
-   * @return bool whether the player is an admin (sysconfig `admin_ids` or `admin_player:ID`)
+   * @return bool whether the player is an admin (`admin_ids` of the params, sysconfig `admin_ids` or `admin_player:ID`), the same as the frontend Player::getIsAdmin()
    */
   protected function isAdminPlayer($id)
   {
+    if (in_array((int) $id, array_map('intval', Yii::$app->params['admin_ids'] ?? []), true)) {
+      return true;
+    }
     if (Yii::$app->sys->{'admin_player:' . $id}) {
       return true;
     }
