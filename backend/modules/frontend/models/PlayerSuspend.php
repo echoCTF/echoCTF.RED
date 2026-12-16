@@ -26,6 +26,17 @@ class PlayerSuspend extends \yii\db\ActiveRecord
   const TYPE_INACTIVITY = 'inactivity';
 
   /**
+   * @return array the suspension types, value => label
+   */
+  public static function types()
+  {
+    return [
+      self::TYPE_MANUAL => Yii::t('app', 'Manual'),
+      self::TYPE_INACTIVITY => Yii::t('app', 'Inactivity'),
+    ];
+  }
+
+  /**
    * {@inheritdoc}
    */
   public static function tableName()
@@ -61,7 +72,7 @@ class PlayerSuspend extends \yii\db\ActiveRecord
       [['message', 'reason'], 'trim'],
       [['message', 'reason'], 'default', 'value' => null],
       [['type'], 'default', 'value' => self::TYPE_MANUAL],
-      [['type'], 'in', 'range' => [self::TYPE_MANUAL, self::TYPE_INACTIVITY]],
+      [['type'], 'in', 'range' => array_keys(self::types())],
       [['player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['player_id' => 'id']],
     ];
   }

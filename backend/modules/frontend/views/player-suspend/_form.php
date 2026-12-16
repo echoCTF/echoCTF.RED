@@ -25,6 +25,8 @@ use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
 
   <?= $form->field($model, 'reason')->textarea(['rows' => 4])->hint('Only administrators can see this') ?>
 
+  <?= $form->field($model, 'type')->dropDownList(\app\modules\frontend\models\PlayerSuspend::types())->hint('Inactivity is the type set by the player/suspend-inactive command, the suspended player can reactivate the account on their own') ?>
+
   <div class="form-group">
     <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>
   </div>
