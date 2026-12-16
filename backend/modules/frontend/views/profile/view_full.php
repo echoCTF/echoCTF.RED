@@ -95,6 +95,13 @@ $this->params['jumpto'] = \app\widgets\JumpToWidget::widget([
                 'visible' => count($model->owner->headshots) > 0
               ],
               [
+                'label' => '<i class="far fa-id-badge" data-toggle="tooltip" data-placement="top" title="Badges"></i>',
+                'headerOptions' => ['style' => 'font-weight:bold'],
+                'linkOptions' => ['data-url' => Url::to(['badges', 'id' => $model->id])],
+                'options' => ['id' => 'badges-tab'],
+                'visible' => count($model->owner->badges) > 0
+              ],
+              [
                 'label' => '<i class="fas fa-book-dead" data-toggle="tooltip" data-placement="top" title="Submitted Writeups"></i>',
                 'headerOptions' => ['style' => 'font-weight:bold'],
                 'linkOptions' => ['data-url' => Url::to(['writeups', 'id' => $model->id])],

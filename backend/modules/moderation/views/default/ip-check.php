@@ -20,9 +20,9 @@ $this->params['breadcrumbs'][] = $this->title;
 
   <?= Html::beginForm(['ip-check'], 'get') ?>
   <div class="form-group">
-    <label for="ip">IP address</label>
+    <label for="ip">IP address or IPv4 CIDR</label>
     <input type="text" name="ip" id="ip" class="form-control"
-      value="<?= Html::encode($ip) ?>" placeholder="e.g. 192.0.2.1">
+      value="<?= Html::encode($ip) ?>" placeholder="e.g. 192.0.2.1 or 192.0.2.0/24">
   </div>
   <button type="submit" class="btn btn-primary">Check IP</button>
   <?= Html::endForm() ?>

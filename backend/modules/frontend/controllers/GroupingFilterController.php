@@ -26,6 +26,7 @@ class GroupingFilterController extends BaseController
           'class' => VerbFilter::class,
           'actions' => [
             'delete' => ['POST'],
+            'execute' => ['POST'],
           ],
         ],
       ]
@@ -56,9 +57,28 @@ class GroupingFilterController extends BaseController
    */
   public function actionView($id)
   {
-    return $this->render('view', [
-      'model' => $this->findModel($id),
+    $model = $this->findModel($id);
+    $dataProvider = new \yii\data\ActiveDataProvider([
+      'query' => \app\modules\frontend\models\Player::find()->where(['player.id' => $model->matchingPlayerIds()])->with('profile'),
+      'sort' => ['defaultOrder' => ['id' => SORT_ASC]],
     ]);
+    return $this->render('view', [
+      'model' => $model,
+      'dataProvider' => $dataProvider,
+    ]);
+  }
+
+  /**
+   * Moves the players that match the filter, and are not under the grouping already, to the grouping.
+   * @param int $id ID
+   * @return \yii\web\Response
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionExecute($id)
+  {
+    $model = $this->findModel($id);
+    Yii::$app->session->setFlash('success', Yii::t('app', '{count,plural,=0{No players} =1{One player} other{# players}} moved to grouping {grouping}.', ['count' => $model->applyToPlayers(), 'grouping' => $model->grouping]));
+    return $this->redirect(['view', 'id' => $model->id]);
   }
 
   /**

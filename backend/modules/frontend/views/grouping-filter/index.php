@@ -34,7 +34,22 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
       'value',
       'grouping',
       'priority',
-      ['class' => 'yii\grid\ActionColumn'],
+      [
+        'class' => 'yii\grid\ActionColumn',
+        'template' => '{view} {update} {delete} {execute}',
+        'buttons' => [
+          'execute' => function ($url, $model) {
+            return Html::a('<i class="bi bi-play-fill"></i>', $url, [
+              'title' => Yii::t('app', 'Execute: move the players that are not under the grouping already and match the filter to the grouping'),
+              'aria-label' => Yii::t('app', 'Execute'),
+              'data' => [
+                'confirm' => Yii::t('app', 'Move all the matching players to the grouping?'),
+                'method' => 'post',
+              ],
+            ]);
+          },
+        ],
+      ],
     ],
   ]); ?>
 

@@ -20,9 +20,11 @@ class ReleaseBanner extends Widget
     if (Yii::$app->user->isGuest || Yii::$app->sys->disable_release_announcements) {
       return '';
     }
-    $news = Yii::$app->db->cache(function () {
+    $grouping = Yii::$app->user->identity->academic;
+    $news = Yii::$app->db->cache(function () use ($grouping) {
       return News::find()
-        ->where(['like', 'category', 'new-target.svg'])
+        ->forGrouping($grouping)
+        ->andWhere(['like', 'category', 'new-target.svg'])
         ->andWhere(['>', 'created_at', new Expression('NOW() - INTERVAL 3 DAY')])
         ->orderBy(['id' => SORT_DESC])
         ->one();

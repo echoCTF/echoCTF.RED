@@ -17,7 +17,7 @@ class NewsSearch extends News
     public function rules()
     {
         return [
-            [['id'], 'integer'],
+            [['id', 'grouping'], 'integer'],
             [['title', 'category', 'created_at', 'updated_at', 'mailed_at'], 'safe'],
         ];
     }
@@ -59,6 +59,7 @@ class NewsSearch extends News
         // grid filtering conditions
         $query->andFilterWhere([
             'id' => $this->id,
+            'grouping' => $this->grouping,
         ]);
 
         $query->andFilterWhere(['like', 'title', $this->title])

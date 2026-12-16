@@ -299,6 +299,25 @@ class ProfileController extends \app\components\BaseController
   }
 
   /**
+   * Return the badges for a given player profile
+   * @param string $id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionBadges($id)
+  {
+    $profile = $this->findModel($id);
+    $searchModel = new \app\modules\activity\models\PlayerBadgeSearch();
+    $searchModel->player_id = $profile->player_id;
+    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+    $dataProvider->sort->defaultOrder = ['ts' => SORT_DESC];
+    return Json::encode(trim($this->renderAjax('_badges', [
+      'dataProvider' => $dataProvider,
+      'searchModel' => $searchModel
+    ])));
+  }
+
+  /**
    * Return submitted writeups for a given player profile
    * @param string $id
    * @return mixed
