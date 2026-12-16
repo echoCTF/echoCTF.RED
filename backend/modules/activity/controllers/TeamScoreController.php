@@ -127,7 +127,7 @@ class TeamScoreController extends \app\components\BaseController
   {
     $searchModel = new TeamScoreSearch();
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    fputcsv($csv, ['Rank', 'Team', 'Full name', 'Username', 'Email', 'category', 'affiliation']);
+    \app\components\helpers\Csv::put($csv, ['Rank', 'Team', 'Full name', 'Username', 'Email', 'category', 'affiliation']);
     foreach ($this->exportGroups() as $academic) {
       $query = TeamScore::find()->joinWith(['team'])->andFilterWhere(['team.academic' => $academic])
         ->orderBy(['points' => SORT_DESC, 'ts' => SORT_ASC, 'team_id' => SORT_ASC])
@@ -143,9 +143,9 @@ class TeamScoreController extends \app\components\BaseController
             $event_name = \Yii::$app->sys->event_name;
 
           if ($tp->player->metadata)
-            fputcsv($csv, [$rank, $ts->team->name, $tp->player->fullname, $tp->player->username, $tp->player->email, $event_name, $tp->player->metadata->affiliation]);
+            \app\components\helpers\Csv::put($csv, [$rank, $ts->team->name, $tp->player->fullname, $tp->player->username, $tp->player->email, $event_name, $tp->player->metadata->affiliation]);
           else
-            fputcsv($csv, [$rank, $ts->team->name, $tp->player->fullname, $tp->player->username, $tp->player->email, $event_name, '']);
+            \app\components\helpers\Csv::put($csv, [$rank, $ts->team->name, $tp->player->fullname, $tp->player->username, $tp->player->email, $event_name, '']);
         }
         $rank++;
       }
@@ -171,10 +171,10 @@ class TeamScoreController extends \app\components\BaseController
         $event_name = \Yii::$app->sys->{"event_name_" . $i};
       else
         $event_name = \Yii::$app->sys->event_name;
-      fputcsv($csv, ['---------', $event_name, '---------']);
-      fputcsv($csv, ['Rank', 'Team', 'Points']);
+      \app\components\helpers\Csv::put($csv, ['---------', $event_name, '---------']);
+      \app\components\helpers\Csv::put($csv, ['Rank', 'Team', 'Points']);
       foreach ($dataProvider->getModels() as $k => $line) {
-        fputcsv($csv, [$k + 1, $line->team->name, $line->points]);
+        \app\components\helpers\Csv::put($csv, [$k + 1, $line->team->name, $line->points]);
       }
     }
     rewind($csv);

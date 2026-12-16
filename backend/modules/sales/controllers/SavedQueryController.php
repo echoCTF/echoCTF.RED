@@ -73,9 +73,9 @@ class SavedQueryController extends \app\components\BaseController
     $rows = SavedQuery::fetchRows($query['sql']);
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
     if (count($rows) > 0) {
-      fputcsv($csv, array_keys($rows[0]));
+      \app\components\helpers\Csv::put($csv, array_keys($rows[0]));
       foreach ($rows as $row) {
-        fputcsv($csv, $row);
+        \app\components\helpers\Csv::put($csv, $row);
       }
     }
     rewind($csv);

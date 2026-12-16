@@ -201,15 +201,9 @@ class PromoCampaignController extends BaseController
       ->orderBy(['c.id' => SORT_ASC])
       ->all();
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    fputcsv($csv, ['email', 'username', 'fullname', 'code', 'redeemed_at', 'redeemed_by']);
+    \app\components\helpers\Csv::put($csv, ['email', 'username', 'fullname', 'code', 'redeemed_at', 'redeemed_by']);
     foreach ($rows as $row) {
-      // a spreadsheet runs a cell that starts with one of these as a formula
-      foreach (['email', 'username', 'fullname', 'redeemed_by'] as $field) {
-        if ($row[$field] !== null && preg_match('/^[=+\-@\t\r]/', $row[$field])) {
-          $row[$field] = "'" . $row[$field];
-        }
-      }
-      fputcsv($csv, $row);
+      \app\components\helpers\Csv::put($csv, $row);
     }
     rewind($csv);
 

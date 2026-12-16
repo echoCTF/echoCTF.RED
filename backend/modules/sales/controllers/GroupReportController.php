@@ -54,19 +54,19 @@ class GroupReportController extends \app\components\BaseController
   {
     $r = $this->buildReport($group, $from, $to, $sort, $dir);
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
-    fputcsv($csv, ['Group', $r['group'] . ': ' . $r['name']]);
-    fputcsv($csv, ['Period', $r['from'] . ' to ' . $r['to']]);
-    fputcsv($csv, ['Active players', count($r['rows'])]);
+    \app\components\helpers\Csv::put($csv, ['Group', $r['group'] . ': ' . $r['name']]);
+    \app\components\helpers\Csv::put($csv, ['Period', $r['from'] . ' to ' . $r['to']]);
+    \app\components\helpers\Csv::put($csv, ['Active players', count($r['rows'])]);
     if ($r['limit'] !== null) {
-      fputcsv($csv, ['Product', $r['limit']['product_name'] ?: $r['limit']['product_id']]);
-      fputcsv($csv, ['Player limit', $r['limit']['max_players']]);
-      fputcsv($csv, ['Player limit used', $r['limit']['players_used'] . ' of ' . $r['limit']['max_players']]);
-      fputcsv($csv, ['License ends', $r['limit']['ends_at'] ?: 'no end date']);
+      \app\components\helpers\Csv::put($csv, ['Product', $r['limit']['product_name'] ?: $r['limit']['product_id']]);
+      \app\components\helpers\Csv::put($csv, ['Player limit', $r['limit']['max_players']]);
+      \app\components\helpers\Csv::put($csv, ['Player limit used', $r['limit']['players_used'] . ' of ' . $r['limit']['max_players']]);
+      \app\components\helpers\Csv::put($csv, ['License ends', $r['limit']['ends_at'] ?: 'no end date']);
     }
-    fputcsv($csv, ['No VPN connection in the period', count($r['never'])]);
-    fputcsv($csv, ['Generated', date('Y-m-d H:i')]);
-    fputcsv($csv, []);
-    fputcsv($csv, array_merge(
+    \app\components\helpers\Csv::put($csv, ['No VPN connection in the period', count($r['never'])]);
+    \app\components\helpers\Csv::put($csv, ['Generated', date('Y-m-d H:i')]);
+    \app\components\helpers\Csv::put($csv, []);
+    \app\components\helpers\Csv::put($csv, array_merge(
       ['Username', 'Profile', 'Name', 'Points', 'Machines solved', 'First solve', 'Latest solve'],
       array_map('ucfirst', self::DIFFICULTIES),
       ['Days connected to the VPN', 'Last VPN connection', 'Last activity']
@@ -77,13 +77,13 @@ class GroupReportController extends \app\components\BaseController
         $line[] = $row['d' . $d];
       }
       array_push($line, $row['vpn_days'], $row['last_vpn'] ?: 'none', $row['last_activity'] ?: 'none');
-      fputcsv($csv, $line);
+      \app\components\helpers\Csv::put($csv, $line);
     }
     if (count($r['never']) > 0) {
-      fputcsv($csv, []);
-      fputcsv($csv, ['No VPN connection in the period']);
+      \app\components\helpers\Csv::put($csv, []);
+      \app\components\helpers\Csv::put($csv, ['No VPN connection in the period']);
       foreach ($r['never'] as $username) {
-        fputcsv($csv, [$username]);
+        \app\components\helpers\Csv::put($csv, [$username]);
       }
     }
     rewind($csv);

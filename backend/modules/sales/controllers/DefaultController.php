@@ -99,7 +99,7 @@ class DefaultController extends \app\components\BaseController
       foreach ($metrics as $label) {
         array_push($header, $label . ' this year', $label . ' last year', $label . ' change %');
       }
-      fputcsv($csv, $header);
+      \app\components\helpers\Csv::put($csv, $header);
       foreach ($r['months'] as $month) {
         $previous = (intval(substr($month, 0, 4)) - 1) . substr($month, 4);
         $row = [$month];
@@ -108,7 +108,7 @@ class DefaultController extends \app\components\BaseController
           $before = $r['data'][$key][$previous] ?? 0;
           array_push($row, $now, $before, $before > 0 ? round(($now - $before) * 100 / $before) : '');
         }
-        fputcsv($csv, $row);
+        \app\components\helpers\Csv::put($csv, $row);
       }
       rewind($csv);
       return Yii::$app->response->sendStreamAsFile($csv, 'business-results-' . ($r['year'] ?? 'last-12-months') . '.csv');

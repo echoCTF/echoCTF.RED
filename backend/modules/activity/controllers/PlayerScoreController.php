@@ -150,10 +150,10 @@ class PlayerScoreController extends \app\components\BaseController
         $event_name = \Yii::$app->sys->{"event_name_" . $i};
       else
         $event_name = \Yii::$app->sys->event_name;
-      fputcsv($csv, ['---------', $event_name, '---------']);
-      fputcsv($csv, ['Rank', 'Username', 'Email', 'Points']);
+      \app\components\helpers\Csv::put($csv, ['---------', $event_name, '---------']);
+      \app\components\helpers\Csv::put($csv, ['Rank', 'Username', 'Email', 'Points']);
       foreach ($dataProvider->getModels() as $k => $line) {
-        fputcsv($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
+        \app\components\helpers\Csv::put($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
       }
     }
     rewind($csv);
@@ -178,10 +178,10 @@ class PlayerScoreController extends \app\components\BaseController
         $event_name = \Yii::$app->sys->{"event_name_" . $i};
       else
         $event_name = \Yii::$app->sys->event_name;
-      fputcsv($csv, ['---------', $event_name, '---------']);
-      fputcsv($csv, ['Rank', 'Username', 'Email', 'Points']);
+      \app\components\helpers\Csv::put($csv, ['---------', $event_name, '---------']);
+      \app\components\helpers\Csv::put($csv, ['Rank', 'Username', 'Email', 'Points']);
       foreach ($dataProvider->getModels() as $k => $line) {
-        fputcsv($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
+        \app\components\helpers\Csv::put($csv, [$k + 1, $line->player->username, $line->player->email, $line->points]);
       }
     }
     rewind($csv);
