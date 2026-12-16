@@ -27,7 +27,7 @@ The totals are for all time. They keep growing until you delete them.
 
 Run the migrations. They create the `player_target_traffic` table and the menu entry.
 
-The VPN playbooks (`vpngw.yml`, `vpn.yml`, `vpnslaves.yml`) do the rest:
+The VPN playbook (`vpn.yml`) does the rest:
 
 * Create `/etc/hostname.pflow1`
   ```

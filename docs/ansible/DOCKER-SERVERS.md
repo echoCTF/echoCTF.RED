@@ -13,14 +13,14 @@ our targets.
 For more information about docker networks take a look at https://docs.docker.com/network/
 
 So lets start by preparing the host specific inventory for our docker server.
-Copy the template `docker-server-template.yml` onto `inventories/dockers/host_vars`
+Copy the template `docker-server-template.yml` onto `inventories/servers/host_vars`
 
 ```sh
 cp templates/docker-server-template.yml \
- inventories/dockers/host_vars/dockerd.example.net.yml
+ inventories/servers/host_vars/dockerd.example.net.yml
 ```
 
-Update the new file `inventories/dockers/host_vars/dockerd.example.net.yml` to
+Update the new file `inventories/servers/host_vars/dockerd.example.net.yml` to
 match your setup and make sure that at the following details are correct
 
 ```yml
@@ -52,16 +52,12 @@ ETSCTF_users: []
 ETSCTF_authorized_keys: []
 ```
 
-Create a hosts file under `inventories/dockers` for the new server by adding the name you picked (eg `dockerd.example.net`) to the hosts file under `inventories/dockers/hosts`.
-
-```sh
-echo -e "[dockers]\ndockerd.example.net" >> inventories/dockers/hosts
-```
+Add the name you picked (eg `dockerd.example.net`) under the `[dockers]` group of `inventories/servers/hosts`.
 
 
 Push your changes to the server by running
 ```sh
-ansible-playbook -i inventories/dockers runonce/docker-servers.yml
+ansible-playbook -i inventories/servers --limit dockers runonce/docker-servers.yml
 ```
 
 The playbook installs any missing packages and configures the system

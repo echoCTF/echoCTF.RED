@@ -39,7 +39,6 @@ iface enp0s3 inet static
 Prepare the base directory structure for ansible on the VPN server
 ```sh
 pkg_add -vvi sshpass
-mkdir -p inventories/dockers/{host_vars,group_vars}
 mkdir -p ssh_keys/
 ssh-keygen -t rsa -C "keycomment" -f ssh_keys/ctf_rsa -N ''
 # may require: eval `ssh-agent`
@@ -48,10 +47,10 @@ ssh-add ssh_keys/ctf_rsa
 
 Copy the `docker-server-advanced.yml` to prepare it for `docker100`
 ```sh
-cp templates/docker-server-advanced.yml inventories/dockers/host_vars/docker100.yml
+cp templates/docker-server-advanced.yml inventories/servers/host_vars/docker100.yml
 ```
 
-Modify the files under `inventories/dockers/group_vars/all.yml` and `inventories/dockers/host_vars/docker100.yml` to match your settings
+Modify the files under `inventories/servers/group_vars/all.yml` and `inventories/servers/host_vars/docker100.yml` to match your settings
 
 Ensure you modified the following values according to your setup
 
@@ -64,14 +63,14 @@ Ensure you modified the following values according to your setup
 * `iprange: '10.0.100.0/24'` Change according to your setup
 * `ETSCTF_authorized_keys:` Append any authorized_keys you would like to be added to the remote server
 
-If you have created other docker servers make sure you include them into the inventory file under `inventories/dockers/hosts`.
+If you have created other docker servers make sure you include them into the inventory file under the `[dockers]` group of `inventories/servers/hosts`.
 
 Push your changes to the server by running ansible-playbook. Ansible will try
 to connect based on the user defined on the `docker100.yml` file. The first
 password is for the SSH to connect with the user supplied (eg `sysadmin`) and
 the second is for becoming root through `su`.
 ```sh
-ansible-playbook -K -k -i inventories/dockers runonce/docker-servers.yml
+ansible-playbook -K -k -i inventories/servers --limit dockers runonce/docker-servers.yml
 ```
 
 **NOTE:** The options `-k` asks for ssh password and `-K` asks for the
