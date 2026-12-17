@@ -202,6 +202,68 @@ class HeadshotController extends \app\components\BaseController
   }
 
   /**
+   * Undo the zero out of the filtered headshots.
+   * @return mixed
+   */
+  public function actionUnzeroFiltered()
+  {
+    $searchModel = new HeadshotSearch();
+    $dataProvider = $searchModel->search(['HeadshotSearch' => Yii::$app->request->post()]);
+    $dataProvider->pagination = false;
+
+    $db = Yii::$app->db;
+    $trans = $db->beginTransaction();
+    try {
+      $counter = 0;
+      foreach ($dataProvider->getModels() as $q) {
+        if ($q->timer === null || (int) $q->timer !== 0)
+          continue;
+        $q->unzero();
+        $counter++;
+      }
+
+      $trans->commit();
+      Yii::$app->session->setFlash('success', Yii::t('app', '[<code><b>{counter}</b></code>] Headshots unzeroed', ['counter' => intval($counter)]));
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to unzero headshots. {exception}', ['exception' => Html::encode($e->getMessage())]));
+    }
+
+    return $this->goBack((
+      !empty(Yii::$app->request->referrer) ? Yii::$app->request->referrer : null
+    ));
+  }
+
+  /**
+   * Undo the zero out of the given headshot target & player.
+   * @param integer $player_id
+   * @param integer $target_id
+   * @return mixed
+   * @throws NotFoundHttpException if the model cannot be found
+   */
+  public function actionUnzero($player_id, $target_id)
+  {
+    $db = Yii::$app->db;
+    $transaction = $db->beginTransaction();
+    try {
+      $model = $this->findModel($player_id, $target_id);
+      $model->unzero();
+      $transaction->commit();
+      Yii::$app->session->setFlash('success', Yii::t('app', 'Unzeroed the headshot of [{player}] on [{target}].', [
+        'player' => Html::encode($model->player->username),
+        'target' => Html::encode($model->target->name),
+      ]));
+    } catch (\Throwable $e) {
+      $transaction->rollBack();
+      \Yii::$app->getSession()->setFlash('error', Yii::t('app', 'Failed to unzero headshot. {exception}', ['exception' => Html::encode($e->getMessage())]));
+    }
+
+    return $this->goBack((
+      !empty(Yii::$app->request->referrer) ? Yii::$app->request->referrer : null
+    ));
+  }
+
+  /**
    * Finds the Headshot model based on its primary key value.
    * If the model is not found, a 404 HTTP exception will be thrown.
    * @param integer $player_id
