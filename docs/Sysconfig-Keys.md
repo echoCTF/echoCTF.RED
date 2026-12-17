@@ -242,6 +242,7 @@ backend/yii sysconfig/set academic_1icon "anothersite.png"
 * `signup_MXServersValidator` Enable/Disable validating `MX` and `IN A` DNS records for given domains. `0` Disables the check completely
 * `signup_GroupingFilterValidator` Enable/Disable automatic assignment of the player grouping (`academic`) on signup using the Grouping Filters. It also requires `academic_grouping` to be enabled. `0` Disables the check completely
 * `signup_CloudflareCountryValidator` Enable/Disable automatic assignment of the player country on signup from the Cloudflare `CF-IPCountry` header. `0` Disables the check completely
+* `signup_GroupingNotice` Enable/Disable showing the signup grouping (the category and whether the IP, email or username matched) and asking the player to confirm it when a Grouping Filter matches. It also requires `signup_GroupingFilterValidator` to be enabled. `0` Disables the notice and the confirmation
 * `failed_login_ip` A number of failed logins are allowed per IP. `0` Disables the check completely
 * `failed_login_ip_timeout` timeout of failed login ip counter expires
 * `failed_login_username` A number of failed logins are allowed per username. `0` Disables the check completely

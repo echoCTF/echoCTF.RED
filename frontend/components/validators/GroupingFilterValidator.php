@@ -62,13 +62,15 @@ class GroupingFilterValidator extends Validator
     $diverted = false;
     $message = null;
     $closedGrouping = null;
+    $matchedBy = null;
     $grouping = static::findGrouping(
       (string) $this->client_ip,
       (string) $model->{$this->emailAttribute},
       (string) $model->{$this->usernameAttribute},
       $diverted,
       $message,
-      $closedGrouping
+      $closedGrouping,
+      $matchedBy
     );
     if (property_exists($model, 'groupingFull')) {
       $model->groupingFull = $closedGrouping;
@@ -78,6 +80,9 @@ class GroupingFilterValidator extends Validator
     }
     if (property_exists($model, 'groupingMessage')) {
       $model->groupingMessage = $message;
+    }
+    if (property_exists($model, 'groupingMatchedBy')) {
+      $model->groupingMatchedBy = $grouping > 0 ? $matchedBy : null;
     }
     if ($grouping === static::CLOSED) {
       $model->{$this->groupingAttribute} = 0;
@@ -94,10 +99,11 @@ class GroupingFilterValidator extends Validator
    * @param bool $diverted set to true when the filter matched a closed grouping that is not strict
    * @param string|null $message set to the message of the limit when the grouping is closed and the limit has one
    * @param int|null $closedGrouping set to the grouping that matched and is closed, whether the limit is strict or not
+   * @param string|null $matchedBy set to the type (CIDR, EMAIL, USERNAME) of the filter that matched
    * @return int the grouping of the first matching filter, 0 when none matches
    *             or the grouping is closed, or CLOSED when it is closed and its limit is strict
    */
-  public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null)
+  public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null, &$matchedBy = null)
   {
     $filters = (new Query())
       ->from('grouping_filter')
@@ -106,6 +112,7 @@ class GroupingFilterValidator extends Validator
 
     foreach ($filters as $filter) {
       if (static::matches($filter['filter'], $filter['value'], $ip, $email, $username)) {
+        $matchedBy = $filter['filter'];
         return static::applyLimit((int) $filter['grouping'], $diverted, $message, $closedGrouping);
       }
     }

@@ -47,6 +47,16 @@ class SignupForm extends Model
   public $groupingFull;
 
   /**
+   * @var string|null the type (CIDR, EMAIL, USERNAME) of the grouping filter that matched, null when the grouping is 0
+   */
+  public $groupingMatchedBy;
+
+  /**
+   * @var mixed the grouping the player confirmed to join
+   */
+  public $groupingConfirm;
+
+  /**
    * {@inheritdoc}
    */
   public function rules()
@@ -80,6 +90,11 @@ class SignupForm extends Model
       ['username', '\app\components\validators\GroupingFilterValidator', 'client_ip' => \Yii::$app->request->userIp, 'when' => function ($model) {
         return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false;
       }],
+      ['groupingConfirm', function ($attribute) {
+        if ($this->groupingNotice() && (int) $this->groupingConfirm !== (int) $this->grouping) {
+          $this->addError($attribute, \Yii::t('app', 'Please confirm the category you will join.'));
+        }
+      }, 'skipOnEmpty' => false],
       ['username', '\app\components\validators\CloudflareCountryValidator', 'when' => function ($model) {
         return Yii::$app->sys->signup_CloudflareCountryValidator !== false;
       }],
@@ -133,6 +148,30 @@ class SignupForm extends Model
         return Yii::$app->sys->player_require_identification === true;
       }],
     ];
+  }
+
+  /**
+   * @return bool whether the player is shown the grouping they match and has to confirm it
+   */
+  public function groupingNotice()
+  {
+    return $this->groupingMatchedBy !== null && Yii::$app->sys->signup_GroupingNotice !== false;
+  }
+
+  /**
+   * Sets grouping and groupingMatchedBy when the client IP alone matches a CIDR grouping filter.
+   */
+  public function previewIpGrouping()
+  {
+    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
+      return;
+    }
+    $matchedBy = null;
+    $grouping = \app\components\validators\GroupingFilterValidator::findGrouping((string) Yii::$app->request->userIp, '', '', $diverted, $message, $closedGrouping, $matchedBy);
+    if ($grouping > 0 && $matchedBy === 'CIDR') {
+      $this->grouping = $grouping;
+      $this->groupingMatchedBy = $matchedBy;
+    }
   }
 
   /**

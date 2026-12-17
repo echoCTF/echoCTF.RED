@@ -219,6 +219,7 @@ class SiteController extends \app\components\BaseController
       Yii::$app->getSession()->set('signup_source', $src);
     }
     $model = new SignupForm();
+    $model->previewIpGrouping();
     $transaction = null;
     try {
       if ($model->load(Yii::$app->request->post())) {
@@ -260,7 +261,10 @@ class SiteController extends \app\components\BaseController
         // the signup was refused because the group is full, the transaction is rolled back above
         \app\components\GroupingLimitNotifier::queue($model->groupingFull);
       }
-      Yii::$app->session->setFlash('error', \Yii::t('app', 'Registration failed.'));
+      // asking the player to confirm the grouping is not a failure
+      if (array_keys($model->getErrors()) !== ['groupingConfirm']) {
+        Yii::$app->session->setFlash('error', \Yii::t('app', 'Registration failed.'));
+      }
     }
     $referred = false;
     if (Yii::$app->getSession()->get('referred_by') !== null && \app\models\Player::findOne(Yii::$app->getSession()->get('referred_by'))) {
