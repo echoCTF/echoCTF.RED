@@ -27,6 +27,11 @@ class SignupForm extends Model
   public $grouping = 0;
 
   /**
+   * @var string|null country id taken from the Cloudflare headers by CloudflareCountryValidator
+   */
+  public $country;
+
+  /**
    * @var bool true when the grouping filters matched a closed grouping and the player was put in grouping 0
    */
   public $groupingClosed = false;
@@ -74,6 +79,9 @@ class SignupForm extends Model
       }],
       ['username', '\app\components\validators\GroupingFilterValidator', 'client_ip' => \Yii::$app->request->userIp, 'when' => function ($model) {
         return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false;
+      }],
+      ['username', '\app\components\validators\CloudflareCountryValidator', 'when' => function ($model) {
+        return Yii::$app->sys->signup_CloudflareCountryValidator !== false;
       }],
       ['email',    '\app\components\validators\VerifymailValidator',          'when' => function ($model) {
         return (bool)Yii::$app->sys->signup_ValidatemailValidator && \Yii::$app->sys->disable_mail_validation !== true;
@@ -188,6 +196,10 @@ class SignupForm extends Model
     $player->profile->last->signup_source = Yii::$app->getSession()->get('signup_source');
     Yii::$app->getSession()->remove('signup_source');
     $player->profile->last->save();
+
+    if ($this->country !== null) {
+      $player->profile->updateAttributes(['country' => $this->country]);
+    }
 
     if (Yii::$app->getSession()->get('referred_by') !== null) {
       $pr = new PlayerRelation;
