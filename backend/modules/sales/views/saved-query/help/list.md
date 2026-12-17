@@ -3,7 +3,7 @@ Saved read-only business queries. Each query is a row of the database table `sav
 Actions:
 * `Run`: Runs the query and shows the first 100 rows, a chart when the rows can be drawn and the SQL. A query that uses `:start` and `:end` also has a date range, see the help of that page
 * `Download CSV`: Runs the query again and downloads all the rows as a CSV file with a header row. A cell that a spreadsheet would run as a formula gets a `'` in front
-* `Edit`: Changes the group, title, description or SQL of the query, the key cannot change
+* `Edit`: Changes the group, title, description, SQL or `Show chart` of the query, the key cannot change
 * `Delete`: Deletes the query, a query that a promo campaign uses cannot be deleted
 * `Add Query`: Adds a new query, see the help of that page for the fields and the checks
 
@@ -20,6 +20,6 @@ The queries are listed under their group, in the order they were added. The grou
 
 The queries `B3`, `C1` to `C3`, `D1`, `D3`, `E1`, `F1` and `F2` use the placeholders `:start` and `:end`, their date range can be changed on the Run page. Without a choice the range is the last 12 or 24 complete calendar months, as before. The other queries use dates relative to today, they need no editing.
 
-A query of the group `Player email lists` that returns a `username` column can be chosen as the players of a promo campaign (Sales, Promo Campaigns).
+A query of the group `Player email lists` that returns a `player_id` or `username` column can be chosen as the players of a promo campaign (Sales, Promo Campaigns).
 
 **NOTE**: `P1` and `P2` return player email addresses. Only admins can open this page.

@@ -20,12 +20,12 @@ Every run (the page, the CSV and the promo campaigns) is made in a read only tra
 
 ## Queries for a promo campaign
 
-A query that lists the players of a promo campaign must be in the group `Player email lists` and must return a column named `username`, any other column is ignored. Use the same columns as `P1` and `P2` (`email`, `username`, `fullname`) so the same list can also be downloaded for a mailing.
+A query that lists the players of a promo campaign must be in the group `Player email lists` and must return a column named `player_id` (preferred, a player cannot change it) or `username`, any other column is ignored. Use the same columns as `P1` and `P2` so the same list can also be downloaded for a mailing.
 
 Only admins can add, edit and delete queries. A query that a promo campaign uses cannot be deleted.
 
 ## Date range
 
-Use the placeholders `:start` and `:end` where the query has a date window, for example `WHERE created_at >= :start AND created_at < :end`. The Run page then shows two date fields and the CSV uses the same dates, the end date is not included. The placeholders can be used more than once and are not replaced inside quotes or comments. Without a choice the range is the complete calendar months before this month, 24 months by default. A first line `-- range 12 months` sets another number of months.
+Use the placeholders `:start` and `:end` where the query has a date window, for example `WHERE created_at >= :start AND created_at < :end`. The Run page then shows two date fields and the CSV uses the same dates, the end date is not included. The placeholders can be used more than once and are not replaced inside quotes or comments. Without a choice the range is the complete calendar months before this month, 24 months by default. A first line `-- range 12 months` sets another number of months. The save check runs the query with the default range.
 
 A query that a promo campaign uses always runs with the default range.
