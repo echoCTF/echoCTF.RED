@@ -70,7 +70,8 @@ class PromoGenerator
     if (!isset($queries[$campaign->query_id])) {
       return sprintf('The saved query %s of the campaign does not exist', $campaign->query_id);
     }
-    $rows = \Yii::$app->db->createCommand($queries[$campaign->query_id]['sql'])->queryAll();
+    list($sql, $params) = QuerySql::bind($queries[$campaign->query_id]['sql']);
+    $rows = \Yii::$app->db->createCommand($sql, $params)->queryAll();
     $counts = ['created' => 0, 'skipped' => 0, 'missing' => 0, 'failed' => 0];
     if (!$rows) {
       return $counts;
