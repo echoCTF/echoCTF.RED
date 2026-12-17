@@ -76,7 +76,7 @@ class GroupingLimitNotifier
         return null;
       }
       $max = (int) $limit['max_players'];
-      if ($max <= 0 || ($limit['ends_at'] !== null && strtotime($limit['ends_at']) < time())) {
+      if ($max <= 0 || ($limit['ends_at'] !== null && strtotime($limit['ends_at'] . ' UTC') < time())) {
         return null;
       }
       $used = (int) (new Query())->from('player')->where(['academic' => (int) $grouping, 'status' => [8, 9, 10]])->count();
