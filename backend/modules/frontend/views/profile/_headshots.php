@@ -34,7 +34,7 @@ use yii\grid\GridView;
     ],
     [
       'class' => 'yii\grid\ActionColumn',
-      'template' => '{delete} {zero}',
+      'template' => '{delete} {zero} {unzero}',
       'urlCreator' => function ($action, $model, $key, $index) {
         return Url::to(['/activity/headshot/' . $action, 'player_id' => $model->player_id, 'target_id' => $model->target_id]);
       },
@@ -52,7 +52,25 @@ use yii\grid\GridView;
             'confirm' => 'Are you sure you want to zero out the filtered headshots?',
           ],
         ]
+      ) . ' ' . Html::a(
+        '<i class="fas fa-undo"></i>',
+        ['/activity/headshot/unzero-filtered'],
+        [
+          'title' => 'Unzero filtered headshots',
+          'data-pjax' => '0',
+          'data-method' => 'POST',
+          'data' => [
+            'method' => 'post',
+            'params' => $searchModel->attributes,
+            'confirm' => 'Are you sure you want to unzero the filtered headshots?',
+          ],
+        ]
       ),
+      'visibleButtons' => [
+        'unzero' => function ($model) {
+          return $model->timer !== null && (int) $model->timer === 0;
+        },
+      ],
       'buttons' => [
         'zero' => function ($url, $model) {
           return Html::a('<i class="fab fa-creative-commons-zero"></i>', ['/activity/headshot/zero', 'player_id' => $model->player_id, 'target_id' => $model->target_id], [
@@ -60,6 +78,14 @@ use yii\grid\GridView;
             'title' => 'Zero out headshot and points',
             'data-pjax' => '0',
             'data-description' => 'This operation zeroes out the current headshot timer and points for the player, it also activates the writeup for this player & target (if any). Are you absolutely sure you absolutely sure about this?',
+          ]);
+        },
+        'unzero' => function ($url, $model) {
+          return Html::a('<i class="fas fa-undo"></i>', ['/activity/headshot/unzero', 'player_id' => $model->player_id, 'target_id' => $model->target_id], [
+            'title' => 'Unzero headshot and points',
+            'data-pjax' => '0',
+            'data-method' => 'POST',
+            'data-confirm' => 'This operation restores the headshot timer and points for the player and removes the writeup activation added by the zero out. Are you sure?',
           ]);
         },
       ]

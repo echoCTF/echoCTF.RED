@@ -134,6 +134,36 @@ class Headshot extends \yii\db\ActiveRecord
       throw new UserException($e->getMessage());
     }
   }
+
+  /**
+   * Undo a zero out. Restore the headshot timer and the finding, treasure and headshot points on the stream.
+   * Remove the writeup activation added by the zero out. Players cannot activate writeups after a headshot,
+   * so an activation at or after the headshot time was added by the zero out.
+   */
+  public function unzero()
+  {
+    $db=\Yii::$app->db;
+    $params=[':player_id' => $this->player_id, ':target_id' => $this->target_id];
+    try {
+      $db->createCommand('CALL time_headshot(:player_id,:target_id)', $params)->execute();
+      $db->createCommand("UPDATE stream AS s JOIN player_treasure AS pt ON pt.player_id=s.player_id AND pt.treasure_id=s.model_id JOIN treasure AS t ON t.id=pt.treasure_id SET s.points=pt.points, s.ts=s.ts WHERE s.player_id=:player_id AND s.model='treasure' AND t.target_id=:target_id", $params)->execute();
+      $db->createCommand("UPDATE stream AS s JOIN player_finding AS pf ON pf.player_id=s.player_id AND pf.finding_id=s.model_id JOIN finding AS f ON f.id=pf.finding_id SET s.points=pf.points, s.ts=s.ts WHERE s.player_id=:player_id AND s.model='finding' AND f.target_id=:target_id", $params)->execute();
+      $db->createCommand("UPDATE stream AS s JOIN headshot AS h ON h.player_id=s.player_id AND h.target_id=s.model_id JOIN target AS t ON t.id=h.target_id SET s.points=IF(h.first=1 AND t.first_headshot_points>0, t.first_headshot_points, t.headshot_points), s.ts=s.ts WHERE s.player_id=:player_id AND s.model='headshot' AND s.model_id=:target_id", $params)->execute();
+      $db->createCommand()->delete('player_target_help', [
+        'and',
+        ['player_id' => $this->player_id, 'target_id' => $this->target_id],
+        ['>=', 'created_at', $this->created_at],
+      ])->execute();
+
+      // Update the player points
+      $db->createCommand('UPDATE player_score SET points=(SELECT SUM(points) FROM stream WHERE player_id=:player_id) WHERE player_id=:player_id', [':player_id' => $this->player_id])->execute();
+      // If player is member of team re-populate the team stream
+      if ($this->player->teamPlayer)
+        $db->createCommand('CALL repopulate_team_stream(:team_id)', [':team_id' => $this->player->teamPlayer->team_id])->execute();
+    } catch (\Throwable $e) {
+      throw new UserException($e->getMessage());
+    }
+  }
   /**
    * @return \yii\db\ActiveQuery
    */
