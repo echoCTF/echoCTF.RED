@@ -40,6 +40,13 @@ $this->registerJsFile("@web/js/plugins/jquery.pwstrength.js", [
 
         <?php echo $form->field($model, 'captcha')->widget(\yii\captcha\Captcha::class, ['options' => ['placeholder' => 'enter captcha code', 'autocomplete' => 'off']])->label(false)->hint('<small class="text-warning">You can click on the image to load a new captcha code.</small>') ?>
 
+        <?php if ($model->groupingMatchedBy !== null): ?>
+        <div class="border border-warning rounded p-3 mb-3">
+          <h5 class="text-warning"><?= \Yii::t('app', 'Your current {matched} will add you to the {group} category.', ['matched' => ['CIDR' => 'IP', 'EMAIL' => 'email', 'USERNAME' => 'username'][$model->groupingMatchedBy], 'group' => Html::encode(\Yii::$app->sys->{'academic_' . $model->grouping . 'long'})]) ?></h5>
+          <?= $form->field($model, 'groupingConfirm')->checkbox(['value' => $model->grouping, 'label' => \Yii::t('app', 'I understand')]) ?>
+        </div>
+        <?php endif; ?>
+
         <p><small><?= \Yii::t('app', 'By signing up you accept the {event_name} <b><a href="/terms_and_conditions" target="_blank">Terms and Conditions</a></b> and <b><a href="/privacy_policy" target="_blank">Privacy Policy</a></b>.', ['event_name' => \Yii::$app->sys->{"event_name"}]) ?></small></p>
         <div class="form-group">
           <?= Html::submitButton(\Yii::t('app', 'Signup'), ['class' => 'btn btn-primary text-dark text-bold', 'name' => 'signup-button']) ?>

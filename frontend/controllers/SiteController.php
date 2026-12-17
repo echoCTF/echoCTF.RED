@@ -219,6 +219,7 @@ class SiteController extends \app\components\BaseController
       Yii::$app->getSession()->set('signup_source', $src);
     }
     $model = new SignupForm();
+    $model->previewIpGrouping();
     $transaction = null;
     try {
       if ($model->load(Yii::$app->request->post())) {
