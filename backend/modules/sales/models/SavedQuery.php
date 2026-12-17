@@ -17,6 +17,7 @@ use app\modules\sales\components\QuerySql;
  * @property string $title
  * @property string|null $description
  * @property string $query_sql A single SELECT
+ * @property int $show_chart 1 draws the chart of the Run page, 0 shows the table only
  * @property int $sort_order
  * @property string|null $created_at
  * @property string|null $updated_at
@@ -47,7 +48,7 @@ class SavedQuery extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array id => [group, title, description, sql] of every query, in page order
+   * @return array id => [group, title, description, sql, show_chart] of every query, in page order
    */
   public static function all()
   {
@@ -58,6 +59,7 @@ class SavedQuery extends \yii\db\ActiveRecord
         'title' => $row['title'],
         'description' => (string) $row['description'],
         'sql' => $row['query_sql'],
+        'show_chart' => (bool) ($row['show_chart'] ?? true),
       ];
     }
 
@@ -76,14 +78,17 @@ class SavedQuery extends \yii\db\ActiveRecord
    * Runs a query in a read only transaction, so nothing it contains can change data
    *
    * @param string $sql the SQL of a saved query
+   * @param string|null $start Y-m-d, used by a query with the placeholder :start, the default range when null
+   * @param string|null $end Y-m-d (not included), used by a query with the placeholder :end, the default range when null
    * @return array the rows
    */
-  public static function fetchRows($sql)
+  public static function fetchRows($sql, $start = null, $end = null)
   {
     $db = Yii::$app->db;
+    list($sql, $params) = QuerySql::bind($sql, $start, $end);
     $db->createCommand('START TRANSACTION READ ONLY')->execute();
     try {
-      return $db->createCommand($sql)->queryAll();
+      return $db->createCommand($sql, $params)->queryAll();
     } finally {
       $db->createCommand('ROLLBACK')->execute();
     }
@@ -106,6 +111,8 @@ class SavedQuery extends \yii\db\ActiveRecord
       [['title'], 'string', 'max' => 255],
       [['description'], 'string', 'max' => 2000],
       [['description'], 'default', 'value' => null],
+      [['show_chart'], 'boolean'],
+      [['show_chart'], 'default', 'value' => 1],
       [['query_sql'], 'validateSql'],
     ];
   }
@@ -137,7 +144,8 @@ class SavedQuery extends \yii\db\ActiveRecord
     try {
       $db->createCommand('START TRANSACTION READ ONLY')->execute();
       try {
-        $db->createCommand('EXPLAIN ' . $this->$attribute)->queryAll();
+        list($sql, $params) = QuerySql::bind($this->$attribute);
+        $db->createCommand('EXPLAIN ' . $sql, $params)->queryAll();
       } finally {
         $db->createCommand('ROLLBACK')->execute();
       }
@@ -177,6 +185,7 @@ class SavedQuery extends \yii\db\ActiveRecord
       'title' => Yii::t('app', 'Title'),
       'description' => Yii::t('app', 'Description'),
       'query_sql' => Yii::t('app', 'SQL'),
+      'show_chart' => Yii::t('app', 'Show chart'),
       'sort_order' => Yii::t('app', 'Order'),
       'created_at' => Yii::t('app', 'Created'),
       'updated_at' => Yii::t('app', 'Updated'),

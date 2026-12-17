@@ -5,6 +5,8 @@ namespace app\modules\sales\controllers;
 use Yii;
 use yii\filters\VerbFilter;
 use yii\web\NotFoundHttpException;
+use app\modules\sales\components\QueryChart;
+use app\modules\sales\components\QuerySql;
 use app\modules\sales\models\SavedQuery;
 
 /**
@@ -44,33 +46,51 @@ class SavedQueryController extends \app\components\BaseController
   }
 
   /**
-   * Runs one query and shows the first rows
+   * Runs one query and shows the first rows and a chart. A query that uses the placeholders :start and :end
+   * also shows the date range, the end date is not included.
    * @param string $id the key of the query
+   * @param string|null $start Y-m-d
+   * @param string|null $end Y-m-d
+   * @param string|null $y the value column of a bar chart
    * @return string
    * @throws NotFoundHttpException for an unknown query
    */
-  public function actionRun($id)
+  public function actionRun($id, $start = null, $end = null, $y = null)
   {
     $query = $this->findQuery($id);
-    $rows = SavedQuery::fetchRows($query['sql']);
+    list($start, $end) = $this->range($query['sql'], $start, $end);
+    $rows = SavedQuery::fetchRows($query['sql'], $start, $end);
+    $chartColumns = QueryChart::columns($rows);
+    if ($chartColumns !== null && !in_array($y, $chartColumns['values'], true)) {
+      $y = QueryChart::defaultColumn($rows, $chartColumns['values']);
+    }
     return $this->render('run', [
       'id' => $id,
       'query' => $query,
       'total' => count($rows),
       'rows' => array_slice($rows, 0, self::PREVIEW_ROWS),
+      'hasRange' => QuerySql::hasRange($query['sql']),
+      'start' => $start,
+      'end' => $end,
+      'chartColumns' => $chartColumns,
+      'charts' => $query['show_chart'] ? QueryChart::charts($rows, $y) : [],
+      'y' => $y,
     ]);
   }
 
   /**
    * Runs one query and downloads all rows as CSV
    * @param string $id the key of the query
+   * @param string|null $start Y-m-d
+   * @param string|null $end Y-m-d
    * @return \yii\web\Response
    * @throws NotFoundHttpException for an unknown query
    */
-  public function actionDownload($id)
+  public function actionDownload($id, $start = null, $end = null)
   {
     $query = $this->findQuery($id);
-    $rows = SavedQuery::fetchRows($query['sql']);
+    list($start, $end) = $this->range($query['sql'], $start, $end, false);
+    $rows = SavedQuery::fetchRows($query['sql'], $start, $end);
     $csv = fopen('php://temp/maxmemory:' . (5 * 1024 * 1024), 'r+');
     if (count($rows) > 0) {
       \app\components\helpers\Csv::put($csv, array_keys($rows[0]));
@@ -80,6 +100,34 @@ class SavedQueryController extends \app\components\BaseController
     }
     rewind($csv);
     return Yii::$app->response->sendStreamAsFile($csv, 'query-' . $id . '-' . date('Ymd') . '.csv');
+  }
+
+  /**
+   * The date range of a run: the dates of the request when both are valid and the start is before the end,
+   * otherwise the default range of the query, with a message when a date was given.
+   * @param string $sql the SQL of the query
+   * @param string|null $start
+   * @param string|null $end
+   * @param bool $flash false for a download, which has no page to show the message
+   * @return string[] start and end as Y-m-d, both null for a query without the placeholders
+   */
+  protected function range($sql, $start, $end, $flash = true)
+  {
+    if (!QuerySql::hasRange($sql)) {
+      return [null, null];
+    }
+    list($defaultStart, $defaultEnd) = QuerySql::defaultRange($sql);
+    if ($start === null && $end === null) {
+      return [$defaultStart, $defaultEnd];
+    }
+    if (!QuerySql::validDate($start) || !QuerySql::validDate($end) || $start >= $end) {
+      if ($flash) {
+        Yii::$app->session->setFlash('error', Yii::t('app', 'The dates must be written as YYYY-MM-DD and the start must be before the end. The default range is shown.'));
+      }
+      return [$defaultStart, $defaultEnd];
+    }
+
+    return [$start, $end];
   }
 
   /**
