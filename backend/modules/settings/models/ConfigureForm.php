@@ -169,6 +169,7 @@ class ConfigureForm extends Model
   public $signup_TotalRegistrationsValidator;
   public $signup_MXServersValidator;
   public $signup_GroupingFilterValidator;
+  public $signup_CloudflareCountryValidator;
   public $password_reset_email;
   public $verification_resend_email;
   public $username_length_min;
@@ -356,6 +357,7 @@ class ConfigureForm extends Model
     'signup_TotalRegistrationsValidator',
     'signup_MXServersValidator',
     'signup_GroupingFilterValidator',
+    'signup_CloudflareCountryValidator',
     'password_reset_email',
     'verification_resend_email',
     'username_length_min',
@@ -697,6 +699,7 @@ class ConfigureForm extends Model
         'signup_TotalRegistrationsValidator',
         'signup_MXServersValidator',
         'signup_GroupingFilterValidator',
+        'signup_CloudflareCountryValidator',
         'team_only_leaderboards',
         'player_request_delete_allow',
         'subscriptions_feature_api',
