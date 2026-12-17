@@ -91,7 +91,7 @@ class SignupForm extends Model
         return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false;
       }],
       ['groupingConfirm', function ($attribute) {
-        if ($this->groupingMatchedBy !== null && (int) $this->groupingConfirm !== (int) $this->grouping) {
+        if ($this->groupingNotice() && (int) $this->groupingConfirm !== (int) $this->grouping) {
           $this->addError($attribute, \Yii::t('app', 'Please confirm the category you will join.'));
         }
       }, 'skipOnEmpty' => false],
@@ -151,11 +151,19 @@ class SignupForm extends Model
   }
 
   /**
+   * @return bool whether the player is shown the grouping they match and has to confirm it
+   */
+  public function groupingNotice()
+  {
+    return $this->groupingMatchedBy !== null && Yii::$app->sys->signup_GroupingNotice !== false;
+  }
+
+  /**
    * Sets grouping and groupingMatchedBy when the client IP alone matches a CIDR grouping filter.
    */
   public function previewIpGrouping()
   {
-    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false) {
+    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
       return;
     }
     $matchedBy = null;

@@ -125,6 +125,7 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-3"><?= $form->field($model, 'signup_MXServersValidator')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'signup_GroupingFilterValidator')->checkbox()->hint('Automatically assign the grouping on signup using the Grouping Filters? Requires <code>academic_grouping</code>') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'signup_CloudflareCountryValidator')->checkbox()->hint('Automatically assign the player country on signup from the Cloudflare <code>CF-IPCountry</code> header?') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'signup_GroupingNotice')->checkbox()->hint('Show the players on signup the grouping they are added to and ask them to confirm it? Requires <code>signup_GroupingFilterValidator</code>') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'signup_ValidatemailValidator')->checkbox()->hint('Enable verifymail.io domain validation?') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'verifymail_key')->textInput()->hint('Add API key for verifymail.io') ?></div>
       <div class="row">
