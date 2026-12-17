@@ -26,6 +26,16 @@ $this->registerCss('
 #form-signup .help-block-error:before{content:"\\26A0\\00a0"}
 ');
 
+// The material theme polls the inputs every 100ms and fires "change" on any input whose value differs
+// from its value attribute. That keeps resetting the 200ms validation timer of yiiActiveForm, so errors
+// are not updated until the polling stops. Keeping the value attributes in sync stops the polling events.
+$this->registerJs(<<<'JS'
+var f = $('#form-signup');
+f.find('input').each(function () { this.setAttribute('value', this.value); });
+f.on('blur', 'input', function () { this.setAttribute('value', this.value); });
+JS
+);
+
 ?>
 <div class="site-signup">
   <div class="body-content">
