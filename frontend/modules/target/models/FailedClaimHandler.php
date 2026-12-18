@@ -93,9 +93,9 @@ class FailedClaimHandler extends \yii\base\Model
       $owner = false;
       $pending = true;
     }
+    $allowance = \Yii::$app->sys->free_fail_allowance;
+    $overAllowance = $allowance === false || $player->profile->metric('failed_claims') > $allowance;
 
-    $overAllowance = \Yii::$app->sys->free_fail_allowance !== false
-      && $player->profile->metric('failed_claims') > \Yii::$app->sys->free_fail_allowance;
     $failedFlag = [
       'player_id' => $playerId,
       'reason'    => $pending ? self::REASON_PENDING : 'failed_claim',
