@@ -45,7 +45,7 @@ class echoCTFView extends \yii\web\View
   }
   public function getDescription()
   {
-    if (\Yii::$app->sys->site_description !== null && \Yii::$app->sys->site_description !== false) {
+    if (trim((string) $this->_description) === '' && \Yii::$app->sys->site_description !== null && \Yii::$app->sys->site_description !== false) {
       return \Yii::$app->sys->site_description;
     }
     return $this->_description;
