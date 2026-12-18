@@ -13,7 +13,7 @@
     "require": {
         "php": ">=8.2.0",
         "yiisoft/yii2": "2.0.55",
-        "yiisoft/yii2-bootstrap": "~2.0.11",
+        "yiisoft/yii2-bootstrap": "~2.1.0",
         "yiisoft/yii2-bootstrap4": "^2.0.11",
         "overals/yii2-whois": "~1.0.2",
         "stripe/stripe-php": "^23.0",
