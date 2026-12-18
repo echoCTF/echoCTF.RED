@@ -22,6 +22,11 @@ use app\components\WebhookTrigger as Webhook;
 class News extends \yii\db\ActiveRecord
 {
     /**
+     * @var bool Not stored, post the entry to the discord news webhook after saving
+     */
+    public $post_to_discord = false;
+
+    /**
      * {@inheritdoc}
      */
     public static function tableName()
@@ -54,6 +59,7 @@ class News extends \yii\db\ActiveRecord
             [['grouping'], 'default', 'value' => null],
             [['title', 'category'], 'string', 'max' => 255],
             [['body'], 'string'],
+            [['post_to_discord'], 'boolean'],
         ];
     }
 
@@ -71,7 +77,32 @@ class News extends \yii\db\ActiveRecord
             'updated_at' => Yii::t('app', 'Updated At'),
             'mailed_at' => Yii::t('app', 'Mailed At'),
             'grouping' => Yii::t('app', 'Grouping'),
+            'post_to_discord' => Yii::t('app', 'Post to Discord'),
         ];
+    }
+
+    /**
+     * Matches <discord what=channel id=123 title="Some title"> tags
+     */
+    const DISCORD_TAG = '~<discord((?:\s+\w+=(?:"[^"]*"|\'[^\']*\'|[^\s>"\'/]+))+)\s*/?>~i';
+
+    /**
+     * Replace the valid <discord ...> tags of $text with the output of $render($attributes).
+     * Tags that are not valid (unsupported "what" or non numeric "id") are left untouched.
+     */
+    public static function replaceDiscordTags($text, callable $render)
+    {
+      return preg_replace_callback(self::DISCORD_TAG, function ($m) use ($render) {
+        preg_match_all('~(\w+)=(?:"([^"]*)"|\'([^\']*)\'|([^\s>"\'/]+))~', $m[1], $pairs, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+        $attrs = [];
+        foreach ($pairs as $p) {
+          $attrs[strtolower($p[1])] = $p[2] ?? $p[3] ?? $p[4];
+        }
+        if (($attrs['what'] ?? '') !== 'channel' || !preg_match('~^\d+$~', $attrs['id'] ?? '')) {
+          return $m[0];
+        }
+        return $render($attrs);
+      }, (string)$text);
     }
 
     /**
@@ -80,7 +111,7 @@ class News extends \yii\db\ActiveRecord
     public function toDiscord()
     {
       if(Yii::$app->sys->discord_news_webhook!==false){
-        $data['content']=$this->body;
+        $data['content']=self::replaceDiscordTags($this->body, function ($a) { return '<#' . $a['id'] . '>'; });
         $client = new Webhook(['url' => Yii::$app->sys->discord_news_webhook,'data'=>json_encode($data)]);
         return $client->run();
       }

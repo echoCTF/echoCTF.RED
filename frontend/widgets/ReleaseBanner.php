@@ -58,7 +58,7 @@ class ReleaseBanner extends Widget
           Html::button('<span aria-hidden="true">&times;</span>', ['class' => 'close', 'data-dismiss' => 'alert', 'aria-label' => 'Close'])
             . '<div class="release-banner-icon"><i class="material-icons">new_releases</i></div>'
             . '<div><h4 class="release-banner-title">' . Html::encode($news->title) . '</h4>'
-            . '<div class="release-banner-text">' . Yii::$app->formatter->asMarkdown($news->body) . '</div></div>',
+            . '<div class="release-banner-text">' . Yii::$app->formatter->asMarkdown(News::publicBody($news->body)) . '</div></div>',
           ['class' => 'release-banner alert alert-dismissible fade show', 'role' => 'alert']
         ),
         ['class' => 'col-lg-8 col-md-10']

@@ -56,6 +56,30 @@ class News extends \app\models\ActiveRecordReadOnly
     }
 
     /**
+     * Matches <discord what=channel id=123 title="Some title"> tags
+     */
+    const DISCORD_TAG = '~<discord((?:\s+\w+=(?:"[^"]*"|\'[^\']*\'|[^\s>"\'/]+))+)\s*/?>~i';
+
+    /**
+     * Replace the valid <discord ...> tags of $text with their (encoded) title.
+     * Tags that are not valid (unsupported "what" or non numeric "id") are left untouched.
+     */
+    public static function publicBody($text)
+    {
+      return preg_replace_callback(self::DISCORD_TAG, function ($m) {
+        preg_match_all('~(\w+)=(?:"([^"]*)"|\'([^\']*)\'|([^\s>"\'/]+))~', $m[1], $pairs, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+        $attrs = [];
+        foreach ($pairs as $p) {
+          $attrs[strtolower($p[1])] = $p[2] ?? $p[3] ?? $p[4];
+        }
+        if (($attrs['what'] ?? '') !== 'channel' || !preg_match('~^\d+$~', $attrs['id'] ?? '')) {
+          return $m[0];
+        }
+        return \yii\helpers\Html::encode($attrs['title'] ?? '');
+      }, (string)$text);
+    }
+
+    /**
      * {@inheritdoc}
      * @return NewsQuery the active query used by this AR class.
      */
