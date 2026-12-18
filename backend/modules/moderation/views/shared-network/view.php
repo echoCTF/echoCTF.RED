@@ -17,6 +17,12 @@ use yii\grid\GridView;
 $this->title = $model->cidr;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Shared Networks'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
+yii\bootstrap5\Modal::begin([
+  'title' => '<h2><i class="bi bi-info-circle-fill"></i> ' . Html::encode($this->title) . ' Help</h2>',
+  'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
+]);
+echo yii\helpers\Markdown::process($this->render('help/' . $this->context->action->id), 'gfm');
+yii\bootstrap5\Modal::end();
 \yii\web\YiiAsset::register($this);
 ?>
 <div class="shared-network-view">

@@ -8,14 +8,19 @@ The displayed fields include:
 * `Email`: The player email
 * `VPN IP`: The VPN address of the player's last session
 * `Online`: Whether the player is currently online
-* `Activated Writeups`: How many target writeups the player activated
+* `Writeups`: How many target writeups the player activated, hover the header for the full description
 * `Academic`: Whether the account is academic
-* `Approval`: The approval state of the account, only shown when player approval is required
+* `Status`: The account status, filterable like the player listing
+* `Approval`: The approval state of the account, green when the account is active and red otherwise, only shown when player approval is required
 * `Type`: Offense or defense, only shown when a defense scenario is set
 * `Created`: When the account was created
 
 The page provides the following actions:
 * Two icons on the header row that mass delete, or delete and ban, every player matching the current filters
-* Per player, the usual moderation actions: full profile, clear or disconnect VPN, generate SSL, activate, mail activation, reset activkey, approve, reject, set deleted, delete, ban
+* Per player, the same actions as the player listing: full profile, clear or disconnect VPN, view, generate SSL, update, delete, ban, mail activation, reset activkey, approve, reject, activate, suspend, change password, set deleted, toggle bandwidth recording, notify
 
-Players drawn in red fail the player validation rules.
+Row colors:
+* Red: The player fails the player validation rules
+* Light blue: The player is suspended for inactivity
+* Grey: The player is suspended for any other reason
+* Yellow: The player has received an inactivity notice

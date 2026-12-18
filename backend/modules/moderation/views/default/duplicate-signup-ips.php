@@ -13,6 +13,12 @@ $this->title = ucfirst(Yii::$app->controller->module->id) . ' / ' . ucfirst(Yii:
 $this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->module->id)];
 $this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->id), 'url' => ['index']];
 $this->params['breadcrumbs'][] = ['label' => "Duplicate Signup IPs", 'url' => ['duplicate-signup-ips']];
+yii\bootstrap5\Modal::begin([
+  'title' => '<h2><i class="bi bi-info-circle-fill"></i> ' . Html::encode($this->title) . ' Help</h2>',
+  'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
+]);
+echo yii\helpers\Markdown::process($this->render('help/' . $this->context->action->id), 'gfm');
+yii\bootstrap5\Modal::end();
 ?>
 <?php
 $rdnsUrl = \yii\helpers\Json::htmlEncode(\yii\helpers\Url::to(['reverse-dns']));
