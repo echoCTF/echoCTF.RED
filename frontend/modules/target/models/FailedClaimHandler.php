@@ -76,6 +76,7 @@ class FailedClaimHandler extends \yii\base\Model
   public static function handleFailedClaim(Player $player, string $string): string
   {
     $playerId = $player->id;
+    \Yii::$app->counters->increment('failed_claims');
     $pending = false;
     try {
       if (\Yii::$app->cache->memcache->add('failed_claim_lookup:' . $playerId, 1, 2)) {
@@ -92,7 +93,6 @@ class FailedClaimHandler extends \yii\base\Model
       $owner = false;
       $pending = true;
     }
-    \Yii::$app->counters->increment('failed_claims');
 
     $overAllowance = \Yii::$app->sys->free_fail_allowance !== false
       && $player->profile->metric('failed_claims') > \Yii::$app->sys->free_fail_allowance;
