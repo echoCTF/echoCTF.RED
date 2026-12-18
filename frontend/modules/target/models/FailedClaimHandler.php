@@ -9,7 +9,7 @@ class FailedClaimHandler extends \yii\base\Model
   /** Used when the matched treasure has no points set. */
   const PENALTY_FALLBACK_POINTS = -1500;
 
-  /** abuser.reason of a failed claim whose owner lookup timed out; the scan_failed_claims event settles it. */
+  /** abuser.reason of a failed claim whose owner lookup timed out or was skipped; the scan_failed_claims event settles it. */
   const REASON_PENDING = 'failed_claim_pending';
 
   /**
@@ -62,10 +62,12 @@ class FailedClaimHandler extends \yii\base\Model
    * Handles a failed flag claim: penalizes every player involved and writes
    * the abuse log.
    *
-   * Unknown flag penalizes nobody. Known flag penalizes the taker, plus the
-   * owner who leaked it. Abuse rows are linked, the giver row points at the
-   * taker row via model_id. Showing the result to the player is up to the
-   * caller.
+   * Every failed claim penalizes the taker with the failed-flag penalty once
+   * over the free fail allowance, whether or not the flag belongs to another
+   * player. A flag of another player also penalizes the taker and the owner who
+   * leaked it with the other-team penalty. Abuse rows are linked, the giver row
+   * points at the taker row via model_id. Showing the result to the player is
+   * up to the caller.
    *
    * @param Player $player the player who submitted the flag
    * @param string $string raw code the player submitted
@@ -76,9 +78,13 @@ class FailedClaimHandler extends \yii\base\Model
     $playerId = $player->id;
     $pending = false;
     try {
-      $owner = \Yii::$app->cache->memcache->add('failed_claim_lookup:' . $playerId, 1, 2)
-        ? self::findByEncryptedCode(\Yii::$app->sys->treasure_secret_key, $string, [$playerId], (float) (\Yii::$app->sys->failed_claim_lookup_timeout ?: 1))
-        : false;
+      if (\Yii::$app->cache->memcache->add('failed_claim_lookup:' . $playerId, 1, 2)) {
+        $owner = self::findByEncryptedCode(\Yii::$app->sys->treasure_secret_key, $string, [$playerId], (float) (\Yii::$app->sys->failed_claim_lookup_timeout ?: 1));
+      } else {
+        // the player had a lookup in the last 2 seconds, queue this claim for the scan
+        $owner = false;
+        $pending = true;
+      }
     } catch (\yii\db\Exception $e) {
       if ((int) ($e->errorInfo[1] ?? 0) !== 1969) {
         throw $e;
@@ -88,18 +94,19 @@ class FailedClaimHandler extends \yii\base\Model
     }
     \Yii::$app->counters->increment('failed_claims');
 
+    $overAllowance = \Yii::$app->sys->free_fail_allowance !== false
+      && $player->profile->metric('failed_claims') > \Yii::$app->sys->free_fail_allowance;
+    $failedFlag = [
+      'player_id' => $playerId,
+      'reason'    => $pending ? self::REASON_PENDING : 'failed_claim',
+      'points'    => $overAllowance ? -\Yii::$app->sys->penalty_per_fail : 0,
+      'resolved'  => $overAllowance ? 1 : 0,
+      'penalty'   => $overAllowance ? \Yii::t('app', 'Too many failed flag claims') : null,
+    ];
+
     if ($owner === false) {
       $status = ClaimService::UNKNOWN;
-
-      $overAllowance = \Yii::$app->sys->free_fail_allowance !== false
-        && $player->profile->metric('failed_claims') > \Yii::$app->sys->free_fail_allowance;
-      $actors = [[
-        'player_id' => $playerId,
-        'reason'    => $pending ? self::REASON_PENDING : 'failed_claim',
-        'points'    => $overAllowance ? -\Yii::$app->sys->penalty_per_fail : 0,
-        'resolved'  => $overAllowance ? 1 : 0,
-        'penalty'   => $overAllowance ? \Yii::t('app', 'Too many failed flag claims') : null,
-      ]];
+      $actors = [$failedFlag];
     } else {
       $status = ClaimService::OWNED_BY_OTHER;
 
@@ -123,6 +130,9 @@ class FailedClaimHandler extends \yii\base\Model
           'penalty'   => \Yii::t('app', 'Shared a flag with another team'),
         ],
       ];
+      if ($overAllowance) {
+        array_unshift($actors, $failedFlag);
+      }
     }
 
     if (\Yii::$app->sys->apply_abuse_penalties === false) {

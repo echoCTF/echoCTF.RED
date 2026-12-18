@@ -50,7 +50,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `module_speedprogramming_enabled`: Whether or not the Speed Programming module is enabled (hides the menu from backend also)
 * `stream_player_target_help`: Whether or not to produce stream entries for players who activate writeups on a target. Applies to all activations, free and paid. Paid activations are charged through this stream entry, so `writeup_cost_percent` only takes effect while this is on.
 * `writeups_use_require_xp`: Require the player score to be at least the target `required_xp` before activating writeups. See [Writeup Activations](Writeup-Activations.md)
-* `log_failed_claims`: Log failed claim attempts? Wrong flags whose owner lookup exceeds `failed_claim_lookup_timeout` are only queued for the background scan when this is on.
+* `log_failed_claims`: Log failed claim attempts? Wrong flags whose owner lookup exceeds `failed_claim_lookup_timeout`, or is skipped because the player had a lookup in the last 2 seconds, are only queued for the background scan when this is on.
 * `team_encrypted_claims_allowed`: Should we allow claims of flags across teams?
 * `target_metadata_visible`: Whether or not metadata will be visible to normal players. Admins get to see the metadata no matter this settting.
 * `disable_stream_tweet`: Whether the ability to tweed individual stream messages is disabled
