@@ -18,7 +18,7 @@
    1. If the taker had a lookup in the last 2 seconds, the lookup is skipped and the claim is marked pending.
    2. Otherwise the lookup runs, limited to `failed_claim_lookup_timeout` (default 1 second). It returns the owner, or no owner. No owner also happens when `treasure_secret_key` is not set.
    3. If the lookup times out, the claim is marked pending. Any other database error is thrown, nothing is charged or recorded, and the counter is already added.
-4. **Failed-flag check:** if `free_fail_allowance` is set and the counter, including this claim, is above it, the taker gets the failed-flag penalty (`penalty_per_fail` points).
+4. **Failed-flag check:** if the counter, including this claim, is above `free_fail_allowance`, the taker gets the failed-flag penalty (`penalty_per_fail` points). An unset or 0 `free_fail_allowance` means no allowance, so every failed claim gets the penalty.
 5. **Other-team check:** if the owner was found, the taker and the giver each get the other-team penalty. That is the treasure points, or 1500 if the treasure has 0 points.
 6. **Charging:** if `apply_abuse_penalties` is off, nobody is charged and the records get 0 points. Otherwise each penalty is a negative `abuse` row in the stream.
 7. **Records** (only when `log_failed_claims` is on):

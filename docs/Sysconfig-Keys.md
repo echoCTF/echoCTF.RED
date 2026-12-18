@@ -115,7 +115,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `password_reset_token_validity`: How long will the password reset tokens be active for. Can take intervals supported by php and `INTERVAL`, eg. 10 day, meaning 10 days from now
 * `event_finished_path`: The path to be create when a CTF event is finished (eg `/tmp/event_finished`)
 * `penalty_per_fail`: Points to penalize per fail (eg. `100`)
-* `free_fail_allowance`: Grace fail allowance before penalty is applied (eg. `3`)
+* `free_fail_allowance`: Grace fail allowance before penalty is applied (eg. `3`). When unset or `0` there is no allowance and every failed claim is penalized.
 * `failed_claim_lookup_timeout`: Seconds to look up the owner of a wrong flag (a flag that is another player's personal flag) on the spot. Past this the claim is logged as `failed_claim_pending` and the `ev_scan_failed_claims` event settles it later. Default `1`, can be fractional (eg. `0.5`)
 * `failed_claim_scan_players`: Players the `ev_scan_failed_claims` event checks per run (every minute) for each queued wrong flag. Default `1000`
 * `offense_csp_header`: The offense CSP policy header name (eg `Content-Security-Policy-Report-Only`)
