@@ -7,8 +7,8 @@ use yii\grid\GridView;
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
 $this->title = ucfirst(Yii::$app->controller->module->id) . ' / ' . ucfirst(Yii::$app->controller->id) . '/ Writeup Hoarders';
-$this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->module->id) ];
-$this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->id), 'url'=>['index']];
+$this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->module->id)];
+$this->params['breadcrumbs'][] = ['label' => ucfirst(Yii::$app->controller->id), 'url' => ['index']];
 yii\bootstrap5\Modal::begin([
   'title' => '<h2><i class="bi bi-info-circle-fill"></i> ' . Html::encode($this->title) . ' Help</h2>',
   'toggleButton' => ['label' => '<i class="bi bi-info-circle-fill"></i> Help', 'class' => 'btn btn-info'],
@@ -27,11 +27,18 @@ yii\bootstrap5\Modal::end();
     'rowOptions' => function ($model, $key, $index, $grid) {
       // $model is the current data model being rendered
       // check your condition in the if like `if($model->hasMedicalRecord())` which could be a method of model class which checks for medical records.
-      $tmpObj = clone ($model);
+      $tmpObj = clone($model);
       $tmpObj->scenario = 'validator';
       if (!$tmpObj->validate()) {
         unset($tmpObj);
         return ['class' => 'text-danger', 'style' => 'font-weight: 800;'];
+      }
+      if ($model->status == $model::STATUS_SUSPENDED) {
+        // suspended for inactivity is light blue, any other suspension is grey
+        return ['class' => ($model->playerSuspend !== null && $model->playerSuspend->type === \app\modules\frontend\models\PlayerSuspend::TYPE_INACTIVITY) ? 'table-info' : 'table-secondary'];
+      }
+      if ($model->inactivityNotice !== null) {
+        return ['class' => 'table-warning'];
       }
       return [];
     },
@@ -80,8 +87,11 @@ yii\bootstrap5\Modal::end();
       'online:boolean',
       [
         'attribute' => 'player_target_help_count',
-        'label' => 'Activated Writeups',
-        'value'=>function($model) {return $model->player_target_help_count;}
+        'headerOptions' => ['title' => 'Activated writeups by player'],
+        'label' => 'Writeups',
+        'value' => function ($model) {
+          return $model->player_target_help_count;
+        }
       ],
       //'active:boolean',
       [
@@ -91,11 +101,20 @@ yii\bootstrap5\Modal::end();
         'contentOptions' => ['class' => 'small'],
       ],
       [
+        'attribute' => 'status',
+        'format' => 'playerStatus',
+        'filter' => \app\modules\frontend\models\Player::STATUSES,
+        'contentOptions' => ['class' => 'small'],
+      ],
+      [
         'attribute' => 'approval',
         'filter' => $searchModel::APPROVAL,
+        'format' => 'html',
         'visible' => Yii::$app->sys->player_require_approval === true,
         'value' => function ($model) {
-          return $model::APPROVAL[$model->approval];
+          if ($model->status === 10)
+            return "<small class='text-success'>(" . $model::APPROVAL[$model->approval] . ")</small>";
+          return "<small class='text-danger'>" . $model::APPROVAL[$model->approval] . "</small>";
         }
 
       ],
@@ -112,15 +131,17 @@ yii\bootstrap5\Modal::end();
       ],
       //'ts',
       [
-        'class' => 'yii\grid\ActionColumn',
-        'controller' => '/frontend/player',
+        'class' => '\app\components\columns\ActionColumn',
+        'urlCreator' => function ($action, $model, $key, $index) {
+          return \yii\helpers\Url::toRoute(['/frontend/player/' . $action, 'id' => (string) $key]);
+        },
         'visibleButtons' => [
           'clear-vpn' => function ($model) {
             if ($model->last->vpn_local_address !== null) return true;
             return false;
           },
           'disconnect-vpn' => function ($model) {
-            if ($model->last->vpn_local_address !== null && $model->disconnectQueue===null) return true;
+            if ($model->last->vpn_local_address !== null && $model->disconnectQueue === null) return true;
             return false;
           },
           'view' => function ($model) {
@@ -135,11 +156,14 @@ yii\bootstrap5\Modal::end();
             return true;
           },
           'activate' => function ($model) {
-            if ($model->status == 0 || $model->active == 0) return true;
+            if ($model->status == 0 || $model->status == 1 || $model->active == 0) return true;
             return false;
           },
+          'set-suspended' => function ($model) {
+            return $model->status != 1;
+          },
           'mail' => function ($model) {
-            if ($model->status == 10 || $model->approval == 0) return false;
+            if ($model->status == 10 || $model->status == 0 || $model->approval == 0 || ($model->emailToken == null && $model->passwordResetToken == null)) return false;
             return true;
           },
           'delete' => function ($model) {
@@ -159,7 +183,7 @@ yii\bootstrap5\Modal::end();
             return false;
           }
         ],
-        'template' => '{player-view-full} {clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-deleted}',
+        'template' => '{player-view-full} {clear-vpn} {disconnect-vpn} {view} {generate-ssl} {update} {delete} {ban} {mail} {reset-activkey} {approve} {reject} {activate} {set-suspended} {set-password} {set-deleted} {toggle-bandwidth} {notify}',
         'header' => Html::a(
           '<i class="bi bi-person-fill-exclamation"></i>',
           ['ban-filtered'],
@@ -307,12 +331,45 @@ yii\bootstrap5\Modal::end();
               ],
             ]);
           },
+          'set-suspended' => function ($url, $model) {
+            return Html::a('<i class="fas fa-user-lock"></i>', '#', [
+              'class' => '',
+              'title' => 'Suspend player',
+              'data-pjax' => '0',
+              'data-bs-toggle' => 'modal',
+              'data-bs-target' => '#suspend-modal',
+              'data-player-id' => $model->id,
+              'data-username' => $model->username,
+            ]);
+          },
+          'set-password' => function ($url, $model) {
+            return Html::a('<i class="fas fa-key"></i>', '#', [
+              'class' => '',
+              'title' => 'Change player password',
+              'data-pjax' => '0',
+              'data-bs-toggle' => 'modal',
+              'data-bs-target' => '#password-modal',
+              'data-player-id' => $model->id,
+              'data-username' => $model->username,
+            ]);
+          },
           'set-deleted' => function ($url, $model) {
             return Html::a('<i class="fas fa-user-slash"></i>', ['/frontend/player/set-deleted', 'id' => $model->id], [
               'class' => '',
               'title' => 'Set Deleted flag',
               'data' => [
                 'confirm' => 'Are you absolutely sure you want to set status to deleted for [' . Html::encode($model->username) . '] ?',
+                'method' => 'post',
+              ],
+            ]);
+          },
+          'toggle-bandwidth' => function ($url, $model) {
+            $excluded = $model->bandwidthExclusion !== null;
+            return Html::a('<i class="fas fa-network-wired' . ($excluded ? ' text-danger' : '') . '"></i>', ['/frontend/player/toggle-bandwidth', 'id' => $model->id], [
+              'class' => '',
+              'title' => $excluded ? 'Bandwidth is not recorded, click to record it' : 'Bandwidth is recorded, click to stop recording it',
+              'data' => [
+                'confirm' => ($excluded ? 'Are you sure you want to record the bandwidth of [' : 'Are you sure you want to stop recording the bandwidth of [') . Html::encode($model->username) . '] ?',
                 'method' => 'post',
               ],
             ]);
@@ -331,3 +388,5 @@ yii\bootstrap5\Modal::end();
     ],
   ]); ?>
 </div>
+<?= $this->render('@app/modules/frontend/views/player/_suspend_modal') ?>
+<?= $this->render('@app/modules/frontend/views/player/_password_modal') ?>
