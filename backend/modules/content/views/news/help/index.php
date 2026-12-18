@@ -1,6 +1,8 @@
 Manage news items and (optionally) post on
 <a href="/index.php?r=settings/sysconfig/view&id=discord_news_webhook" target="_blank" title="Discord Webhook Sysconf">discord webhook</a>.
 
+Entries are posted to the discord webhook with the discord button of the listing, or with the `Post to Discord` checkbox when creating or updating an entry. Any `<discord what=channel id=CHANNEL_ID title="#channel-name">` tag in the body is sent to Discord as a channel mention (`<#CHANNEL_ID>`) and is shown as its `title` on the platform.
+
 These news items are displayed by default on the <a href="//<?=Yii::$app->sys->offense_domain?>/dashboard" title="Frontend Dashboard page" target="_blank">frontend dashboard page</a>.
 
 The listing displays the following fields:
