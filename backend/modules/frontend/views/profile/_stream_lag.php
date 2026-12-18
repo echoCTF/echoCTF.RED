@@ -29,6 +29,7 @@ use yii\grid\GridView;
     [
       'class' => 'yii\grid\ActionColumn',
       'template' => '{delete}',
+      'visible' => !$archived,
       'urlCreator' => function ($action, $model, $key, $index) {
         return Url::to(['/activity/stream/' . $action, 'id' => $model->id]);
       }

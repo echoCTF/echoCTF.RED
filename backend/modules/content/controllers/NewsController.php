@@ -77,6 +77,9 @@ class NewsController extends \app\components\BaseController
     $model = new News();
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
+      if ($model->post_to_discord) {
+        $this->sendToDiscord($model);
+      }
       return $this->redirect(['view', 'id' => $model->id]);
     }
 
@@ -97,6 +100,9 @@ class NewsController extends \app\components\BaseController
     $model = $this->findModel($id);
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
+      if ($model->post_to_discord) {
+        $this->sendToDiscord($model);
+      }
       return $this->redirect(['view', 'id' => $model->id]);
     }
 
@@ -128,13 +134,22 @@ class NewsController extends \app\components\BaseController
    */
   public function actionDiscord($id)
   {
+    $this->sendToDiscord($this->findModel($id));
+    return $this->redirect(['index']);
+  }
+
+  /**
+   * Posts a News model to the discord webhook and sets the result flash message
+   * @param News $model
+   */
+  protected function sendToDiscord(News $model)
+  {
     try {
-      $result = $this->findModel($id)->toDiscord();
+      $model->toDiscord();
       Yii::$app->session->setFlash('success', Yii::t('app', 'News item got send to the discord news webhook'));
     } catch (\Throwable $e) {
       Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to send news item to discord webhook'));
     }
-    return $this->redirect(['index']);
   }
 
   /**

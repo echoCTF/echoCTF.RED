@@ -15,7 +15,7 @@ $this->_description = \Yii::t('app', "News entry");
     <h3 class="text-warning"><?= $model->category; ?> <?= HtmlPurifier::process($model->title) ?></h3>
     <div class="row">
       <div class="col-sm-6">
-        <?= Yii::$app->formatter->asMarkdown($model->body) ?>
+        <?= Yii::$app->formatter->asMarkdown(\app\models\News::publicBody($model->body)) ?>
 
         <h5>Posted: <span style="color: lightgray; font-size: 0.8em"><?= Yii::$app->formatter->asDate($model->created_at) ?></span></h5>
         <center>

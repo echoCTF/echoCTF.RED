@@ -79,9 +79,10 @@ class StreamSearch extends Stream
    *
    * @return ActiveDataProvider
    */
-  public function searchWithLag($params)
+  public function searchWithLag($params, $archived = false)
   {
-    $query = Stream::find()->joinWith(['player']);
+    $query = $archived ? ArchivedStream::find()->alias('stream') : Stream::find();
+    $query->joinWith(['player']);
     $query->select(['stream.*', new \yii\db\Expression('TIMESTAMPDIFF(SECOND, LAG(stream.ts) OVER (order by stream.ts), stream.ts) AS seconds_since_last'), 'TS_AGO(stream.ts) as ts_ago']);
 
     $dataProvider = new ActiveDataProvider([

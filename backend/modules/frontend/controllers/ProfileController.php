@@ -440,11 +440,13 @@ class ProfileController extends \app\components\BaseController
     $profile = $this->findModel($id);
     $searchModel=new \app\modules\activity\models\StreamSearch();
     $searchModel->player_id = $profile->player_id;
-    $dataProvider=$searchModel->searchWithLag(\Yii::$app->request->queryParams);
+    $archived = $profile->owner->status === \app\modules\frontend\models\Player::STATUS_SUSPENDED;
+    $dataProvider=$searchModel->searchWithLag(\Yii::$app->request->queryParams, $archived);
 
     return Json::encode(trim($this->renderAjax('_stream_lag', [
       'dataProvider' => $dataProvider,
-      'searchModel' => $searchModel
+      'searchModel' => $searchModel,
+      'archived' => $archived,
     ])));
   }
 

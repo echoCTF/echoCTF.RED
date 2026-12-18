@@ -32,6 +32,16 @@ JS);
   <?php // echo $this->render('_search', ['model' => $searchModel]);
   ?>
   <?php \yii\widgets\Pjax::begin(); ?>
+  <?php
+  $offenderFilters = Html::activeDropDownList($searchModel, 'status', \app\modules\frontend\models\Player::STATUSES, ['prompt' => 'Any status', 'class' => 'form-select form-select-sm d-inline-block w-auto me-2']);
+  if (intval(Yii::$app->sys->academic_grouping) > 0) {
+    $academics = [];
+    for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
+      $academics[$i] = Yii::$app->sys->{'academic_' . $i . 'short'};
+    }
+    $offenderFilters .= Html::activeDropDownList($searchModel, 'academic', $academics, ['prompt' => 'Any grouping', 'class' => 'form-select form-select-sm d-inline-block w-auto']);
+  }
+  ?>
 
   <?= GridView::widget([
     'dataProvider' => $dataProvider,
@@ -58,6 +68,7 @@ JS);
       [
         'attribute' => 'offenders',
         'contentOptions' => ['style' => 'word-wrap:break-word'],
+        'filter' => $offenderFilters,
         'format' => 'html',
         'value' => function ($model) {
           $links = [];
