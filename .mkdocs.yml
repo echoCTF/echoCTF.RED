@@ -62,6 +62,7 @@ nav:
       - Instances Only Mode: Instances-Only.md
       - Headshot Clusters: Headshot-Clusters.md
       - Player Target Traffic: Player-Target-Traffic.md
+      - Failed Claims: Failed claim algorithm.md
   - Administration:
     - Sysconfig Keys: Sysconfig-Keys.md
     - Writeup Activations: Writeup-Activations.md
