@@ -15,6 +15,10 @@ class PlayerLastSearch extends PlayerLast
 {
   public $username,$duplicates;
   public $excludeShared=false;
+  /** @var int|null duplicate signup IPs, only count players with this status */
+  public $status;
+  /** @var int|null duplicate signup IPs, only count players of this academic grouping */
+  public $academic;
   /** @var SharedNetwork|null restricts the results to this shared network */
   public $sharedNetwork;
     /**
@@ -23,7 +27,7 @@ class PlayerLastSearch extends PlayerLast
     public function rules()
     {
         return [
-            [['id','duplicates'], 'integer'],
+            [['id','duplicates','status','academic'], 'integer'],
             [['vpn_remote_address', 'vpn_local_address', 'signup_ip','signin_ip'],'filter','filter'=>'trim'],
             [['on_pui', 'on_vpn', 'vpn_remote_address', 'vpn_local_address', 'signup_ip','signin_ip', 'signup_source', 'username','ts'], 'safe'],
             [['excludeShared'], 'boolean'],
@@ -94,6 +98,10 @@ class PlayerLastSearch extends PlayerLast
         if($this->validate())
         {
             $this->queryFilters($query);
+            $query->andFilterWhere([
+                'player.status' => $this->status,
+                'player.academic' => $this->academic,
+            ]);
             if ($this->excludeShared)
             {
                 SharedNetwork::excludeShared($query, 'player_last.signup_ip');
