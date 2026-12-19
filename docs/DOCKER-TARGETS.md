@@ -224,6 +224,54 @@ BUILD_COMMANDS:
 ```
 
 
+## Masked flags
+
+Treasures that are stored in a file (the ones with `fullpath` or `replace`) can be written masked, so the player has to unmask the flag to claim it. The mask is chosen per treasure in `variables.yml` with these optional keys:
+
+1. `form`: the flag form, default `ETSCTF_%s` (`%s` is the code). Any form accepted by `TreasureQuery::FORMS` can be used, for example `ETSCTF:%s`.
+2. `mask`: one of the masks below, default `plain`.
+3. `key`: the xor key, default `k`.
+4. `src` and `dst`: the digit lists of `sub`. `dst` has to be the same 16 characters as `src` in a different order.
+5. `pad`: the pad character of `pad`, default `|`. It must not appear in the form.
+
+```yaml
+ETSCTF_TREASURES:
+  - {
+      name: "Discovered the masked ETSCTF file of {{fqdn}}",
+      pubname: "Discovered a masked ETSCTF flag on {{fqdn}}",
+      points: 100,
+      player_type: offense,
+      stock: -1,
+      code: "",
+      fullpath: "/var/www/html/ETSCTF.html",
+      form: "ETSCTF:%s",
+      mask: "xor",
+      key: "k3y",
+    }
+```
+
+The masks, shown for the code `0123456789abcdef0123456789abcdef` and the default form (long values are cut with `...`):
+
+1. `plain`: `ETSCTF_0123456789abcdef0123456789abcdef`
+2. `b64`: `b64:RVRTQ1RGXzAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVm`. The player decodes the base64.
+3. `2b64`: `2b64:UlZSVFExUkdY...`. The player decodes the base64 twice.
+4. `hex`: `hex:4554534354465f30...`. The player converts the hex to text.
+5. `dec`: `dec:69,84,83,67,84,70,95,...`. Each number is the ASCII code of a character.
+6. `bin`: `bin:0100010101010100...`. Every 8 digits are the ASCII code of a character.
+7. `rev`: `rev:fedcba9876543210fedcba9876543210_FTCSTE`. The player reverses the text.
+8. `sub`: `ETSCTF_fedcba9876543210fedcba9876543210` with `src: "0123456789abcdef"` and `dst: "fedcba9876543210"`. Each digit of the code is replaced by the digit at the same position in the other list, and the player reverses it with the same two lists.
+9. `xor`: `xor:2e672a28673f3403...`. Hex of the bytes xored with the repeated `key`. The player needs the key, for example from a hint.
+10. `explode`: every character on its own line. The player joins the lines.
+11. `pad`: `E|T|S|C|T|F|_|0|1|2|3|...`. Every character is followed by the pad character. The player removes it.
+
+Notes:
+
+1. The `location` of the treasure must be exactly the `fullpath` (or the `file` of a `replace` entry).
+2. When a masked treasure is built, `autoregister.yml` also writes `/usr/local/lib/.masks.json` (mode `0600`) with the mask settings, without the flag codes.
+3. Targets with `dynamic_treasures` need the docker event action version that applies the masks, see [Docker Events](Docker-Events.md#masked-treasures). It reads the file, deletes it and writes the masked flag of the player. Without it, the masked flag keeps the static code of the treasure.
+4. Masks do not apply to the environment flag or to flags that are file names (`path`).
+
+
 Test build the image
 ```sh
 docker build . -t alephone
