@@ -378,11 +378,22 @@
     tags:
       - nginx
 
-  - name: Copy nginx cache folder to moderatorUI
-    command: "{{item}}"
+  - name: Create nginx cache folders for moderatorUI
+    command: "install -d -o moderatorUI /home/moderatorUI/cache/{{item}}"
     with_items:
-      - cp -pr /var/www/cache /home/moderatorUI/
-      - chown -R moderatorUI /home/moderatorUI/cache
+      - client_body_temp
+      - fastcgi_temp
+      - proxy_temp
+      - scgi_temp
+      - uwsgi_temp
+
+  - name: Copy html pages from frontend to moderatorUI
+    shell: "cp -p /home/moderatorUI/{{domain_name}}/frontend/web/*.html /home/moderatorUI/{{domain_name}}/backend/web/"
+
+  - name: Copy downtime page to moderatorUI
+    copy:
+      src: '{{playbook_dir}}/../../contrib/downtime.html'
+      dest: '/home/moderatorUI/{{domain_name}}/backend/web/dt.html'
 
   - name: Remove existing php-fpm.conf
     file:
