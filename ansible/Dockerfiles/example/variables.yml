@@ -198,6 +198,25 @@ ETSCTF_TREASURES:
 #      replace: "ETSCTF_PLACEHOLDER",
 #      file: "/etc/nginx/sites-available/default",
 #    }
+#  - { #12
+#      comment: "masked flag under /var/www/html/ETSCTF.html, the player has to unmask it",
+#      name: "Discovered the masked ETSCTF file under the webroot of {{fqdn}}",
+#      pubname: "Discovered the masked resource of a web server",
+#      points: 100,
+#      player_type: offense,
+#      stock: -1,
+#      code: "",
+#      fullpath: "/var/www/html/ETSCTF.html",
+#      form: "ETSCTF:%s",
+#      mask: "xor",
+#      key: "k3y",
+#    }
+#  Optional "form" and "mask" keys, for items with "fullpath" or "replace":
+#    form: flag form, default "ETSCTF_%s" (%s is the code)
+#    mask: plain (default), b64, 2b64, hex, dec, bin, rev, sub, xor, explode, pad
+#    key: xor key, default "k"
+#    src, dst: sub digit lists, dst is src in a different order (src: "0123456789abcdef", dst: "fedcba9876543210")
+#    pad: pad character, default "|", must not be in the form
 
 ## UNCOMMENT TO CREATE DECOY FLAGS FOR THOSE WHO GREP THE SYSTEM
 # ETSCTF_DECOY:

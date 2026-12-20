@@ -51,6 +51,18 @@ install -o root -m 0555 ctables /usr/local/bin/ctables
 
 Note that you can run the daemon on other systems also in order to monitor for certain actions from a central system.
 
+### Masked treasures
+
+For targets with `dynamic_treasures`, the docker event action replaces the static flag of each treasure with the encrypted flag of the player. Treasures that are written masked in the image (see [Masked flags](DOCKER-TARGETS.md#masked-flags)) need the version of the application that includes `masks.js`.
+
+On every container start the application:
+
+1. Reads `/usr/local/lib/.masks.json` from the container and deletes it. This happens for every container, including targets without `dynamic_treasures`.
+2. For each `sed` treasure, builds the masked form of the static code and of the encrypted code from the settings in that file, and replaces one with the other.
+3. Falls back to the plain `sed` replace when the file has no entry for the treasure or the masked static flag is not in the file.
+
+Flags that are file names (`mv`) are handled as before.
+
 ## Docker Images
 
 A simple way to clear images that havent been used for some time is by creating a simple `systemd` service unit.

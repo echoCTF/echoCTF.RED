@@ -6,6 +6,26 @@
   gather_facts: true
   serial: 1
   vars:
+    # Flag text of the current ETSCTF_TREASURES item. Optional item keys:
+    #   form: flag form, default "ETSCTF_%s" (%s is the code)
+    #   mask: plain (default), b64, 2b64, hex, dec, bin, rev, sub, xor, explode, pad
+    #   key: xor key (default "k"), src/dst: sub digit lists, pad: pad character (default "|")
+    ETSCTF_PLAIN: "{{ item.form | default('ETSCTF_%s') | replace('%s', item.code) }}"
+    ETSCTF_MASKED: >-
+      {%- set p = ETSCTF_PLAIN -%}
+      {%- set m = item.mask | default('plain') -%}
+      {%- if m == 'b64' -%}b64:{{ p | b64encode }}
+      {%- elif m == '2b64' -%}2b64:{{ p | b64encode | b64encode }}
+      {%- elif m == 'hex' -%}hex:{{ p.encode('utf-8').hex() }}
+      {%- elif m == 'dec' -%}dec:{{ p.encode('utf-8') | list | join(',') }}
+      {%- elif m == 'bin' -%}bin:{% for b in p.encode('utf-8') %}{{ '{:08b}'.format(b) }}{% endfor %}
+      {%- elif m == 'rev' -%}rev:{{ p[::-1] }}
+      {%- elif m == 'sub' -%}{{ item.form | default('ETSCTF_%s') | replace('%s', item.code.translate(dict(item.src.encode('utf-8') | list | zip(item.dst.encode('utf-8') | list)))) }}
+      {%- elif m == 'xor' -%}{% set kb = item.key | default('k') %}{% set kb = kb.encode('utf-8') | list %}xor:{% for b in p.encode('utf-8') %}{{ '%02x' | format(b.__xor__(kb[loop.index0 % (kb | length)])) }}{% endfor %}
+      {%- elif m == 'explode' -%}{{ p | list | join('%c' | format(10)) }}
+      {%- elif m == 'pad' -%}{% set pc = item.pad | default('|') %}{{ p | list | join(pc) ~ pc }}
+      {%- else -%}{{ p }}
+      {%- endif -%}
   tasks:
   - include_vars: /tmp/variables.yml
 
@@ -48,7 +68,7 @@
     lineinfile:
       create: yes
       dest: "{{item.fullpath}}"
-      line: '{{item.content|default("ETSCTF_"+item.code)}}'
+      line: "{{ item.content | default(ETSCTF_MASKED) }}"
 
   - name: Replace ETSCTF placeholders
     when: item.replace is defined
@@ -56,8 +76,20 @@
     replace:
       dest: '{{item.file}}'
       regexp: '{{item.replace}}'
-      replace: 'ETSCTF_{{item.code}}'
+      replace: "{{ ETSCTF_MASKED }}"
       backup: no
+
+  - name: Write the mask spec for the docker event action
+    when: ETSCTF_TREASURES | selectattr('mask', 'defined') | rejectattr('mask', 'equalto', 'plain') | list | length > 0
+    copy:
+      dest: /usr/local/lib/.masks.json
+      mode: "0600"
+      content: >-
+        {%- set out = [] -%}
+        {%- for t in ETSCTF_TREASURES if t.mask is defined and t.mask != 'plain' -%}
+        {%- set _ = out.append({'file': t.fullpath | default(t.file), 'form': t.form | default('ETSCTF_%s'), 'mask': t.mask, 'key': t.key | default('k'), 'src': t.src | default(''), 'dst': t.dst | default(''), 'pad': t.pad | default('|')}) -%}
+        {%- endfor -%}
+        {{ out | to_json }}
 
   - name: BUILD_COMMANDS.exec
     become_user: "{{item.become|default('root')}}"
