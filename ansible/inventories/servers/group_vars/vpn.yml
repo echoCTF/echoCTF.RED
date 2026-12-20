@@ -1,4 +1,4 @@
-REPO: /root/sources
+REPO: /opt/echoctf
 vpngw: "vpngw.example.red"
 egress_if: "vio0"
 targets_if: "vio1"
@@ -22,5 +22,5 @@ backups:
 pre_backups:
   - "mysqldump --no-data echoCTF > /altroot/echoctf-federated.sql"
 
-APP_DIR: /root/sources
+APP_DIR: /opt/echoctf
 #rcctl_order: mysqld memcached qemu_ga openvpn supervisord heartbeatd findingsd

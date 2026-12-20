@@ -1,0 +1,12 @@
+#!/usr/bin/env ansible-playbook
+#   mysql echoCTF < /tmp/findingsd.sql
+---
+- name: Render findingsd-federated.sql
+  hosts: vpn
+  gather_facts: false
+  tasks:
+  - name: Render findingsd.sql
+    ansible.builtin.template:
+      src: "{{playbook_dir}}/../../schemas/findingsd-federated.sql"
+      dest: /tmp/findingsd.sql
+      mode: "0600"

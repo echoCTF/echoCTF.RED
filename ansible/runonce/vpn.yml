@@ -28,7 +28,7 @@
       - { name: interconnect_interface, prompt: "16/20. Interconnect interface?", default: "em1" }
       - { name: interconnect_interface_ip, prompt: "17/20. Interconnect interface IP?", default: "10.7.0.254" }
       - { name: admins_domain, prompt: "18/20. admin domain for TXT rules?", default: "admin.example.com" }
-      - { name: APP_DIR, prompt: "19/20. What is the platform installation folder?", default: "/root/sources" }
+      - { name: APP_DIR, prompt: "19/20. What is the platform installation folder?", default: "/opt/echoctf" }
       - { name: memc_port, prompt: "20/20. Memcached port?", default: "11211" }
     ansible_python_interpreter: /usr/local/bin/python3
     ansible_user: root
@@ -679,6 +679,21 @@
         stdout_logfile=/var/log/echoctf-traffic.log
         stdout_logfile_maxbytes=0
         redirect_stderr=true
+
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% if vpn_role == 'gateway' %}
+        /var/log/echoctf-cron-index.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/echoctf-cron-instances.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/echoctf-cron-instances-pf.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% else %}
+        /var/log/supervisord-echoctf.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% endif %}
+        /var/log/echoctf-traffic.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
 
   - name: Create watchdog folder
     command: install -d -m 1777 -o root /watch

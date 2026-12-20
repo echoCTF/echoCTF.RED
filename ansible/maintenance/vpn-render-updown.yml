@@ -1,0 +1,23 @@
+#!/usr/bin/env ansible-playbook
+#   install -m 0555 /tmp/echoctf_updown_mysql.sh /etc/openvpn/echoctf_updown_mysql.sh
+---
+- name: Render echoctf_updown_mysql.sh
+  hosts: vpn
+  gather_facts: false
+  tasks:
+  - name: Render echoctf_updown_mysql.sh
+    ansible.builtin.template:
+      src: "{{playbook_dir}}/../../contrib/echoctf_updown_mysql.sh"
+      dest: /tmp/echoctf_updown_mysql.sh
+      mode: "0555"
+    vars:
+      db:
+        host: "{{db_host}}"
+        user: "openvpn"
+        pass: "openvpn"
+
+  - name: Set memcached port in echoctf_updown_mysql.sh
+    ansible.builtin.replace:
+      path: /tmp/echoctf_updown_mysql.sh
+      regexp: '11211'
+      replace: "{{memc_port | default(11211)}}"

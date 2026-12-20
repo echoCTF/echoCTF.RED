@@ -729,8 +729,9 @@
       special_time: "{{item.special_time|default(omit)}}"
       job: "{{item.job}}"
     with_items:
-      - { name: "Generate all player badges", minute: "*/31",                  job: "-ns frontend generator/all-badges participantUI >> /var/log/cron/all-badges.log" }
+      - { name: "Generate all player badges", minute: "*", hour: "*/6",       job: "-ns frontend generator/all-badges participantUI >> /var/log/cron/all-badges.log" }
       - { name: "Generate player badges", minute: "*/5",                       job: "-ns frontend generator/badges participantUI >> /var/log/cron/badges.log" }
+      - { name: "Generate target thumbnails", minute: "*/5",                   job: "-ns frontend generator/target-thumbnails >> /var/log/cron/target-thumbnails.log" }
       - { name: "Generate target social images", minute: "*/32",               job: "-ns frontend generator/target-social-images >>/var/log/cron/target-social-images.log" }
       - { name: "Generate local routes file", minute: "*/30",                  job: "-ns frontend generator/routes >>/var/log/cron/routes.log" }
       - { name: "Generate local disabled-routes file", minute: "*/30",         job: "-ns frontend generator/disabled-routes >>/var/log/cron/disabled-routes.log" }
@@ -811,6 +812,18 @@
         redirect_stderr=true
     tags:
       - nginx-prometheus-exporter
+
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/wsserver.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% for i in range(academic_grouping | default(1) | int) %}
+        /var/log/scores_{{ i }}.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% endfor %}
+        /var/log/nginx-prometheus-exporter.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
 
   - name: copy nstables script
     copy:
