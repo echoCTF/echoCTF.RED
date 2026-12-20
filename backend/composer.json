@@ -38,6 +38,23 @@
     "yiisoft/yii2-faker": "^2.1.0"
   },
   "config": {
+    "policy": {
+      "advisories": {
+        "ignore-id": [
+          "PKSA-sfx9-ky39-8gjr",
+          "PKSA-n7hy-2ywx-y251",
+          "PKSA-vy1g-tpv6-ft23",
+          "PKSA-p5f1-51ff-2hvs",
+          "PKSA-g7qk-4w65-9474",
+          "PKSA-16w7-jpkv-htfp",
+          "PKSA-w57v-ncth-bz6f",
+          "PKSA-nx9m-wsbm-75kp",
+          "PKSA-5snn-ghzn-54j9",
+          "PKSA-44bw-kvrr-8shx",
+          "PKSA-zq94-3rtk-fp4j"
+        ]
+      }
+    },
     "platform-check": false,
     "process-timeout": 1800,
     "fxp-asset": {

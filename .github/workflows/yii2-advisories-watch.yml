@@ -1,0 +1,101 @@
+name: yii2-advisories-watch
+
+# Temporary: frontend/composer.json and backend/composer.json ignore the yiisoft/yii2
+# advisories listed in config.policy.advisories.ignore-id because composer refused
+# to resolve yiisoft/yii2 2.0.55 (pinned exactly) while they were published.
+# This job removes the ignore list, bumps the yiisoft/yii2 pin to the newest
+# stable release and checks whether composer resolves. When it does, it opens a PR
+# with the changed composer.json and composer.lock of each directory that resolved.
+
+on:
+  schedule:
+  - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  BRANCH: bot/remove-yii2-advisory-ignores
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: imagick, gd, mysqli, pdo, intl, mbstring, gmp, mcrypt, bcmath
+        tools: composer:v2
+
+    - uses: actions/checkout@v7
+
+    - name: Configure github token
+      run: composer config -g github-oauth.github.com "${{ secrets.GITHUBOAUTHTOKEN }}"
+
+    - name: Skip when the ignore lists are already gone
+      id: present
+      run: |
+        if grep -q '"ignore-id"' frontend/composer.json backend/composer.json; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Remove the ignore lists, bump yiisoft/yii2 and check the resolve
+      if: steps.present.outputs.present == 'true'
+      id: resolve
+      run: |
+        fixed=""
+        for dir in frontend backend; do
+          grep -q '"ignore-id"' "$dir/composer.json" || continue
+          latest=$(composer show yiisoft/yii2 --all --format=json -d "$dir" | jq -r '.versions[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          python3 - "$dir/composer.json" "$latest" <<'EOF'
+        import re, sys
+        path, latest = sys.argv[1], sys.argv[2]
+        s = open(path).read()
+        s, n = re.subn(r'\n[ ]*"policy": \{\n[ ]*"advisories": \{\n[ ]*"ignore-id": \[[^\]]*\]\n[ ]*\}\n[ ]*\},', '', s)
+        assert n == 1, 'ignore list not found in ' + path
+        s, n = re.subn(r'("yiisoft/yii2"\s*:\s*")[^"]*(")', r'\g<1>' + latest + r'\g<2>', s, count=1)
+        assert n == 1, 'yiisoft/yii2 requirement not found in ' + path
+        open(path, 'w').write(s)
+        EOF
+          if composer update --no-dev --no-scripts --no-progress --prefer-dist --dry-run -d "$dir"; then
+            fixed="$fixed $dir"
+          else
+            git checkout -- "$dir/composer.json"
+            echo "::notice::$dir still does not resolve without the ignore list (yiisoft/yii2 $latest), nothing to do"
+          fi
+        done
+        git diff --stat
+        echo "dirs=${fixed# }" >> "$GITHUB_OUTPUT"
+
+    - name: Update the lock files
+      if: steps.resolve.outputs.dirs != ''
+      run: |
+        for dir in ${{ steps.resolve.outputs.dirs }}; do
+          composer update yiisoft/yii2 --with-all-dependencies --no-install --no-dev --no-scripts --no-progress -d "$dir"
+        done
+
+    - name: Open the pull request
+      if: steps.resolve.outputs.dirs != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git checkout -b "$BRANCH"
+        for dir in ${{ steps.resolve.outputs.dirs }}; do
+          git add "$dir/composer.json" "$dir/composer.lock"
+        done
+        git commit -m "Remove yii2 advisory ignore list and update yiisoft/yii2"
+        git push --force origin "$BRANCH"
+        if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$BRANCH" \
+            --title "Remove yii2 advisory ignore list" \
+            --body "composer now resolves yiisoft/yii2 without the advisory ignores. This removes them from composer.json, bumps the yiisoft/yii2 pin and updates composer.lock in: ${{ steps.resolve.outputs.dirs }}. Opened by .github/workflows/yii2-advisories-watch.yml, which can be deleted once this is merged."
+        fi
