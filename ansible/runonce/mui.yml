@@ -598,13 +598,13 @@
       - { name: "Suspend inactive players", special_time: "daily", job: "-ns /usr/local/bin/backend player/suspend-inactive >> /var/log/cron/suspend-inactive.log 2>&1" }
 
   - name: Install rsync from dockers
-    when: docker_servers is defined
+    when: groups['dockers'] is defined
     cron:
       name: "Fetch ctf-audit sessions from {{item}}"
       user: "root"
       minute: "*/5"
-      job: "-ns rsync -a --delete --delay-updates --timeout=120 -i --exclude=/.cache --chown=moderatorUI:moderatorUI rsync://{{item}}/ctf-audit/ /home/moderatorUI/ctf-audit/{{item}} >> /var/log/rsync-ctf-audit.log 2>&1"
-    with_items: "{{docker_servers}}"
+      job: "-ns rsync -a --delay-updates --timeout=120 -i --exclude=/.cache --chown=moderatorUI:moderatorUI rsync://{{item}}/ctf-audit/ /home/moderatorUI/ctf-audit/{{item}} >> /var/log/rsync-ctf-audit-{{item}}.log 2>&1"
+    with_items: "{{ groups['dockers'] }}"
 
   - name: Execute syspatch
     command: syspatch
