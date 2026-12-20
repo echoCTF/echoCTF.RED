@@ -812,6 +812,18 @@
     tags:
       - nginx-prometheus-exporter
 
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/wsserver.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% for i in range(academic_grouping | default(1) | int) %}
+        /var/log/scores_{{ i }}.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% endfor %}
+        /var/log/nginx-prometheus-exporter.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+
   - name: copy nstables script
     copy:
       src: ../files/nstables.sh

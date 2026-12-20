@@ -680,6 +680,21 @@
         stdout_logfile_maxbytes=0
         redirect_stderr=true
 
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% if vpn_role == 'gateway' %}
+        /var/log/echoctf-cron-index.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/echoctf-cron-instances.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/echoctf-cron-instances-pf.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% else %}
+        /var/log/supervisord-echoctf.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        {% endif %}
+        /var/log/echoctf-traffic.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+
   - name: Create watchdog folder
     command: install -d -m 1777 -o root /watch
 

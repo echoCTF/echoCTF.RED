@@ -545,6 +545,18 @@
       group: wheel
       mode: "0644"
 
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/easeprobe-supervisor.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/nfcapd-supervisor.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/memcached_exporter-supervisor.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/mysqld_exporter-supervisor.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/ovpn-probe-supervisor.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+
   - name: Enable services
     ansible.builtin.command: "rcctl enable {{ item }}"
     loop: [prometheus, node_exporter, snmp_exporter, grafana, supervisord]

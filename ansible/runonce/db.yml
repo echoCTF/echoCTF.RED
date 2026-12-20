@@ -473,6 +473,14 @@
         stdout_logfile_maxbytes=0
         redirect_stderr=true
 
+  - name: Rotate supervisord logs with newsyslog
+    blockinfile:
+      path: /etc/newsyslog.conf
+      marker: "# {mark} echoCTF supervisord logs"
+      block: |
+        /var/log/supervisord.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+        /var/log/watchdoger.log root:wheel 640 9999 10240 $D0 Z /var/run/supervisor/supervisord.pid SIGUSR2
+
   - name: Setting up sysctl.conf
     sysctl:
       name: "{{ item.key }}"
