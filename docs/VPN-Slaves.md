@@ -72,5 +72,5 @@
 
     ```
     #Ansible: Generate CRL
-    #*/1 * * * * /root/sources/backend/bin/ssl-generate-crl
+    #*/1 * * * * /opt/echoctf/backend/bin/ssl-generate-crl
     ```

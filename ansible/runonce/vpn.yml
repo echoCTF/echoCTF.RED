@@ -28,7 +28,7 @@
       - { name: interconnect_interface, prompt: "16/20. Interconnect interface?", default: "em1" }
       - { name: interconnect_interface_ip, prompt: "17/20. Interconnect interface IP?", default: "10.7.0.254" }
       - { name: admins_domain, prompt: "18/20. admin domain for TXT rules?", default: "admin.example.com" }
-      - { name: APP_DIR, prompt: "19/20. What is the platform installation folder?", default: "/root/sources" }
+      - { name: APP_DIR, prompt: "19/20. What is the platform installation folder?", default: "/opt/echoctf" }
       - { name: memc_port, prompt: "20/20. Memcached port?", default: "11211" }
     ansible_python_interpreter: /usr/local/bin/python3
     ansible_user: root
