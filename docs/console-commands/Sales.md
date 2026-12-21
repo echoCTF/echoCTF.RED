@@ -18,6 +18,12 @@ Import Stripe products and their prices.
 
 Usage: `./backend/yii sales/stripe-import-products`
 
+## Export products from Stripe
+Export the active products and their active prices from Stripe as a JSON catalog, in the format of `docs/stripe-catalog.example.json` that `sales/push-products` reads.
+Without a file name the catalog is printed to the standard output. Prices without a `lookup_key` get a suggested one (eg. `vip_month_eur_1000`). Tiered, metered and pay-what-you-want prices are skipped, and the skipped prices are printed to the standard error.
+
+Usage: `./backend/yii sales/export-products [file]`
+
 ## Delete Inactive
 Delete inactive subscriptions
 

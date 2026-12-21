@@ -22,6 +22,8 @@ class CronController extends Controller
     return [
       // ./backend/yii sales/push-products catalog.json [dryRun] [prune]
       'push-products' => PushProductsAction::class,
+      // ./backend/yii sales/export-products [file]
+      'export-products' => ExportProductsAction::class,
       // ./backend/yii sales/pull-cancellations [dryRun]
       'pull-cancellations' => PullCancellationsAction::class,
     ];
