@@ -2,7 +2,7 @@
   <?php \app\widgets\Card::begin([
     'header' => 'header-icon',
     'type' => 'card-stats',
-    'icon' => '<img src="/images/' . $model->shortcode . '.svg" width="50px">',
+    'icon' => '<img src="' . \yii\helpers\Html::encode($model->iconUrl) . '" width="50px">',
     'color' => 'rose',
     'encode' => false,
     'title' => '<b>' . $model->htmlOptions('title') . '</b>',
