@@ -87,6 +87,7 @@ table <local> { 127.0.0.1 }
 
 http protocol "https" {
     tls keypair svc.example.com
+    match request header set "X-Forwarded-Proto" value "https"
     pass
 }
 

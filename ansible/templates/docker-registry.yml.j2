@@ -13,9 +13,11 @@ http:
   addr: {{registry.ip}}:{{registry.port}}
   headers:
     X-Content-Type-Options: [nosniff]
+{% if not (registry_relayd | default(false) | bool) %}
   tls:
     certificate: /etc/nginx/{{myname}}-server.crt
     key: /etc/nginx/{{myname}}-server.key
+{% endif %}
 #auth:
 #  htpasswd:
 #    realm: basic-realm
