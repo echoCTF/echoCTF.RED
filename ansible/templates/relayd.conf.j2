@@ -1,0 +1,13 @@
+table <registry> { {{ '127.0.0.1' if registry.ip == '0.0.0.0' else registry.ip }} }
+
+http protocol "https" {
+    tls keypair {{myname}}
+    match request header set "X-Forwarded-Proto" value "https"
+    pass
+}
+
+relay "registry" {
+    listen on 0.0.0.0 port 443 tls
+    protocol "https"
+    forward to <registry> port {{registry.port}}
+}

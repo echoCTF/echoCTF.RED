@@ -7,5 +7,7 @@ registry_bind_ip: "0.0.0.0"
 registry_bind_port: "5000"
 registry_targets_if: if0
 registry_targets_cidr: 10.0.0.100/24
+## Uncomment to terminate TLS on relayd (443) and run the registry as plain http behind it
+#registry_relayd: true
 
 interconnect_interface_ip: "10.0.0.100"

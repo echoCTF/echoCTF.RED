@@ -132,7 +132,7 @@
       content: "{{item.content|default(omit)}}"
     with_items:
       - { dest: "/etc/pf.conf", src: "../files/pf.conf"}
-      - { dest: "/etc/service.pf.conf", content: "pass quick from <administrators> label \"administrators\"\nanchor \"dynamic\"\npass quick inet proto tcp from <service_clients> to port {{registry_bind_port}} label \"service_clients\"\n"}
+      - { dest: "/etc/service.pf.conf", content: "pass quick from <administrators> label \"administrators\"\nanchor \"dynamic\"\npass quick inet proto tcp from <service_clients> to port {{ 443 if registry_relayd | default(false) | bool else registry_bind_port }} label \"service_clients\"\n"}
       - { dest: "/etc/service_clients.conf", content: "{{registry_targets_cidr}}\n"}
 
   - name: Dump administrators PF table (if exists)
@@ -252,6 +252,34 @@
     - "rcctl -f stop httpd"
     - "/sbin/pfctl -a dynamic -Fr"
     - "chmod +r /etc/nginx/{{myname}}-server.key"
+
+  - name: Install relayd keypair from the acme certificate
+    copy:
+      src: "{{item.src}}"
+      dest: "{{item.dest}}"
+      remote_src: yes
+      owner: root
+      group: wheel
+      mode: "{{item.mode}}"
+    with_items:
+      - { src: "/etc/nginx/{{myname}}-server.crt", dest: "/etc/ssl/{{myname}}.crt", mode: "0444" }
+      - { src: "/etc/nginx/{{myname}}-server.key", dest: "/etc/ssl/private/{{myname}}.key", mode: "0400" }
+    when: registry_relayd | default(false) | bool
+
+  - name: Create /etc/relayd.conf
+    template:
+      src: "{{playbook_dir}}/../templates/relayd.conf.j2"
+      dest: "/etc/relayd.conf"
+      owner: root
+      group: wheel
+      mode: "0600"
+    when: registry_relayd | default(false) | bool
+
+  - name: Enable and restart relayd
+    shell: |
+      rcctl enable relayd ;
+      rcctl restart relayd
+    when: registry_relayd | default(false) | bool
 
   - name: Configure targets interface
     lineinfile:
