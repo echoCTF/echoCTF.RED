@@ -573,7 +573,7 @@ class AuditBundle
   {
     $stdout = '';
     $stderr = '';
-    $proc = @proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge(getenv(), ['PYTHONIOENCODING' => 'utf-8', 'PYTHONDONTWRITEBYTECODE' => '1']));
+    $proc = @proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge(getenv(), ['PYTHONIOENCODING' => 'utf-8', 'PYTHONDONTWRITEBYTECODE' => '1', 'CTF_AUDIT_EXIT_WITH_PARENT' => '1']));
     if (!is_resource($proc)) {
       $stderr = 'failed to start ' . $argv[0];
       return -1;
