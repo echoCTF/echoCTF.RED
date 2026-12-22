@@ -170,6 +170,7 @@ $config = [
     ],
     'cache' => $cache,
     'session' => [
+      'class' => 'app\components\Session',
       'name' => 'red',
       'timeout' => 3600 * 12,
       'cookieParams' => [
