@@ -272,7 +272,6 @@ http {
             log_not_found off;
             limit_rate_after 4m;
             limit_rate 512k;
-            limit_conn perplayer_conn 10;
             expires 1M;
             add_header Cache-Control "public";
             add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;

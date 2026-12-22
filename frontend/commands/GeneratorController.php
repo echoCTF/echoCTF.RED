@@ -216,9 +216,13 @@ class GeneratorController extends Controller
   }
 
   /**
-   * Generate participant avatars based on robohash
+   * Generate the avatars of players whose avatar is the default one, not set or missing on disk.
+   *
+   * @param $active 1 processes active players only, 0 all players
+   * @param $atomic 0 runs the whole generation in one database transaction
+   * @param $owner The system user that owns the generated avatars, (id or username)
    */
-  public function actionAvatar($active = true, $atomic = true)
+  public function actionAvatar($active = true, $atomic = true, $owner = null)
   {
     if (!$atomic) {
       echo "Starting transaction\n";
@@ -238,6 +242,8 @@ class GeneratorController extends Controller
           if (gettype($image) == "object" && get_class($image) == "GdImage") {
             imagepng($image, $dst_img);
             imagedestroy($image);
+            if ($owner !== null)
+              chown($dst_img, $owner);
             $player->profile->avatar = $player->profile->id . '.png';
             $player->profile->save(false);
           }
