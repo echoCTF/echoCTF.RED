@@ -80,7 +80,7 @@ if (!Yii::$app->user->isGuest) {
               <div class="card-body">
                 <div class="row">
                   <div class="col">
-                    <h5 class="card-title text-uppercase text-muted mb-0">Connected players</h5>
+                    <h5 class="card-title text-uppercase text-muted mb-0"><?= Html::a('Connected players', ['/activity/ws-player/index']) ?></h5>
                     <span class="h2 font-weight-bold mb-0"><?= $wsCount === null ? 'n/a' : number_format($wsCount['players']) ?></span>
                   </div>
                   <div class="col-auto">
