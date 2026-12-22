@@ -10,10 +10,13 @@ Usage: `./frontend/yii generator/sitemap [profiles] [baseurl]`
 * `profiles` is optional parameter, if present it activates profile links inclusion into the sitemap
 * `baseurl` takes the base url for all the links that will be produced defaults to `https://echoctf.red/`
 
-## avatar
-(Re-)Generate robohash avatars for all players
+## avatar($active=1,$atomic=1,$owner=null)
+Generate the avatars of players whose avatar is the default one, not set or missing on disk.
 
-Usage: `./frontend/yii generator/avatar`
+Usage: `./frontend/yii generator/avatar [active] [atomic] [owner]`
+* `active` optional, `1` processes active players only, `0` all players
+* `atomic` optional, `0` runs the whole generation in one database transaction
+* `owner` optional user id or username to change the ownership of the generated images
 
 ## auth-keys
 Populate players with empty `auth_key` field
