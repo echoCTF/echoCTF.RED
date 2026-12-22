@@ -19,6 +19,7 @@ use app\modules\activity\models\SpinQueue;
 use app\modules\activity\models\Headshot;
 use Docker\API\Model\AuthConfig;
 use app\modules\infrastructure\models\DockerInstance;
+use app\modules\infrastructure\models\DockerContainer;
 use \yii\helpers\Html as H;
 use app\components\WebhookTrigger as Webhook;
 use yii\base\UserException;
@@ -91,6 +92,16 @@ class Target extends TargetAR
       $targetVariables[] = sprintf("%s=%s", $var->key, $var->val);
     $containerConfig->setEnv($targetVariables);
     $containerConfig->setHostConfig($hostConfig);
+
+    $dc = new DockerContainer($this);
+    $labels = $dc->getMergedLabels();
+    if (!empty($labels)) {
+      $containerConfig->setLabels($labels);
+    }
+    $healthConfig = $dc->getHealthConfig();
+    if ($healthConfig !== null) {
+      $containerConfig->setHealthcheck($healthConfig);
+    }
 
     $containerCreateResult = $docker->containerCreate($containerConfig, ['name' => $this->name]);
     $docker->containerStart($containerCreateResult->getId());
