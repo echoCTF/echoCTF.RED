@@ -46,6 +46,8 @@ class AuditController extends Controller
    */
   public function actionImport()
   {
+    // lowest priority for this process and the analysis tools it starts (they inherit it), so a long import never starves the web
+    proc_nice(19);
     if (AuditBundle::toolsPath() === '') {
       $this->stderr("audit_tools_path is not set, set it on the configure page\n");
       return ExitCode::CONFIG;
@@ -163,6 +165,8 @@ class AuditController extends Controller
     if ($pair !== null) {
       $pair->updateAttributes(['stale' => 0]);
     }
+    $began = time();
+    $this->stdout("$name: merging " . count($bundles) . " bundles: " . implode(' ', $bundles) . "\n");
     $ignore = AuditTargetIgnore::forTarget($targetId);
     $startMs = AuditTargetIgnore::startMs($targetId);
     $result = AuditBundle::analyzeMerged($bundles, $error, $ignore, $startMs);
@@ -197,7 +201,7 @@ class AuditController extends Controller
     if (array_diff($now, $ids) || array_diff($ids, $now)) {
       $pair->updateAttributes(['stale' => 1]);
     }
-    $this->stdout(sprintf("%s: %d sessions, score %d %s\n", $name, $pair->sessions, $pair->score, $pair->verdict));
+    $this->stdout(sprintf("%s: %d sessions, score %d %s (%ds)\n", $name, $pair->sessions, $pair->score, $pair->verdict, time() - $began));
     return true;
   }
 
