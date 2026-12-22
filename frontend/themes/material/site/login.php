@@ -17,7 +17,7 @@ $this->registerCss('
 ?>
 <div class="site-login">
   <div class="body-content">
-    <div class="row">
+    <div class="row d-flex justify-content-center">
       <div class="col-lg-8">
         <div class="card bg-dark" style="border:1px solid rgba(148,193,31,.3);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden">
           <div class="row no-gutters">

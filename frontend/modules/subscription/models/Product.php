@@ -107,4 +107,14 @@ class Product extends \yii\db\ActiveRecord
   {
     return json_decode($this->metadata);
   }
+
+  /**
+   * Icon URL from the metadata `icon` key, else /images/{shortcode}.svg
+   *
+   * @return string
+   */
+  public function getIconUrl()
+  {
+    return $this->metadataObj->icon ?? '/images/' . $this->shortcode . '.svg';
+  }
 }

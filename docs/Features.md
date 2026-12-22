@@ -327,6 +327,7 @@ The list of features supported by the platform is really massive, the complete l
     - Import Stripe products and prices (`stripe-import-products`)
     - Import Stripe payments and refunds (`stripe-import-payments`, `stripe-import-refunds`)
     - Push a JSON product catalog to Stripe with automatic price versioning and dry run mode (`push-products`)
+    - Export the active Stripe products and prices as a JSON catalog in the `push-products` format (`export-products`)
     - Generate the promo codes of the campaigns that wait for the crontab (`generate-pending-promo`)
   - Promo operations (`promo`)
     - Generate the single use Stripe promotion codes of a promo campaign (`generate`)

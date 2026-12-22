@@ -63,6 +63,10 @@ We assume you have a stripe account already configured for your business.
     - Successful payments
     - Refunds
 
+## Export products
+
+To save the active products and prices of Stripe as a JSON catalog (the format of `docs/stripe-catalog.example.json`, read by `sales/push-products`) run `./backend/yii sales/export-products catalog.json`, without the file name the catalog is printed to the standard output. See [Sales commands](console-commands/Sales.md#export-products-from-stripe).
+
 ## Cancellation reasons
 
 Stripe only asks for a reason when a player cancels through the Stripe customer portal, so the reasons come from the portal settings.

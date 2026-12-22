@@ -1,7 +1,7 @@
 <div class="col-xl-5 col-lg-5 col-md-6 col-sm-6 d-flex mb-5">
   <div class="pricingTable rounded w-100 <?= $model->htmlOptions('class') ?>">
     <div class="pricingTable-header">
-      <h3 class="title"><img src="/images/<?= $model->shortcode ?>.svg" width="50px"> <?= $model->htmlOptions('title') ?></h3>
+      <h3 class="title"><img src="<?= \yii\helpers\Html::encode($model->iconUrl) ?>" width="50px"> <?= $model->htmlOptions('title') ?></h3>
     </div>
     <ul class="pricing-content">
       <?= $model->perks ?>

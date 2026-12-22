@@ -21,7 +21,7 @@ $subscription = Yii::$app->getModule('subscription');
     <?php \app\widgets\Card::begin([
       'header' => 'header-icon',
       'type' => 'card-stats reverse',
-      'icon' => Html::img('/images/'.$subscription->product->shortcode.'.png', ['style' => 'width: 50px; height: 50px']),
+      'icon' => Html::img($subscription->product->iconUrl, ['style' => 'width: 50px; height: 50px']),
       'encode' => false,
       'color' => 'danger',
       'title' => '<b>' . $subscription->product->name . '</b>',
