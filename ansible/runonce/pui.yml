@@ -731,6 +731,7 @@
     with_items:
       - { name: "Generate all player badges", minute: "*", hour: "*/6",       job: "-ns frontend generator/all-badges participantUI >> /var/log/cron/all-badges.log" }
       - { name: "Generate player badges", minute: "*/5",                       job: "-ns frontend generator/badges participantUI >> /var/log/cron/badges.log" }
+      - { name: "Generate missing player avatars", minute: "*/30",              job: "-ns frontend generator/avatar 1 1 participantUI >>/var/log/cron/avatar.log" }
       - { name: "Generate target thumbnails", minute: "*/5",                   job: "-ns frontend generator/target-thumbnails >> /var/log/cron/target-thumbnails.log" }
       - { name: "Generate target social images", minute: "*/32",               job: "-ns frontend generator/target-social-images >>/var/log/cron/target-social-images.log" }
       - { name: "Generate local routes file", minute: "*/30",                  job: "-ns frontend generator/routes >>/var/log/cron/routes.log" }
