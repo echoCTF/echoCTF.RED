@@ -82,8 +82,8 @@ class TeamStream extends TeamStreamAR
 
   public function getAbuseMessage()
   {
-    $prefix=sprintf("<img src='%s' class='rounded' width='25px'> <b><code>%s</code></b> %s",
-      Url::to('//'.Yii::$app->sys->offense_domain.'/images/avatars/team/'.$this->team_id.'.png'),
+    $prefix=sprintf("<img src='%s' class='rounded' width='25px'> <b>%s</b> %s",
+      Url::to('//'.Yii::$app->sys->offense_domain.'/images/avatars/team/'.Html::encode($this->team->logo ?: '../../team_player.png')),
       Html::encode($this->team->name),
       $this->icon);
 

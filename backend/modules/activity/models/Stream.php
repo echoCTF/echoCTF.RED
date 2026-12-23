@@ -89,16 +89,16 @@ class Stream extends StreamAR
   {
     if ($this->player->teamPlayer) {
       $prefix = sprintf(
-        "<img src='%s' class='rounded' width='25px'> <b><code>%s</code></b> %s",
-        Url::to('//' . Yii::$app->sys->offense_domain . '/images/avatars/team/' . Html::encode($this->player->teamPlayer->team_id . '.png')),
+        "<img src='%s' class='rounded' width='25px'> <b>%s</b> %s",
+        Url::to('//' . Yii::$app->sys->offense_domain . '/images/avatars/team/' . Html::encode($this->player->teamPlayer->team->logo ?: '../../team_player.png')),
         Html::encode($this->player->teamPlayer->team->name),
         $this->icon
       );
     } else {
       $prefix = sprintf(
-        "<img src='%s' class='rounded' width='25px'> <b><code>%s</code></b> %s",
-        Url::to('//' . Yii::$app->sys->offense_domain . '/images/avatars/' . Html::encode($this->player_id . '.png')),
-        Html::encode($this->player->username),
+        "<img src='%s' class='rounded' width='25px'> <b>%s</b> %s",
+        Url::to('//' . Yii::$app->sys->offense_domain . '/images/avatars/' . Html::encode($this->player->profile->avtr)),
+        $this->player->profile->link,
         $this->icon
       );
     }
