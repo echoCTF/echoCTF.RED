@@ -202,6 +202,7 @@ Alternatively, instead of DSN the following keys can be used
 
 ## Player Specific
 
+* `academic_N`, `academic_Nlong`, `academic_Nshort`, `academic_Nicon` and `academic_grouping` are populated from the `grouping` table (backend, Frontend, Groupings)
 * `academic_Nlong` Name for academic value `N` (starting at 0)
 * `academic_Nshort` Short name for academic value `N` (starting at 0)
 * `academic_Nicon` An icon name associated with this academic grouping (starting at 0)
