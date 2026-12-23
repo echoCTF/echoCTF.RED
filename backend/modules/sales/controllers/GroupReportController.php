@@ -108,12 +108,8 @@ class GroupReportController extends \app\components\BaseController
    */
   protected function groupNames()
   {
-    // group 0 always exists, the others are 1 to academic_grouping - 1
-    $names = [];
-    for ($i = 0; $i < max(1, intval(Yii::$app->sys->academic_grouping)); $i++) {
-      $names[$i] = (string) Yii::$app->sys->{'academic_' . $i . 'short'};
-    }
-    return $names;
+    // group 0 always exists
+    return \app\modules\frontend\models\Grouping::shortNames() ?: [0 => ''];
   }
 
   /**

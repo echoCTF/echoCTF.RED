@@ -94,7 +94,7 @@ class GroupingLimit extends \yii\db\ActiveRecord
       [['warning_template', 'full_template'], 'in', 'range' => array_keys(static::templateNames())],
       [['message'], 'string', 'max' => 1000],
       [['grouping'], 'required'],
-      [['grouping'], 'integer', 'min' => 0, 'max' => 127],
+      [['grouping'], 'integer', 'min' => 0, 'max' => 32767],
       [['grouping'], 'unique'],
       [['product_id'], 'string', 'max' => 40],
       [['max_players'], 'integer', 'min' => 0],

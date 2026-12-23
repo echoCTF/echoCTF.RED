@@ -56,7 +56,7 @@ class GroupingFilter extends \yii\db\ActiveRecord
       [['name'], 'string', 'max' => 255],
       [['filter'], 'in', 'range' => array_keys(self::filterTypes())],
       [['value'], 'string', 'max' => self::VALUE_MAX_LENGTH],
-      [['grouping'], 'integer', 'min' => 0, 'max' => 127],
+      [['grouping'], 'integer', 'min' => 0, 'max' => 32767],
       [['priority'], 'integer'],
       [['priority'], 'default', 'value' => 0],
     ];

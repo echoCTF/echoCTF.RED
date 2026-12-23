@@ -75,6 +75,7 @@ The list of features supported by the platform is really massive, the complete l
   - Configurable automatic cleanup of inactive, changed, deleted and rejected players
   - Configurable admins by player ID
   - Academic groupings of players and teams (configurable names, icons and number of groups)
+  - Group management in the backend, deleting a group moves its players and teams to group 0 and removes its filters, limit and news
   - Offense and defense player types
   - Player referrals
   - Player metadata

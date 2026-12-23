@@ -34,10 +34,7 @@ yii\bootstrap5\Modal::end();
         <div class="col-md-2"><?= $form->field($searchModel, 'min_players')->input('number', ['min' => 0]) ?></div>
         <div class="col-md-5"><?= $form->field($searchModel, 'skip_domains')->textarea(['rows' => 1, 'placeholder' => 'comma or newline separated, e.g. gmail.com']) ?></div>
         <?php if (intval(Yii::$app->sys->academic_grouping) > 0) :
-          $academics = [];
-          for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
-            $academics[$i] = Yii::$app->sys->{'academic_' . $i . 'short'};
-          } ?>
+          $academics = \app\modules\frontend\models\Grouping::shortNames(); ?>
           <div class="col-md-2"><?= $form->field($searchModel, 'academic')->dropDownList($academics, ['prompt' => 'Any']) ?></div>
         <?php endif; ?>
         <div class="col-md-2 d-flex align-items-center">

@@ -55,7 +55,7 @@ class News extends \yii\db\ActiveRecord
             [['created_at', 'updated_at'], 'safe'],
             [['mailed_at'], 'default', 'value' => null],
             [['mailed_at'], 'datetime', 'format' => 'php:Y-m-d H:i:s'],
-            [['grouping'], 'integer', 'min' => 0, 'max' => 127],
+            [['grouping'], 'integer', 'min' => 0, 'max' => 32767],
             [['grouping'], 'default', 'value' => null],
             [['title', 'category'], 'string', 'max' => 255],
             [['body'], 'string'],

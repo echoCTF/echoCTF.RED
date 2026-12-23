@@ -49,10 +49,7 @@ $duration = function ($seconds) use ($fmt) {
         <div class="col-md-2"><?= $form->field($searchModel, 'writeups')->dropDownList(['0' => 'Without writeups', '1' => 'With writeups'], ['prompt' => 'Any']) ?></div>
         <div class="col-md-2"><?= $form->field($searchModel, 'player_status')->dropDownList(\app\modules\frontend\models\Player::STATUSES, ['prompt' => 'Any']) ?></div>
         <?php if (intval(Yii::$app->sys->academic_grouping) > 0) :
-          $academics = [];
-          for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
-            $academics[$i] = Yii::$app->sys->{'academic_' . $i . 'short'};
-          } ?>
+          $academics = \app\modules\frontend\models\Grouping::shortNames(); ?>
           <div class="col-md-2"><?= $form->field($searchModel, 'player_academic')->dropDownList($academics, ['prompt' => 'Any']) ?></div>
         <?php endif; ?>
       </div>

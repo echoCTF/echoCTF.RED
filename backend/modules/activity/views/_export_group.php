@@ -14,8 +14,8 @@ if (intval(\Yii::$app->sys->academic_grouping) <= 0) {
   return;
 }
 $items = [];
-for ($i = 0; $i < intval(\Yii::$app->sys->academic_grouping); $i++) {
-  $items[$i] = $i . ': ' . \Yii::$app->sys->{'academic_' . $i . 'short'};
+foreach (\app\modules\frontend\models\Grouping::shortNames() as $i => $short) {
+  $items[$i] = $i . ': ' . $short;
 }
 echo Html::beginForm([$action], 'get', ['class' => 'd-inline-flex align-items-center gap-1']);
 echo Html::dropDownList('group', null, $items, ['class' => 'form-select form-select-sm w-auto']);
