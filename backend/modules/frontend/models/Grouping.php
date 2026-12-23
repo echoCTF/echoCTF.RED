@@ -105,7 +105,8 @@ class Grouping extends \yii\db\ActiveRecord
   /**
    * Inserts the groupings of the `academic_N` sysconfig keys that are not in
    * the table, keeping their id, and sets `academic_grouping` to the number of
-   * groupings. Groupings already in the table are not changed.
+   * groupings. An empty name is filled with the long name. Groupings already in
+   * the table are not changed.
    *
    * @return int the number of groupings imported
    */
@@ -124,6 +125,9 @@ class Grouping extends \yii\db\ActiveRecord
     }
     static::getDb()->transaction(function ($db) use ($rows) {
       foreach ($rows as $id => $attributes) {
+        if (($attributes['name'] ?? '') === '') {
+          $attributes['name'] = $attributes['long'] ?? '';
+        }
         $db->createCommand()->insert(static::tableName(), ['id' => $id] + $attributes)->execute();
       }
       (new static())->updateCount();

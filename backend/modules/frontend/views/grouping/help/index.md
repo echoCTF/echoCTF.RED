@@ -7,4 +7,4 @@ The fields are:
 Deleting a grouping moves its players and teams to group `0` and deletes its grouping filters, grouping limit and news. Group `0` cannot be deleted.
 
 Actions:
-* `Import from sysconfig`: Adds the groupings of the `academic_N` sysconfig keys whose ID is not in the list, keeping their ID. Groupings already in the list are not changed
+* `Import from sysconfig`: Adds the groupings of the `academic_N` sysconfig keys whose ID is not in the list, keeping their ID. An empty name is filled with the long name. Groupings already in the list are not changed

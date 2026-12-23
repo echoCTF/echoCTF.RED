@@ -5,6 +5,7 @@ use yii\db\Query;
 
 /**
  * Loads the groupings of the `academic_*` sysconfig keys into the `grouping` table.
+ * An empty name is filled with the long name.
  */
 class m261223_100200_load_groupings_from_sysconfig extends Migration
 {
@@ -20,7 +21,7 @@ class m261223_100200_load_groupings_from_sysconfig extends Migration
     for ($i = 0; $i < $count; $i++) {
       $this->insert('{{%grouping}}', [
         'id' => $i,
-        'name' => $val("academic_$i"),
+        'name' => $val("academic_$i") ?: $val("academic_{$i}long"),
         'long' => $val("academic_{$i}long"),
         'short' => $val("academic_{$i}short"),
         'icon' => $val("academic_{$i}icon"),
