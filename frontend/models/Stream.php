@@ -102,8 +102,9 @@ class Stream extends StreamAR
       );
     } else {
       $prefix = sprintf(
-        "<img src='/images/avatars/%s' class='rounded' width='25px'> <b>%s</b> %s",
+        "<img src='/images/avatars/%s' class='rounded %s' width='25px'> <b>%s</b> %s",
         Html::encode($this->player->profile->avtr),
+        RankFormatter::ordinalPlaceCss($this->player->profile->rank->id),
         $this->player->profile->link,
         $this->icon
       );
