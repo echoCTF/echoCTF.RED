@@ -12,19 +12,19 @@ trait ExportGroupsTrait
 {
   /**
    * Groups to export: only the one given in the `group` query parameter, or
-   * every group when it is absent. Group 0 always exists, the others are 1 to
-   * academic_grouping - 1.
+   * every group of the `grouping` table when it is absent. Group 0 always
+   * exists.
    * @return int[]
    * @throws \yii\web\NotFoundHttpException when the group does not exist
    */
   protected function exportGroups()
   {
-    $last = max(0, (int) Yii::$app->sys->academic_grouping - 1);
+    $ids = \app\modules\frontend\models\Grouping::ids() ?: [0];
     $group = Yii::$app->request->get('group');
     if ($group === null || $group === '') {
-      return range(0, $last);
+      return $ids;
     }
-    if (!ctype_digit((string) $group) || (int) $group > $last) {
+    if (!ctype_digit((string) $group) || !in_array((int) $group, $ids, true)) {
       throw new \yii\web\NotFoundHttpException('Unknown group.');
     }
     return [(int) $group];

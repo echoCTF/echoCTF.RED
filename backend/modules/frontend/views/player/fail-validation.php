@@ -98,7 +98,7 @@ yii\bootstrap5\Modal::end();
       [
         'attribute' => 'academic',
         'value' => 'academicShort',
-        'filter' => [0 => Yii::$app->sys->academic_0short, 1 => Yii::$app->sys->academic_1short, 2 => Yii::$app->sys->academic_2short],
+        'filter' => \app\modules\frontend\models\Grouping::shortNames(),
       ],
       [
         'attribute' => 'status',

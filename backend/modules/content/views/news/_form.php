@@ -8,8 +8,8 @@ use yii\widgets\ActiveForm;
 /* @var $form yii\widgets\ActiveForm */
 
 $groupings = [];
-for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
-  $groupings[$i] = $i . ': ' . Yii::$app->sys->{'academic_' . $i . 'short'};
+foreach (\app\modules\frontend\models\Grouping::shortNames() as $i => $short) {
+  $groupings[$i] = $i . ': ' . $short;
 }
 if ($model->grouping !== null && !isset($groupings[$model->grouping])) {
   $groupings[$model->grouping] = (string) $model->grouping;

@@ -22,8 +22,8 @@ class AcademicColumn extends \yii\grid\DataColumn
     }
     if (intval(\Yii::$app->sys->academic_grouping)>0) {
       $filter=[];
-      for ($i = 0; $i < intval(\Yii::$app->sys->academic_grouping); $i++) {
-        $filter[] = $i.': '.\Yii::$app->sys->{"academic_" . $i . "short"};
+      foreach (\app\modules\frontend\models\Grouping::shortNames() as $i => $short) {
+        $filter[$i] = $i.': '.$short;
       }
       $this->filter=$filter;
       $this->visible=true;

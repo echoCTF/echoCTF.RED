@@ -41,10 +41,7 @@ JS);
   <?php
   $offenderFilters = Html::activeDropDownList($searchModel, 'status', \app\modules\frontend\models\Player::STATUSES, ['prompt' => 'Any status', 'class' => 'form-select form-select-sm d-inline-block w-auto me-2']);
   if (intval(Yii::$app->sys->academic_grouping) > 0) {
-    $academics = [];
-    for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
-      $academics[$i] = Yii::$app->sys->{'academic_' . $i . 'short'};
-    }
+    $academics = \app\modules\frontend\models\Grouping::shortNames();
     $offenderFilters .= Html::activeDropDownList($searchModel, 'academic', $academics, ['prompt' => 'Any grouping', 'class' => 'form-select form-select-sm d-inline-block w-auto']);
   }
   ?>

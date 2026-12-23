@@ -8,8 +8,8 @@ use yii\widgets\ActiveForm;
 /** @var app\modules\frontend\models\GroupingLimit $model */
 
 $groupings = [];
-for ($i = 0; $i < intval(Yii::$app->sys->academic_grouping); $i++) {
-  $groupings[$i] = $i . ': ' . Yii::$app->sys->{'academic_' . $i . 'short'};
+foreach (\app\modules\frontend\models\Grouping::shortNames() as $i => $short) {
+  $groupings[$i] = $i . ': ' . $short;
 }
 if ($groupings && $model->grouping !== null && $model->grouping !== '' && !isset($groupings[$model->grouping])) {
   $groupings[$model->grouping] = (string) $model->grouping;
