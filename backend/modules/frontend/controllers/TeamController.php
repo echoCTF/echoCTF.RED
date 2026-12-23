@@ -196,7 +196,7 @@ class TeamController extends \app\components\BaseController
     $model = $this->findModel($id);
     $trans = Yii::$app->db->beginTransaction();
     try {
-      $model->updateAttributes(['academic' => ($model->academic + 1) % \Yii::$app->sys->academic_grouping]);
+      $model->updateAttributes(['academic' => \app\modules\frontend\models\Grouping::nextId($model->academic)]);
       foreach ($model->teamPlayers as $p) {
         $p->updateAttributes(['academic' => $model->academic]);
       }
