@@ -95,16 +95,16 @@ class Stream extends StreamAR
   {
     if (\Yii::$app->sys->team_required === true && $this->player->teamPlayer) {
       $prefix = sprintf(
-        "<img src='/images/avatars/team/%d.png' class='rounded' width='25px'> <b><code>%s</code></b> %s",
-        $this->player->team->id,
+        "<img src='/images/avatars/team/%s' class='rounded' width='25px'> <b>%s</b> %s",
+        Html::encode($this->player->team->validLogo),
         Html::encode($this->player->team->name),
         $this->icon
       );
     } else {
       $prefix = sprintf(
-        "<img src='/images/avatars/%d.png' class='rounded' width='25px'> <b><code>%s</code></b> %s",
-        $this->player_id,
-        Html::encode($this->player->username),
+        "<img src='/images/avatars/%s' class='rounded' width='25px'> <b>%s</b> %s",
+        Html::encode($this->player->profile->avtr),
+        $this->player->profile->link,
         $this->icon
       );
     }
