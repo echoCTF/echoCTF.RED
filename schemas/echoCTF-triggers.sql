@@ -1043,6 +1043,15 @@ CREATE TRIGGER `tau_ws_token` AFTER UPDATE ON `ws_token` FOR EACH ROW
   END IF;
 END ;;
 
+DROP TRIGGER IF EXISTS tad_ws_token ;;
+CREATE TRIGGER `tad_ws_token` AFTER DELETE ON `ws_token` FOR EACH ROW
+  thisBegin:BEGIN
+  IF (@TRIGGER_CHECKS = FALSE) THEN
+      LEAVE thisBegin;
+  END IF;
+  UPDATE ws_token_history SET deleted_at=NOW() WHERE token=OLD.token AND player_id<=>OLD.player_id AND deleted_at IS NULL;
+END ;;
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
