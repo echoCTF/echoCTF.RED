@@ -1154,3 +1154,35 @@ pre code.hljs {
   overflow-wrap: anywhere;
   border-radius: 4px;
 }
+
+/* Dashboard news */
+.news-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.news-icon {
+  flex: 0 0 auto;
+  margin-right: 14px;
+}
+
+.news-icon img {
+  width: 48px;
+  height: 48px;
+}
+
+.news-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.news-date {
+  color: #999;
+  font-size: .65em;
+  white-space: nowrap;
+}
+
+#dashboardNews [data-key] + [data-key] .news-item {
+  border-top: 1px solid #444;
+  padding-top: 14px;
+}

@@ -35,7 +35,7 @@ class MaterialAsset extends AssetBundle
     'css/google-fonts.css?v=1.0.1',
     ['css/all.min.css?v=1.0.0', 'defer' => 'defer'],
     'css/material-dashboard.css?v=1.0.0',
-    'css/material.css?v=1.0.1',
+    'css/material.css?v=1.0.2',
   ];
 
   public $js = [
