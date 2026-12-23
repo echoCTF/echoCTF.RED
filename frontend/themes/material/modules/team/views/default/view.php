@@ -180,7 +180,7 @@ $class = 'text-bold';
             <p class="small">
               <center>
                 <?php if (intval($team->getTeamPlayers()->count()) < Yii::$app->sys->members_per_team && !Yii::$app->user->identity->team && !$team->locked && $team->inviteOrCreate && !$team->inviteonly) : ?>
-                  <?= Html::a('Join Team', ['/team/default/join', 'token' => $team->inviteOrCreate->token], ['class' => 'btn block btn-primary text-dark text-bold orbitron', 'data-method' => 'POST', 'data' => ['confirm' => 'You are about to join this team. Your membership will have to be confirmed by the team captain.', 'method' => 'POST']]) ?>
+                  <?= \app\widgets\PostButton::widget(['label' => 'Join Team', 'url' => ['/team/default/join', 'token' => $team->inviteOrCreate->token], 'options' => ['class' => 'btn block btn-primary text-dark text-bold orbitron', 'data-confirm' => 'You are about to join this team. Your membership will have to be confirmed by the team captain.']]) ?>
                 <?php endif; ?>
               </center>
             </p>

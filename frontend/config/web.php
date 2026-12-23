@@ -170,12 +170,13 @@ $config = [
     ],
     'cache' => $cache,
     'session' => [
+      'class' => 'app\components\Session',
       'name' => 'red',
       'timeout' => 3600 * 12,
       'cookieParams' => [
         'secure' => YII_ENV_DEV ? false : true,
         'sameSite' => 'Lax',
-        'lifetime' => 3600 * 12,
+        'lifetime' => 0,
         'httpOnly' => true
       ],
     ],
