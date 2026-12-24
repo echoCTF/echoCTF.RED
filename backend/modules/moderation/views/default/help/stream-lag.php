@@ -9,6 +9,9 @@ Lists stream entries with the time gap to the previous entry. Each row shows one
 * `Points`: The points the entry carried
 * `Seconds Since Last`: The gap in seconds to the previous entry, empty for the oldest entry
 
+### Actions
+* `Create Stream`, view, update and delete work on the entry in Activity / Stream
+
 ### Notes
 * Entries come ordered by newest `ID` first. Sort by `Seconds Since Last` to bring the biggest gaps on top.
 * A long gap means the stream went quiet for that long, a run of near zero values means several entries landed at once.

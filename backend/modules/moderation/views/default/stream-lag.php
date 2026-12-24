@@ -24,7 +24,7 @@ yii\bootstrap5\Modal::end();
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Create Stream', ['create'], ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Create Stream', ['/activity/stream/create'], ['class' => 'btn btn-success']) ?>
     </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
@@ -47,7 +47,7 @@ yii\bootstrap5\Modal::end();
             'points',
             'seconds_since_last',
 
-            ['class' => 'yii\grid\ActionColumn'],
+            ['class' => 'yii\grid\ActionColumn', 'controller' => '/activity/stream'],
         ],
     ]);?>
     <?php \yii\widgets\Pjax::end(); ?>

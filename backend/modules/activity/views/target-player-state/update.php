@@ -9,7 +9,7 @@ $this->title = Yii::t('app', 'Update Target Player State: {name}', [
     'name' => $model->id,
 ]);
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Target Player States'), 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id, 'player_id' => $model->player_id]];
+$this->params['breadcrumbs'][] = ['label' => $model->id];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Update');
 ?>
 <div class="target-player-state-update">
