@@ -2,6 +2,7 @@
 
 namespace app\modules\frontend\controllers;
 
+use Yii;
 use app\modules\frontend\models\PlayerMetadata;
 use app\modules\frontend\models\PlayerMetadataSearch;
 use yii\web\Controller;

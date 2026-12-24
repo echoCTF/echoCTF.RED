@@ -2,6 +2,7 @@
 
 namespace app\modules\activity\controllers;
 
+use Yii;
 use app\modules\activity\models\WsTokenHistory;
 use app\modules\activity\models\WsTokenHistorySearch;
 use app\components\BaseController;

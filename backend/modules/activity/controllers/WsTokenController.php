@@ -2,6 +2,7 @@
 
 namespace app\modules\activity\controllers;
 
+use Yii;
 use app\modules\activity\models\WsToken;
 use app\modules\activity\models\WsTokenSearch;
 use app\components\BaseController;

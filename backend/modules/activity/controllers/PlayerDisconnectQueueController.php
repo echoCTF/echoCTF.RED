@@ -2,6 +2,7 @@
 
 namespace app\modules\activity\controllers;
 
+use Yii;
 use app\modules\activity\models\PlayerDisconnectQueue;
 use app\modules\activity\models\PlayerDisconnectQueueSearch;
 use app\components\BaseController;

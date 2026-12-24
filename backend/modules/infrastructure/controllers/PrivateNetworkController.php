@@ -2,6 +2,7 @@
 
 namespace app\modules\infrastructure\controllers;
 
+use Yii;
 use app\modules\infrastructure\models\PrivateNetwork;
 use app\modules\infrastructure\models\PrivateNetworkSearch;
 use app\components\BaseController;
