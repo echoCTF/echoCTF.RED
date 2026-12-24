@@ -113,7 +113,7 @@ class BaseController extends \yii\web\Controller
 
   protected function getEventBetweenStartEnd()
   {
-    return \Yii::$app->sys->event_start !== false && (time() < \Yii::$app->sys->event_start || time() > \Yii::$app->sys->event_end);
+    return \Yii::$app->sys->event_start !== false && (time() < \Yii::$app->sys->event_start || (\Yii::$app->sys->event_end !== false && time() > \Yii::$app->sys->event_end));
   }
 
   protected function getTeamsRequired()
