@@ -145,7 +145,7 @@ UPDATE player_spin SET counter=0, perday=3 WHERE player_id=<PLAYER_ID>;
 3. Wait about 10 seconds, then check that the connection is registered:
 
    ```sql
-   SELECT player_id, INET_NTOA(vpn_local_address) AS vpn_ip FROM player_last WHERE id=<PLAYER_ID>;
+   SELECT id, INET_NTOA(vpn_local_address) AS vpn_ip FROM player_last WHERE id=<PLAYER_ID>;
    ```
 
    **Expected:** `vpn_ip` is filled in. Powering up and rebooting don't work without it.

@@ -3,7 +3,7 @@ The following document covers some examples on testing a variety of platform asp
 
 
 ## `echoctf_updown_mysql.sh` script
-Needs `findings-federated.sql` functions `VPN_LOGIN()`/`VPN_LOGOUT()`/`get_player_pf_networks()`. Also modify the top values with your memcache, db and username password for the database.
+Needs `findingsd-federated.sql` functions `VPN_LOGIN()`/`VPN_LOGOUT()`/`get_player_pf_networks()`. Also modify the top values with your memcache, db and username password for the database.
 
 ```bash
 common_name=1 ifconfig_pool_remote_ip=10.10.0.23 untrusted_ip=1.1.1.1 script_type="client-connect" bash contrib/echoctf_updown_mysql.sh
@@ -15,10 +15,10 @@ common_name=1 ifconfig_pool_remote_ip=10.10.0.23 untrusted_ip=1.1.1.1 script_typ
 * `untrusted_ip`: Remote IP
 * `script_type`: Type of execution (`client-connect` or `client-disconnect`)
 
-After run you should see output at /tmp/updown.log (on OpenBSD this will execute the `pfctl` commands for table creations).
+After run you should see output at /tmp/openvpn-updown.log (on OpenBSD this will execute the `pfctl` commands for table creations).
 
 ## VPN connections per IP limit
-Needs the `vpn_ip_limit` sysconfig key set to a number greater than `0` and the `vpn_ip_whitelist` and `player_vpn_allowance` federated tables from `findings-federated.sql`. Connect two players from the same remote IP, the second one should be rejected with `IPLIMIT` and receive a websocket notification (sent by `echoctf_updown_mysql.sh` using `backend player/ws-notify`).
+Needs the `vpn_ip_limit` sysconfig key set to a number greater than `0` and the `vpn_ip_whitelist` and `player_vpn_allowance` federated tables from `findingsd-federated.sql`. Connect two players from the same remote IP, the second one should be rejected with `IPLIMIT` and receive a websocket notification (sent by `echoctf_updown_mysql.sh` using `backend player/ws-notify`).
 
 ```bash
 common_name=1 ifconfig_pool_remote_ip=10.10.0.23 untrusted_ip=1.1.1.1 script_type="client-connect" bash contrib/echoctf_updown_mysql.sh

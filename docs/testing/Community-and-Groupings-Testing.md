@@ -9,7 +9,7 @@ Form fields that are not mentioned stay empty or at their default.
     1. Name: `Test Group`
     2. Short name: `test`
 * [ ] Press its envelope button and copy the link from Grouping Invites.
-* [ ] Open the link logged out and register. The new player is in the grouping.
+* [ ] Open the link logged out, press `Register`, tick `I understand` and sign up. The new player is in the grouping.
     1. Username: `testnew`
     2. Email: `testnew@<your domain>`
     3. Password: `TestPass123`
@@ -18,7 +18,7 @@ Form fields that are not mentioned stay empty or at their default.
 * [ ] Grouping Limits: create a limit of `2` for the grouping.
     1. Grouping: `3: test`
     2. Max players: `2`
-* [ ] Open the envelope button link that `testnew` and B used, this time as C: it says the group is full.
+* [ ] Open the envelope button link that `testnew` and B used, this time as C: it says `Test Group is full or expired, so you cannot join it.`
 * [ ] Grouping Invites: create a single use link, use it once, open it again: it is refused.
     1. Delete the Grouping Limit first.
     2. Grouping: `Test Group`
@@ -46,7 +46,7 @@ Form fields that are not mentioned stay empty or at their default.
     6. Interval Count: `1`
 * [ ] Backend, Sales, Subscriptions: create one for A with price `price_community`, `Active` checked.
     1. Player ID: A
-    2. Subscription ID: `sub_community`
+    2. Subscription ID: `sub_vip`
     3. Price ID: `price_community`
     4. Active: checked
     5. Starting: `2026-12-24 00:00:00`
@@ -57,7 +57,7 @@ Form fields that are not mentioned stay empty or at their default.
 * [ ] Check: A's team is deleted.
 * [ ] Backend, Frontend, Groupings, Grouping Limits: edit A's grouping and save.
     1. Max players: `9`
-* [ ] Backend, Sales, Subscriptions: edit `sub_community` and save.
+* [ ] Backend, Sales, Subscriptions: edit the subscription of A and save.
     1. Ending: `2027-03-01 00:00:00`
 * [ ] Backend, Frontend, Groupings, Grouping Limits: check that `Max players` for A's grouping is still `9`.
 * [ ] Backend, Frontend, Groupings, Grouping Limits: edit A's grouping again and save.
