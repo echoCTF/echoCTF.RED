@@ -10,6 +10,6 @@ The system users require the details
 * `Status`: One of Active, Inactive, Deleted
 * `Created at`/`Updated at`: Timestamps of creation and last update for the account
 * `Verification token` (optional): The token to be used to verify the account
-* `Admin`: Flag for wether this user is super admin (access to update/delete operations)
+* `Admin`: Flag for whether this user is super admin (access to update/delete operations)
 
 **NOTE**: These users are also allowed to manipulate platform parameters through the REST API with the use of their AuthKey as authentication token.

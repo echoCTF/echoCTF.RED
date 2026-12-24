@@ -21,7 +21,7 @@ class MailAction extends \yii\base\Action
   */
   public function run(int $id, $baseURL = "https://echoctf.red/activate/")
   {
-    // Get innactive players
+    // Get inactive players
     $player = $this->controller->findModel($id);
     if ($player->status == 10) {
       \Yii::$app->getSession()->setFlash('warning', Yii::t('app', 'Player already active skipping mail.'));

@@ -23,7 +23,7 @@ use app\widgets\sleifer\autocompleteAjax\AutocompleteAjax;
         'multiple' => false,
         'url' => ['/frontend/player/ajax-search'],
         'options' => ['placeholder' => 'Find player by email, username, id or profile.']
-    ])->hint('The player that will appear as reffered.');  ?>
+    ])->hint('The player that will appear as referred.');  ?>
 
     <div class="form-group">
         <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>

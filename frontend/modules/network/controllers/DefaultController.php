@@ -83,7 +83,7 @@ class DefaultController extends \app\components\BaseController
     try {
       $network = $this->findModel($id);
       if (Yii::$app->user->isGuest && !$network->guest)
-        throw new UserException("Network is not pubic");
+        throw new UserException("Network is not public");
     } catch (\Throwable $e) {
       return $this->redirect(['/']);
     }

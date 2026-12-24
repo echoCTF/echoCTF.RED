@@ -27,7 +27,7 @@ use app\modules\gameplay\models\Challenge;
 
     <?= $form->field($model, 'code')->textInput(['maxlength' => true])->hint('The answer to the question in the form of a treasure/flag to be claimed (the format should be described on the description of the question or the challenge e.g. "C#1Q#2 answer")') ?>
 
-    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed questions by weight in asceding order (default to 0 for all questions)') ?>
+    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed questions by weight in ascending order (default to 0 for all questions)') ?>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

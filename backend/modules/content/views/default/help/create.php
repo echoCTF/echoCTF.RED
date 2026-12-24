@@ -1,1 +1,1 @@
-<p>Comming soon...</p>
+<p>Coming soon...</p>

@@ -18,7 +18,7 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'message')->textarea(['rows' => 6])->hint('Detailed body for the objective in raw HTML') ?>
 
-    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed objectives by weight in asceding order') ?>
+    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed objectives by weight in ascending order') ?>
 
 
     <div class="form-group">

@@ -789,7 +789,7 @@ class ConfigureForm extends Model
       'api_target_instances_timeout' => 'API Target Instance timeout',
       'api_target_spin_timeout' => 'API Target Spin timeout',
       'api_target_spawn_timeout' => 'API Target spawn timeout',
-      'player_delete_inactive_after' => 'Delete innactive players after',
+      'player_delete_inactive_after' => 'Delete inactive players after',
       'player_delete_deleted_after' => 'Delete deleted players after',
       'player_changed_to_deleted_after' => 'Player changed to deleted after',
       'player_delete_rejected_after' => 'Player delete rejected after',

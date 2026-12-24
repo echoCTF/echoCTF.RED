@@ -18,7 +18,7 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'message')->textarea(['rows' => 6])->hint('Detailed instruction message in raw HTML') ?>
 
-    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed instructions by weight in asceding order') ?>
+    <?= $form->field($model, 'weight')->textInput()->hint('Define ordering of the displayed instructions by weight in ascending order') ?>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

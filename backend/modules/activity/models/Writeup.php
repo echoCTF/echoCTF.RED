@@ -111,7 +111,7 @@ class Writeup extends \yii\db\ActiveRecord
   public function cleanup()
   {
     $treasures = ArrayHelper::getColumn($this->target->treasures, 'code');
-    $this->content = str_replace($treasures, '*REDUCTED*', $this->content);
+    $this->content = str_replace($treasures, '*REDACTED*', $this->content);
     unset($treasures);
   }
 
