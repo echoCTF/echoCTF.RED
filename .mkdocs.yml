@@ -14,6 +14,9 @@ theme:
     code: Roboto Mono
   logo: assets/logo.png
 markdown_extensions:
+  - pymdownx.tasklist:
+      custom_checkbox: true
+      clickable_checkbox: true
   - smarty
   - toc:
       permalink: true
@@ -63,6 +66,8 @@ nav:
       - Headshot Clusters: Headshot-Clusters.md
       - Player Target Traffic: Player-Target-Traffic.md
       - Failed Claims: Failed claim algorithm.md
+      - Groupings: Groupings.md
+      - Community: Community.md
   - Administration:
     - Sysconfig Keys: Sysconfig-Keys.md
     - Writeup Activations: Writeup-Activations.md
@@ -98,7 +103,7 @@ nav:
       - Size Calculations: Size-calculations.md
       - Participants Tutorial: Participants-Tutorial.md
       - Localization: Localization.md
-      - Testing: Testing.md
+      - Testing: testing/Testing.md
       - Gmail relaying: relay/Google Workspaces SMTP Setup.md
       - Use a Gmail account: Gmail.md
       - Initializing a new event repo: Initializing a new event.md
@@ -110,8 +115,9 @@ nav:
       - Stripe: Stripe.md
       - LetsEncrypt through Cloudflare: LetsEncrypt through Cloudflare.md
       - Testing Guides:
-        - Target Instances: Target-Instances-Testing.md
-        - Instances Only: Instances-Only-Testing.md
-        - Player Target Traffic: Player-Target-Traffic-Testing.md
-        - Private Network PF Rules: Private-Network-PF-Testing.md
-        - Writeup Activation Test Cases: writeup-activation-test-cases.md
+        - Target Instances: testing/Target-Instances-Testing.md
+        - Instances Only: testing/Instances-Only-Testing.md
+        - Player Target Traffic: testing/Player-Target-Traffic-Testing.md
+        - Private Network PF Rules: testing/Private-Network-PF-Testing.md
+        - Writeup Activation Test Cases: testing/writeup-activation-test-cases.md
+        - Community and Groupings: testing/Community-and-Groupings-Testing.md

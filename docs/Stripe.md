@@ -18,11 +18,11 @@ We assume you have a stripe account already configured for your business.
     - `weight`: users by ordering
     - `perks`: raw html of the perks the subscription provides
     - `vpn_ip_limit`: Number of players that can be connected to the VPN from the same IP address while the owner of this subscription is connected. Only used when the `vpn_ip_limit` sysconfig key is enabled, the highest value of all the players connected from an IP applies to all of them. Also applies to stand-alone perks while they are active, which requires `days` on the price
-    - `players`: (optional) Number of players a license allows (for example the students of an institution or the members of a team). Marks the product as a license, so it can be picked in Frontend -> Grouping Limits, where it fills the player limit of a grouping
+    - `players`: (optional) Number of players a license allows (for example the students of an institution or the members of a team). Marks the product as a license, so it can be picked in Frontend -> Groupings -> Grouping Limits, where it fills the player limit of a grouping
     - `api_bearer_enable`: 0/1 Wheather the subscription includes enables API access to the frontend for the players
     - `standalone_perk`: (optional) 0/1 if this is a stand-alone perk (non-recurring)
     - `contact_only`: (optional) 0/1 the product has no prices and shows a **Contact us** button instead, which opens the player's email client addressed to the `sales_email` sysconfig key. The button is hidden when `sales_email` is empty
-    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe. Also fills the end date of a limit in Frontend -> Grouping Limits and of an entry in the VPN IP Whitelist form, counted from the day it is created.
+    - `days`: If this is a stand-alone product but needs to stay active for a number of days (non-recurring) The duration is handled by the platform and not Stripe. Also fills the end date of a limit in Frontend -> Groupings -> Grouping Limits and of an entry in the VPN IP Whitelist form, counted from the day it is created.
     - `htmlOptions`: jsonEncoded Options to be used by the UI
       - `title`: title to show on frontend
       - `class`: css classes to add to the product card
@@ -37,6 +37,11 @@ We assume you have a stripe account already configured for your business.
   - `notification_title`: Notification details to be send to the user (overloads product details if present)
   - `notification_type`: Notification details to be send to the user (overloads product details if present)
   - `machines`: Number of machines this involves
+  - `own_grouping`: `1` gives the subscriber a group of their own (Community), deleted when the subscription ends, see [Community](Community.md)
+  - `players`: Seats of that group, the subscriber included. Set when the group is created
+  - `cidr_group_filter`, `email_group_filter`, `username_group_filter`: `1` lets the subscriber ask for a filter of that type
+  - `purchase_warning`: Text to confirm before the checkout of the product (subscriptions and perks, max 500 characters)
+  - `portal_configuration`: ID (`bpc_...`) of the customer portal configuration used for subscribers of this product
 
 ### 2. Configure customer portal
 
@@ -52,6 +57,11 @@ We assume you have a stripe account already configured for your business.
   - Products: add existing products and add restrictions to _Limit quantity to 1_
   - Allow customers to cancel subscriptions and enable **Cancellation reason**, then pick the reasons your players can choose from (see [Cancellation reasons](#cancellation-reasons))
   - Business Information details
+
+Products with `own_grouping` do not allow switching to another product:
+
+1. Do not add them to the **Products** of the default portal configuration.
+2. Create a portal configuration for each of them with `./backend/yii sales/create-portal <product_id>`, and set the printed ID in its `portal_configuration` metadata.
 
 ### 3. Configure automatic emails on purchases
 
