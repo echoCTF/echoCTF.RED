@@ -128,7 +128,7 @@ class PlayerSpinController extends \app\components\BaseController
         $trans->commit();
         Yii::$app->session->setFlash('success', Yii::t('app','Player spin counters zeroed.'));
       }
-      catch(\Theowable $e)
+      catch(\Throwable $e)
       {
         $trans->rollBack();
         Yii::$app->session->setFlash('error', Yii::t('app','Player spin counters failed to zero out.'));
