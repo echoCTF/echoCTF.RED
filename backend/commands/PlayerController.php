@@ -420,7 +420,7 @@ class PlayerController extends Controller
             } elseif (array_search($attribute, $fields) !== false) {
               $p->$attribute = null;
             } else
-              printf("Failing attribute not on the list %a", $attribute);
+              printf("Failing attribute not on the list %s", $attribute);
           }
           $p->save();
           echo $p->id, " fixed\n";
