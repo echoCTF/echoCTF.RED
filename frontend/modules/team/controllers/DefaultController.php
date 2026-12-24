@@ -99,7 +99,7 @@ class DefaultController extends \app\components\BaseController
             'allow' => false,
             'roles' => ['@'],
             'matchCallback' => function ($rule, $action) {
-              return \Yii::$app->sys->event_start !== false && (time() >= \Yii::$app->sys->event_start && time() <= \Yii::$app->sys->event_end);
+              return \Yii::$app->sys->event_start !== false && time() >= \Yii::$app->sys->event_start && (\Yii::$app->sys->event_end === false || time() <= \Yii::$app->sys->event_end);
             },
             'denyCallback' => function () {
               \Yii::$app->session->setFlash('info', \Yii::t('app', 'These actions are disabled during the competition'));
