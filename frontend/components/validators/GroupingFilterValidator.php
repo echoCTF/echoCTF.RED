@@ -143,6 +143,9 @@ class GroupingFilterValidator extends Validator
     }
     // no new players after the end date of the limit
     if ($limit['ends_at'] !== null && strtotime($limit['ends_at']) < time()) {
+      $closedGrouping = (int) $grouping;
+      $message = \Yii::t('app', 'Your group no longer accepts new players, so you joined the public platform instead. Please contact your group administrator.');
+      $diverted = true;
       return 0;
     }
     $players = (new Query())->from('player')->where(['academic' => $grouping, 'status' => [8, 9, 10]])->count();

@@ -44,7 +44,7 @@ A community group is a grouping, see [Groupings](Groupings.md).
 3. `player.academic` becomes N and the team rule applies.
 4. Nothing changes when they are already a member of the group or own a group.
 
-A link that is used up, deleted or for a full group is refused.
+A link that is used up or deleted is refused as not valid. A link of a full or expired group is refused with a message that says so.
 
 ## 6. Member removal
 

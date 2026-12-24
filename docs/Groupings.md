@@ -43,6 +43,8 @@ A filter has one of these types:
 
 The matching filter with the lowest priority wins. Filters of community groupings are checked after all the others. A player that matches no filter goes to group `0`.
 
+When the matching grouping is full or its limit has ended, the signup page warns a player whose IP matches that they will not join it. For the other filter types the player is told after signing up.
+
 Players are told which grouping matched and asked to confirm it, unless this key is `0`:
 
 ```sh
@@ -57,7 +59,7 @@ Frontend, Groupings, Grouping Invites. The envelope button of a grouping creates
 
 1. A new player that signs up through the link is told which grouping they will join and has to confirm it. The signup filters are skipped.
 2. An existing player confirms and is moved. They are removed from their team, and a team they own is deleted.
-3. A link is refused when the grouping is full or its limit has ended.
+3. A link is refused, with a message that says so, when the grouping is full or its limit has ended.
 4. Deleting an invite stops the link.
 
 Frontend, Groupings, Grouping Invite Uses lists who joined through each link.

@@ -32,15 +32,13 @@ class GroupingInvite extends \yii\db\ActiveRecord
 
   /**
    * @param string|null $token
-   * @return static|null the invite of the token, unless it is single use and used or the
-   * limit of its grouping has ended
+   * @return static|null the invite of the token, unless it is single use and used
    */
   public static function findUsable($token)
   {
-    $invite = is_string($token) && $token !== ''
+    return is_string($token) && $token !== ''
       ? static::find()->where(['token' => $token])->andWhere(['or', ['single_use' => 0], ['uses' => 0]])->one()
       : null;
-    return $invite === null || $invite->limitEnded ? null : $invite;
   }
 
   /**
@@ -71,10 +69,18 @@ class GroupingInvite extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return bool whether the grouping has a free seat
+   * @return string the text for a visitor when the grouping takes no new players
+   */
+  public function getClosedMessage()
+  {
+    return \Yii::t('app', '{group} is full or expired, so you cannot join it.', ['group' => \yii\helpers\Html::encode($this->grouping->name)]);
+  }
+
+  /**
+   * @return bool whether the grouping has a free seat and its limit has not ended
    */
   public function getHasSeat()
   {
-    return $this->grouping !== null && ($this->grouping->seats === null || $this->grouping->seatsUsed < $this->grouping->seats);
+    return $this->grouping !== null && !$this->limitEnded && ($this->grouping->seats === null || $this->grouping->seatsUsed < $this->grouping->seats);
   }
 }

@@ -43,7 +43,7 @@ class InviteController extends \app\components\BaseController
       return $this->redirect(['/site/index']);
     }
     if (!$invite->hasSeat) {
-      Yii::$app->session->setFlash('error', Yii::t('app', 'This group is full.'));
+      Yii::$app->session->setFlash('error', $invite->closedMessage);
       return $this->redirect(['/site/index']);
     }
 

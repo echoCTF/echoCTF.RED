@@ -51,6 +51,11 @@ JS
             </div>
             <div class="col-md-7" style="padding:1.5rem 2rem">
               <?php $form = ActiveForm::begin(['id' => 'form-signup', 'options' => ['enctype' => 'multipart/form-data']]); ?>
+              <?php if ($model->closedGrouping() !== null): ?>
+              <div style="border:2px solid #ff9800;border-radius:6px;padding:.75rem 1.25rem;margin-bottom:1rem;background:rgba(255,152,0,.08)">
+                <h5 class="text-warning" style="font-weight:500;margin:0"><?= \Yii::t('app', '{group} is full or expired and you will not join it after you sign up.', ['group' => Html::encode(\Yii::$app->sys->{'academic_' . $model->closedGrouping() . 'long'})]) ?></h5>
+              </div>
+              <?php endif; ?>
               <?php if ($model->groupingNotice()): ?>
               <div style="border:2px solid #94c11f;border-radius:6px;padding:.75rem 1.25rem 0;margin-bottom:1rem;background:rgba(148,193,31,.08)">
                 <h5 class="text-primary" style="font-weight:500"><?= $model->groupingMatchedBy === 'INVITE'

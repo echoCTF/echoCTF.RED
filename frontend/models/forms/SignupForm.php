@@ -33,7 +33,7 @@ class SignupForm extends Model
   public $country;
 
   /**
-   * @var bool true when the grouping filters matched a closed grouping and the player was put in grouping 0
+   * @var bool true when the grouping filters matched a closed (full or ended) grouping and the player was put in grouping 0
    */
   public $groupingClosed = false;
 
@@ -43,7 +43,7 @@ class SignupForm extends Model
   public $groupingMessage;
 
   /**
-   * @var int|null the grouping that the filters matched when its limit is full (the signup was refused or put in group 0), null otherwise
+   * @var int|null the grouping that the filters matched when its limit is full or has ended (the signup was refused or put in group 0), null otherwise
    */
   public $groupingFull;
 
@@ -92,7 +92,8 @@ class SignupForm extends Model
         return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false && $model->invite() === null;
       }],
       ['groupingConfirm', function ($attribute) {
-        if ($this->groupingNotice() && (int) $this->groupingConfirm !== (int) $this->grouping) {
+        // a group confirmed on the page that is not the result any more is not a confirmation either
+        if (($this->groupingNotice() || (int) $this->groupingConfirm !== 0) && (int) $this->groupingConfirm !== (int) $this->grouping) {
           $this->addError($attribute, \Yii::t('app', 'Please confirm the category you will join.'));
         }
       }, 'skipOnEmpty' => false],
@@ -160,6 +161,14 @@ class SignupForm extends Model
   }
 
   /**
+   * @return int|null the grouping that the player matches but will not join, because it is full or its limit has ended
+   */
+  public function closedGrouping()
+  {
+    return $this->groupingClosed && $this->groupingFull > 0 ? (int) $this->groupingFull : null;
+  }
+
+  /**
    * Gets the group invite that the visitor is signing up with. The token is kept
    * in the session when a guest opens an invite link. With an invite, signup
    * skips the grouping filters, places the player in the group of the invite and
@@ -185,7 +194,13 @@ class SignupForm extends Model
       $this->groupingMatchedBy = 'INVITE';
       return;
     }
-    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
+    // the invite stopped working after the visitor opened the link
+    if (($token = Yii::$app->getSession()->get('invite_token')) !== null) {
+      $closed = GroupingInvite::findUsable($token);
+      Yii::$app->getSession()->remove('invite_token');
+      Yii::$app->getSession()->setFlash('error', $closed !== null && $closed->grouping !== null ? $closed->closedMessage : \Yii::t('app', 'This invite link is not valid or has been used.'));
+    }
+    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false) {
       return;
     }
     $matchedBy = null;
@@ -193,6 +208,9 @@ class SignupForm extends Model
     if ($grouping > 0 && $matchedBy === 'CIDR') {
       $this->grouping = $grouping;
       $this->groupingMatchedBy = $matchedBy;
+    } elseif ($diverted && $matchedBy === 'CIDR') {
+      $this->groupingClosed = true;
+      $this->groupingFull = $closedGrouping;
     }
   }
 
