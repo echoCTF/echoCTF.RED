@@ -3,6 +3,7 @@
 namespace app\models;
 
 use yii\db\Expression;
+use yii\db\Query;
 
 /**
  * This is the model class for table "grouping_invite".
@@ -31,13 +32,24 @@ class GroupingInvite extends \yii\db\ActiveRecord
 
   /**
    * @param string|null $token
-   * @return static|null the invite of the token, unless it is single use and used
+   * @return static|null the invite of the token, unless it is single use and used or the
+   * limit of its grouping has ended
    */
   public static function findUsable($token)
   {
-    return is_string($token) && $token !== ''
+    $invite = is_string($token) && $token !== ''
       ? static::find()->where(['token' => $token])->andWhere(['or', ['single_use' => 0], ['uses' => 0]])->one()
       : null;
+    return $invite === null || $invite->limitEnded ? null : $invite;
+  }
+
+  /**
+   * @return bool whether the end date of the limit of the grouping has passed
+   */
+  public function getLimitEnded()
+  {
+    $endsAt = (new Query())->select('ends_at')->from('grouping_limit')->where(['grouping' => $this->grouping_id])->scalar();
+    return $endsAt !== false && $endsAt !== null && strtotime($endsAt) < time();
   }
 
   /**

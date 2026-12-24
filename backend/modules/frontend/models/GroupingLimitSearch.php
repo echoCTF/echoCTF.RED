@@ -51,7 +51,7 @@ class GroupingLimitSearch extends GroupingLimit
   public function search($params, $formName = null)
   {
     $players = '(SELECT COUNT(*) FROM player p WHERE p.academic=grouping_limit.grouping AND p.status IN (8,9,10))';
-    $closed = "(IFNULL(grouping_limit.ends_at >= NOW(), 1) AND $players >= grouping_limit.max_players)";
+    $closed = "(IFNULL(grouping_limit.ends_at < NOW(), 0) OR $players >= grouping_limit.max_players)";
 
     $query = GroupingLimitSearch::find()->select([
       'grouping_limit.*',

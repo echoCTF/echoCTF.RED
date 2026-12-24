@@ -57,7 +57,7 @@ Frontend, Groupings, Grouping Invites. The envelope button of a grouping creates
 
 1. A new player that signs up through the link is told which grouping they will join and has to confirm it. The signup filters are skipped.
 2. An existing player confirms and is moved. They are removed from their team, and a team they own is deleted.
-3. A link is refused when the grouping is full.
+3. A link is refused when the grouping is full or its limit has ended.
 4. Deleting an invite stops the link.
 
 Frontend, Groupings, Grouping Invite Uses lists who joined through each link.
@@ -74,7 +74,7 @@ Frontend, Groupings, Grouping Limits. A limit caps the players of a grouping. A 
 
 1. Refuse the signup (`Strict`) or place the player in group `0`.
 2. Show its own message to the player.
-3. End on a date.
+3. End on a date. After it no new players get into the grouping by filters or invite links. The grouping and its members stay.
 4. Send notices by email and Discord when the grouping reaches 90% and 100%.
 
 The help button of the page describes every field.

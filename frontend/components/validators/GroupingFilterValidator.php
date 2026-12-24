@@ -125,8 +125,8 @@ class GroupingFilterValidator extends Validator
 
   /**
    * The grouping, or when its row in grouping_limit is closed (the player
-   * count reached max_players) 0, or CLOSED when the limit is strict. A limit
-   * whose ends_at has passed no longer applies. The players that count are the active ones and the ones
+   * count reached max_players) 0, or CLOSED when the limit is strict. After ends_at
+   * the grouping takes no new players and the result is 0. The players that count are the active ones and the ones
    * that did not verify their email yet.
    *
    * @param int $grouping
@@ -141,9 +141,9 @@ class GroupingFilterValidator extends Validator
     if ($limit === false) {
       return $grouping;
     }
-    // a limit that has ended no longer applies
+    // no new players after the end date of the limit
     if ($limit['ends_at'] !== null && strtotime($limit['ends_at']) < time()) {
-      return $grouping;
+      return 0;
     }
     $players = (new Query())->from('player')->where(['academic' => $grouping, 'status' => [8, 9, 10]])->count();
     if ($players < (int) $limit['max_players']) {

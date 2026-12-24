@@ -12,7 +12,7 @@ use yii\db\Expression;
  * Caps the players that the grouping filters assign to a grouping on signup.
  * When the limit is reached, new signups matching a filter of that grouping get
  * grouping 0, or when `strict` is set the signup is refused. Players already in
- * the grouping stay. After `ends_at` the limit no longer applies.
+ * the grouping stay. After `ends_at` the grouping takes no new players.
  *
  * When a product is selected and `max_players` or `ends_at` are empty they are
  * filled from the product metadata keys `players` (number of
@@ -259,12 +259,12 @@ class GroupingLimit extends \yii\db\ActiveRecord
 
   /**
    * @return bool whether new players can no longer be assigned to the grouping,
-   *              false when the limit has ended
+   *              because it is full or the limit has ended
    */
   public function getIsClosed()
   {
     if ($this->ends_at !== null && strtotime($this->ends_at) < time()) {
-      return false;
+      return true;
     }
     return $this->getPlayerCount() >= (int) $this->max_players;
   }
