@@ -79,7 +79,7 @@ class TeamController extends \app\components\BaseController
       $newTP->team_id = $id;
       $newTP->approved = 0;
       if ($newTP->save()) {
-        \Yii::$app->getSession()->setFlash('success', Yii::t('app', 'Added player: [{username}] to the team: [{team}]', ['username' => $newTP->player->username, 'team' => $newTP->team->name]));
+        \Yii::$app->getSession()->setFlash('success', Yii::t('app', 'Added player: [{username}] to the team: [{team}]', ['username' => $newTP->player->username, 'team' => Html::encode($newTP->team->name)]));
         return $this->redirect(['view', 'id' => $id]);
       }
     }
