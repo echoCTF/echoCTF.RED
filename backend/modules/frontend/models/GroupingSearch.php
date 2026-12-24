@@ -11,13 +11,18 @@ use yii\data\ActiveDataProvider;
 class GroupingSearch extends Grouping
 {
   /**
+   * @var string username or id of the owner
+   */
+  public $owner;
+
+  /**
    * {@inheritdoc}
    */
   public function rules()
   {
     return [
       [['id'], 'integer'],
-      [['name', 'long', 'short', 'icon'], 'safe'],
+      [['name', 'long', 'short', 'icon', 'owner', 'pending_name'], 'safe'],
     ];
   }
 
@@ -39,11 +44,17 @@ class GroupingSearch extends Grouping
    */
   public function search($params)
   {
-    $query = Grouping::find();
+    $query = Grouping::find()->joinWith(['owner'])->with(['owner.profile']);
     $dataProvider = new ActiveDataProvider([
       'query' => $query,
       'sort' => ['defaultOrder' => ['id' => SORT_ASC]],
     ]);
+    $dataProvider->sort->attributes['id'] = ['asc' => ['grouping.id' => SORT_ASC], 'desc' => ['grouping.id' => SORT_DESC]];
+    $dataProvider->sort->attributes['owner'] = ['asc' => ['player.username' => SORT_ASC], 'desc' => ['player.username' => SORT_DESC]];
+    $dataProvider->sort->attributes['pending_name'] = [
+      'asc' => ['grouping.pending_name' => SORT_ASC, 'grouping.pending_short' => SORT_ASC],
+      'desc' => ['grouping.pending_name' => SORT_DESC, 'grouping.pending_short' => SORT_DESC],
+    ];
 
     $this->load($params);
 
@@ -51,11 +62,13 @@ class GroupingSearch extends Grouping
       return $dataProvider;
     }
 
-    $query->andFilterWhere(['id' => $this->id])
-      ->andFilterWhere(['like', 'name', $this->name])
-      ->andFilterWhere(['like', 'long', $this->long])
-      ->andFilterWhere(['like', 'short', $this->short])
-      ->andFilterWhere(['like', 'icon', $this->icon]);
+    $query->andFilterWhere(['grouping.id' => $this->id])
+      ->andFilterWhere(['like', 'grouping.name', $this->name])
+      ->andFilterWhere(['like', 'grouping.long', $this->long])
+      ->andFilterWhere(['like', 'grouping.short', $this->short])
+      ->andFilterWhere(['like', 'grouping.icon', $this->icon])
+      ->andFilterWhere(['or', ['grouping.player_id' => ctype_digit((string) $this->owner) ? $this->owner : null], ['like', 'player.username', $this->owner]])
+      ->andFilterWhere(['or', ['like', 'grouping.pending_name', $this->pending_name], ['like', 'grouping.pending_short', $this->pending_name]]);
 
     return $dataProvider;
   }

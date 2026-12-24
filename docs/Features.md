@@ -76,6 +76,8 @@ The list of features supported by the platform is really massive, the complete l
   - Configurable admins by player ID
   - Academic groupings of players and teams (configurable names, icons and number of groups)
   - Group management in the backend, deleting a group moves its players and teams to group 0 and removes its filters, limit and news
+  - Invite links for any group, generated in the backend, usable by any number of players up to the group's player limit
+  - Community subscription: the subscriber gets a group of their own with single use invite links, names and signup filters approved by an admin
   - Offense and defense player types
   - Player referrals
   - Player metadata

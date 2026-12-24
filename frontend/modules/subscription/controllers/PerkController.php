@@ -19,6 +19,9 @@ use \app\modules\subscription\models\PlayerProduct;
 use \app\modules\subscription\models\Customer;
 use \app\modules\subscription\models\Product;
 use \app\modules\subscription\models\Price;
+use \app\models\Grouping;
+use \app\models\GroupingInvite;
+use \app\models\Player;
 
 /**
  * Perk controller for the `subscription` module
@@ -31,11 +34,11 @@ class PerkController extends \app\components\BaseController
     return ArrayHelper::merge(parent::behaviors(), [
       'access' => [
         'class' => AccessControl::class,
-        'only' => ['configure',],
+        'only' => ['configure', 'community'],
         'rules' => [
           [
             'allow' => false,
-            'actions' => ['configure'],
+            'actions' => ['configure', 'community'],
             'matchCallback' => function () {
               return \Yii::$app->sys->subscriptions_emergency_suspend === true || \Yii::$app->sys->subscriptions_menu_show !== true;
             },
@@ -80,6 +83,60 @@ class PerkController extends \app\components\BaseController
       \Yii::$app->session->setFlash('error', $e->getMessage());
     }
     return $this->redirect(['/subscription/default/index']);
+  }
+
+  /**
+   * Configuration page of the community grouping of the player
+   */
+  public function actionCommunity()
+  {
+    $grouping = Grouping::findOne(['player_id' => Yii::$app->user->id]);
+    if ($grouping === null) {
+      throw new \yii\web\NotFoundHttpException(\Yii::t('app', 'The requested page does not exist.'));
+    }
+
+    if (Yii::$app->request->isPost) {
+      $this->processCommunity($grouping);
+      return $this->redirect(['/subscription/perk/community']);
+    }
+
+    return $this->render('community', [
+      'grouping' => $grouping,
+      'members' => Player::find()->where(['academic' => $grouping->id, 'status' => Grouping::SEAT_STATUSES])->orderBy(['username' => SORT_ASC])->all(),
+    ]);
+  }
+
+  protected function processCommunity($grouping)
+  {
+    $request = Yii::$app->request;
+    $error = null;
+    switch ($request->post('do')) {
+      case 'name':
+        $error = $grouping->submitNames((string) $request->post('name'), (string) $request->post('short'));
+        break;
+      case 'filter':
+        $error = $grouping->requestFilter((string) $request->post('type'), (string) $request->post('value'));
+        break;
+      case 'invite':
+        if (!$grouping->createInvite()) {
+          $error = \Yii::t('app', 'You have the maximum number of unused invite links.');
+        }
+        break;
+      case 'revoke':
+        GroupingInvite::deleteAll(['id' => (int) $request->post('id'), 'grouping_id' => $grouping->id, 'single_use' => 1, 'uses' => 0]);
+        break;
+      case 'remove':
+        $member = Player::findOne(['id' => (int) $request->post('id'), 'academic' => $grouping->id]);
+        if ($member !== null && (int) $member->id !== (int) $grouping->player_id) {
+          Yii::$app->db->transaction(function () use ($member) {
+            Grouping::movePlayer($member->id, 0);
+          });
+        }
+        break;
+    }
+    if ($error !== null) {
+      Yii::$app->session->setFlash('error', $error);
+    }
   }
 
   protected function findModel($id)

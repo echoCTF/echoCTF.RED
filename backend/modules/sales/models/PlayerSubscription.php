@@ -5,6 +5,7 @@ namespace app\modules\sales\models;
 use Yii;
 use app\modules\frontend\models\Player;
 use app\modules\frontend\models\PlayerSpin;
+use app\modules\frontend\models\Grouping;
 use app\modules\gameplay\models\NetworkPlayer;
 use yii\base\UserException;
 use yii\behaviors\TimestampBehavior;
@@ -59,6 +60,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
       [['ending', 'starting'], 'datetime', 'format' => 'php:Y-m-d H:i:s'],
       [['subscription_id', 'session_id', 'price_id'], 'string', 'max' => 255],
       [['player_id'], 'unique'],
+      [['price_id'], 'validatePlanSwitch'],
       [['created_at', 'updated_at'], 'safe'],
     ];
   }
@@ -77,6 +79,23 @@ class PlayerSubscription extends \yii\db\ActiveRecord
       'created_at' => Yii::t('app', 'Created At'),
       'updated_at' => Yii::t('app', 'Updated At'),
     ];
+  }
+
+  /**
+   * An active subscription cannot change between a product with its own
+   * grouping and any other product.
+   */
+  public function validatePlanSwitch($attribute)
+  {
+    $old = $this->getOldAttribute('price_id');
+    if ($this->isNewRecord || intval($this->getOldAttribute('active')) !== 1 || $old === $this->price_id) {
+      return;
+    }
+    $oldProduct = Price::findOne($old)->product ?? null;
+    $newProduct = Price::findOne($this->price_id)->product ?? null;
+    if (($oldProduct->id ?? null) !== ($newProduct->id ?? null) && (Grouping::isOwnGrouping($oldProduct) || Grouping::isOwnGrouping($newProduct))) {
+      $this->addError($attribute, Yii::t('app', 'Switching from or to this product is not allowed, delete the subscription first.'));
+    }
   }
 
   /**
@@ -310,6 +329,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
     if ($this->_wasActive) {
       PlayerSpin::adjustMaxInstances(intval($this->player_id), -self::maxInstancesBonusFor($this->getAttribute('price_id')));
     }
+    Grouping::deleteOwned($this->player_id);
     parent::afterDelete();
   }
 
@@ -322,6 +342,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
     $wasActive = !$insert && intval($activeChanged ? $changedAttributes['active'] : $this->active) === 1;
     $priceChanged = !$insert && array_key_exists('price_id', $changedAttributes) && (string) $changedAttributes['price_id'] !== (string) $this->price_id;
     if ($this->active == 1) {
+      Grouping::activate($this->player_id, $this->product);
       // Add the spins difference when the subscription starts or changes plan, keeping spins from other purchases
       if (!$wasActive || $priceChanged) {
         $delta = self::spinsFor($this->price_id) - ($wasActive ? self::spinsFor($changedAttributes['price_id']) : 0);
@@ -406,6 +427,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
    */
   public function cancel()
   {
+    Grouping::deleteOwned($this->player_id);
     if ($this->product !== null) {
       $metadata = json_decode($this->product->metadata);
       if (isset($metadata->network_ids)) {
@@ -422,6 +444,35 @@ class PlayerSubscription extends \yii\db\ActiveRecord
         $this->player->profile->spins->updateAttributes(['perday' => new Expression('GREATEST(:base, perday - :spins)', [':base' => intval(\Yii::$app->sys->spins_per_day), ':spins' => intval($metadata->spins)]), 'counter' => 0]);
       }
     }
+  }
+
+  /**
+   * Asks Stripe to cancel the subscription at the end of the paid period, so
+   * that it does not renew. Does nothing for a sub_vip, or when Stripe does not
+   * have the subscription, it is canceled or already set to cancel.
+   * @throws \Stripe\Exception\ApiErrorException when Stripe refuses or cannot be reached
+   */
+  public function cancelAtPeriodEnd()
+  {
+    if ((string) $this->subscription_id === '' || $this->subscription_id === 'sub_vip')
+      return;
+
+    \Stripe\Stripe::setEnableTelemetry(false);
+    $stripe = new \Stripe\StripeClient(\Yii::$app->sys->stripe_apiKey);
+    try {
+      $subscription = $stripe->subscriptions->retrieve($this->subscription_id, []);
+    } catch (\Stripe\Exception\InvalidRequestException $e) {
+      if ($e->getStripeCode() === 'resource_missing')
+        return;
+      throw $e;
+    }
+    if (in_array($subscription->status, ['canceled', 'incomplete_expired'], true) || $subscription->cancel_at_period_end || $subscription->cancel_at !== null)
+      return;
+
+    // Stripe refuses the change while a plan change is scheduled
+    if (!empty($subscription->schedule))
+      $stripe->subscriptionSchedules->release(is_string($subscription->schedule) ? $subscription->schedule : $subscription->schedule->id, []);
+    $stripe->subscriptions->update($this->subscription_id, ['cancel_at_period_end' => true]);
   }
 
   /**

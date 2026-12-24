@@ -24,6 +24,13 @@ Without a file name the catalog is printed to the standard output. Prices withou
 
 Usage: `./backend/yii sales/export-products [file]`
 
+## Create a customer portal configuration
+Create a Stripe customer portal configuration for a single product, used for [products with `own_grouping`](../Stripe.md#2-configure-customer-portal).
+Its subscribers can switch between the product's active recurring prices (a shorter interval applies at the end of the paid period) and cancel at the end of the period.
+The prices are read from the local database, so import the product first. Every run creates a new configuration and prints its ID.
+
+Usage: `./backend/yii sales/create-portal <product_id>`
+
 ## Delete Inactive
 Delete inactive subscriptions
 

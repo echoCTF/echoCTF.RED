@@ -26,7 +26,9 @@ $subscription = Yii::$app->getModule('subscription');
       'color' => 'danger',
       'title' => '<b>' . $subscription->product->name . '</b>',
       'subtitle'=>'<small>Expires in '.$subscription->expires.'</small>',
-      'footer' => Html::a(\Yii::t('app', 'Cancel subscription'), ['/subscription/default/cancel-subscription'], [
+      'footer' => (\app\models\Grouping::find()->where(['player_id' => Yii::$app->user->id])->exists()
+        ? Html::a(\Yii::t('app', 'Configure'), ['/subscription/perk/community'], ['class' => 'h4 font-weight-bold btn btn-outline-danger btn-block'])
+        : '') . Html::a(\Yii::t('app', 'Cancel subscription'), ['/subscription/default/cancel-subscription'], [
         'class' => 'h4 font-weight-bold btn btn-outline-danger btn-block',
         'data' => [
           'method' => 'post',

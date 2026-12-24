@@ -77,16 +77,22 @@
                               .getElementById("' . $price->id . '")
                               .addEventListener("click", function(evt) {
                                 evt.preventDefault();
-                                createCheckoutSession("' . $price->id . '").then(function(data) {
-                                  Swal.fire({
-                                    title: "",
-                                    html: "' . \Yii::t('app', 'You will be redirected to Stripe to complete your payment') . '",
-                                    allowOutsideClick: false
-                                  }).then((result) => {
-                                    if(data)
-                                      stripe.redirectToCheckout({ sessionId: data.sessionId }).then(handleResult);
-                                    });
-                                });
+                                var buy = function() {
+                                  createCheckoutSession("' . $price->id . '").then(function(data) {
+                                    Swal.fire({
+                                      title: "",
+                                      html: "' . \Yii::t('app', 'You will be redirected to Stripe to complete your payment') . '",
+                                      allowOutsideClick: false
+                                    }).then((result) => {
+                                      if(data)
+                                        stripe.redirectToCheckout({ sessionId: data.sessionId }).then(handleResult);
+                                      });
+                                  });
+                                };
+                                var warning = ' . json_encode(trim((string) ($model->metadataObj->purchase_warning ?? ''))) . ';
+                                if (!warning) return buy();
+                                Swal.fire({ title: ' . json_encode($model->htmlOptions('title')) . ', text: warning, showCancelButton: true, confirmButtonText: ' . json_encode(\Yii::t('app', 'Continue')) . ' })
+                                  .then(function(answer) { if (answer.value) buy(); });
                               });
                             ', \yii\web\View::POS_READY);
             ?>

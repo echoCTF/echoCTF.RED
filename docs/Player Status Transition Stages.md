@@ -30,6 +30,14 @@ A second flag `player.active` (tinyint) is toggled alongside status; login (`Pla
 | 12  | **ACTIVE (10)** → **SUSPENDED (1)** (automated)                | CLI `player/suspend-inactive`, when sysconfig `player_inactive_suspend` is on and the last activity of the player is older than `player_inactive_suspend_after`: saves a `player_suspend` row (`type=inactivity`), sets `status=1`, deletes the SSL keys and mails the `inactivitySuspended` template. The `inactivityWarning` template is mailed once before, `player_inactive_suspend_warn_before` ahead | `backend/commands/PlayerController.php` `actionSuspendInactive`, `PlayerSuspend::suspend()` |
 | 13  | **SUSPENDED (1)** → **ACTIVE (10)** (by the player)           | "Reactivate my account" button of the suspended page, only for a suspension of `type=inactivity`. Signed token (10 minutes) from `site/suspended`, checked by `site/reactivate`: `status=10`, SSL re-created, `player_suspend` row deleted, `profile.updated_at` set to now. The player is not logged in | `frontend/controllers/SiteController.php` `actionReactivate` |
 
+### Stripe subscription
+
+When an administrator or a command suspends, deletes or bans a player, or the status is changed to `0`, `1` or `9` in the player form, Stripe is asked to cancel the subscription of the player at the end of the paid period (`PlayerSubscription::cancelAtPeriodEnd()`). A plan change that is scheduled in Stripe is dropped. `UNVERIFIED (8)` keeps the subscription.
+
+1. When Stripe refuses or cannot be reached, the player is not changed and the error is shown or logged.
+2. Activating the player again does not resume the subscription.
+3. A player who deletes their own account has the subscription canceled at once.
+
 ## 3. Automated transitions - MySQL event scheduler
 
 Account cleanup is **not** done by the PHP cron (`backend/commands/CronController.php` never touches `player.status`). It is done by **MySQL events** defined in `schemas/echoCTF-events.sql`, which call stored procedures in `schemas/echoCTF-routines.sql`. The scheduler is toggled with `SET GLOBAL EVENT_SCHEDULER=ON/OFF` via `backend/commands/MaintenanceController.php` (`maintenance/start` / `maintenance/stop`).

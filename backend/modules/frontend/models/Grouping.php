@@ -15,13 +15,21 @@ use app\modules\settings\models\Sysconfig;
  * the number of groupings.
  *
  * Deleting moves its players and teams to group 0 and deletes its filters,
- * limit and news. Group 0 cannot be deleted.
+ * limit, news, invites and filter requests. Group 0 cannot be deleted.
+ *
+ * A community grouping has an owner (`player_id`), it is created when a
+ * subscription of a product with the `own_grouping` metadata key is active and
+ * deleted when the subscription ends.
  *
  * @property int $id
  * @property string $name
  * @property string $long
  * @property string $short
  * @property string $icon
+ * @property int|null $player_id
+ * @property string|null $product_id
+ * @property string|null $pending_name
+ * @property string|null $pending_short
  */
 class Grouping extends \yii\db\ActiveRecord
 {
@@ -143,6 +151,10 @@ class Grouping extends \yii\db\ActiveRecord
     if ($insert) {
       $max = static::find()->max('id');
       $this->id = $max === null ? 0 : (int) $max + 1;
+      // 0 is the public group, never the grouping of a player
+      if ($this->player_id !== null) {
+        $this->id = max(1, $this->id);
+      }
     }
     return parent::beforeSave($insert);
   }
@@ -183,10 +195,117 @@ class Grouping extends \yii\db\ActiveRecord
     GroupingFilter::deleteAll(['grouping' => $this->id]);
     GroupingLimit::deleteAll(['grouping' => $this->id]);
     News::deleteAll(['grouping' => $this->id]);
+    foreach (GroupingInvite::findAll(['grouping_id' => $this->id]) as $invite) {
+      $invite->delete();
+    }
+    GroupingFilterRequest::deleteAll(['grouping_id' => $this->id]);
     Sysconfig::deleteAll(['id' => array_map(function ($suffix) {
       return 'academic_' . $this->id . $suffix;
     }, array_keys(self::SYSCONFIG_KEYS))]);
     $this->updateCount();
+  }
+
+  public function getOwner()
+  {
+    return $this->hasOne(Player::class, ['id' => 'player_id']);
+  }
+
+  /**
+   * Publishes the pending names of the owner
+   * @return bool
+   */
+  public function approveNames()
+  {
+    if ($this->pending_name !== null) {
+      $this->name = $this->long = $this->pending_name;
+    }
+    if ($this->pending_short !== null) {
+      $this->short = $this->pending_short;
+    }
+    $this->pending_name = $this->pending_short = null;
+    return $this->save();
+  }
+
+  /**
+   * @param \app\modules\sales\models\Product|null $product
+   * @return bool whether a subscription of the product has its own grouping
+   */
+  public static function isOwnGrouping($product)
+  {
+    $metadata = $product === null ? null : json_decode((string) $product->metadata);
+    return intval($metadata->own_grouping ?? 0) === 1;
+  }
+
+  /**
+   * Creates the grouping of the owner of an active subscription, moves the
+   * owner in it and sets its player limit. An existing grouping and its limit
+   * are not changed, so a renewal changes nothing. A product without `own_grouping`
+   * deletes the grouping of the player.
+   *
+   * @param int $playerId
+   * @param \app\modules\sales\models\Product|null $product
+   */
+  public static function activate($playerId, $product)
+  {
+    if (!static::isOwnGrouping($product)) {
+      static::deleteOwned($playerId);
+      return;
+    }
+    // a deleted player keeps the subscription until the end of the period, without a group
+    if ((new \yii\db\Query())->from('player')->where(['id' => $playerId, 'status' => 0])->exists()) {
+      return;
+    }
+    $players = intval(json_decode($product->metadata)->players ?? 0);
+    static::getDb()->transaction(function ($db) use ($playerId, $product, $players) {
+      // a renewal changes nothing
+      if (static::find()->where(['player_id' => $playerId])->exists()) {
+        return;
+      }
+      $grouping = new static(['player_id' => $playerId, 'name' => 'Group']);
+      $grouping->product_id = $product->id;
+      if (!$grouping->save(false)) {
+        throw new \yii\base\UserException('Failed to create the grouping.');
+      }
+      // the name carries the id, which is assigned on insert
+      $grouping->name = $grouping->long = $grouping->short = 'Group ' . $grouping->id;
+      $grouping->icon = '';
+      $grouping->save(false);
+      static::leaveTeam($playerId, $grouping->id);
+      $db->createCommand()->update('player', ['academic' => $grouping->id], ['id' => $playerId])->execute();
+      $now = new \yii\db\Expression('NOW()');
+      $db->createCommand()->insert('grouping_limit', ['grouping' => $grouping->id, 'product_id' => $product->id, 'max_players' => $players, 'created_at' => $now, 'updated_at' => $now])->execute();
+    });
+  }
+
+  /**
+   * Deletes the community grouping of a player, if any
+   * @param int $playerId
+   */
+  public static function deleteOwned($playerId)
+  {
+    if (($grouping = static::findOne(['player_id' => $playerId])) !== null) {
+      $grouping->delete();
+    }
+  }
+
+  /**
+   * Removes a player that changes to another grouping from the team of the old
+   * one. A team that the player owns is deleted.
+   *
+   * @param int $playerId
+   * @param int $academic the new grouping
+   */
+  public static function leaveTeam($playerId, $academic)
+  {
+    foreach (Team::find()->where(['owner_id' => $playerId])->andWhere(['!=', 'academic', $academic])->all() as $team) {
+      $team->delete();
+    }
+    $membership = TeamPlayer::findOne(['player_id' => $playerId]);
+    if ($membership !== null && $membership->team !== null && (int) $membership->team->academic !== (int) $academic) {
+      $teamId = $membership->team_id;
+      $membership->delete();
+      static::getDb()->createCommand('CALL repopulate_team_stream(:tid)')->bindValue(':tid', $teamId)->execute();
+    }
   }
 
   /**
@@ -195,5 +314,22 @@ class Grouping extends \yii\db\ActiveRecord
   protected function updateCount()
   {
     Yii::$app->sys->academic_grouping = (string) static::find()->count();
+  }
+
+  /**
+   * Options of a grid dropdown filter.
+   * @param \yii\db\ActiveQuery $query the records of the grid
+   * @param string $column their grouping column
+   * @return array "id: name" of the groupings present, indexed by id
+   */
+  public static function filterOptions($query, $column)
+  {
+    $ids = $query->select($column)->distinct()->orderBy([$column => SORT_ASC])->column();
+    $names = static::find()->select(['name', 'id'])->where(['id' => $ids])->indexBy('id')->column();
+    $options = [];
+    foreach ($ids as $id) {
+      $options[$id] = isset($names[$id]) ? $id . ': ' . $names[$id] : $id;
+    }
+    return $options;
   }
 }

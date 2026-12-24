@@ -437,6 +437,10 @@ class PlayerController extends Controller
   public function actionPenalizeWithHoarder($hoarder_id, $beneficiary_id)
   {
     Yii::$app->db->createCommand("update ignore player_target_help set player_id=:beneficiary_id where player_id=:hoarder_id", [':beneficiary_id' => $beneficiary_id, ':hoarder_id' => $hoarder_id])->execute();
+    if (($hoarder = Player::findOne($hoarder_id)) !== null) {
+      $hoarder->endSubscription();
+      \app\modules\frontend\models\Grouping::deleteOwned($hoarder->id);
+    }
     Yii::$app->db->createCommand("update player SET status=0, active=0 WHERE id=:player_id", [':player_id' => $hoarder_id])->execute();
     Yii::$app->db->createCommand("update headshot set timer=0 WHERE player_id=:player_id", [':player_id' => $beneficiary_id])->execute();
     Yii::$app->db->createCommand("SET @TRIGGER_CHECKS=FALSE")->execute();

@@ -7,7 +7,8 @@ use yii\validators\Validator;
 
 /**
  * Finds the grouping (player.academic) for a registration using the rows of
- * the grouping_filter table. The row with the lowest priority (then lowest id)
+ * the grouping_filter table. Rows of groupings without an owner come first, then
+ * the row with the lowest priority (then lowest id)
  * that matches wins. When nothing matches the grouping is 0. A matching grouping
  * that has a full row in grouping_limit also gives 0, see applyLimit().
  *
@@ -105,9 +106,12 @@ class GroupingFilterValidator extends Validator
    */
   public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null, &$matchedBy = null)
   {
+    // the filters of admin groupings first, then those of the groupings with an owner
     $filters = (new Query())
-      ->from('grouping_filter')
-      ->orderBy(['priority' => SORT_ASC, 'id' => SORT_ASC])
+      ->select('f.*')
+      ->from(['f' => 'grouping_filter'])
+      ->leftJoin(['g' => 'grouping'], 'g.id = f.grouping')
+      ->orderBy([new \yii\db\Expression('g.player_id IS NOT NULL'), 'f.priority' => SORT_ASC, 'f.id' => SORT_ASC])
       ->all();
 
     foreach ($filters as $filter) {
@@ -121,8 +125,8 @@ class GroupingFilterValidator extends Validator
 
   /**
    * The grouping, or when its row in grouping_limit is closed (the player
-   * count reached max_players) 0, or CLOSED when the limit is strict. A limit
-   * whose ends_at has passed no longer applies. The players that count are the active ones and the ones
+   * count reached max_players) 0, or CLOSED when the limit is strict. After ends_at
+   * the grouping takes no new players and the result is 0. The players that count are the active ones and the ones
    * that did not verify their email yet.
    *
    * @param int $grouping
@@ -137,9 +141,12 @@ class GroupingFilterValidator extends Validator
     if ($limit === false) {
       return $grouping;
     }
-    // a limit that has ended no longer applies
+    // no new players after the end date of the limit
     if ($limit['ends_at'] !== null && strtotime($limit['ends_at']) < time()) {
-      return $grouping;
+      $closedGrouping = (int) $grouping;
+      $message = \Yii::t('app', 'Your group no longer accepts new players, so you joined the public platform instead. Please contact your group administrator.');
+      $diverted = true;
+      return 0;
     }
     $players = (new Query())->from('player')->where(['academic' => $grouping, 'status' => [8, 9, 10]])->count();
     if ($players < (int) $limit['max_players']) {
