@@ -64,7 +64,7 @@ Frontend, Groupings, Grouping Invites. The envelope button of a grouping creates
 
 Frontend, Groupings, Grouping Invite Uses lists who joined through each link.
 
-The trash button in the header of the Grouping Invites, Grouping Invite Uses and Grouping Filter Requests grids deletes the currently filtered records. It is refused when the filter matches all records.
+The trash button in the header of the Groupings, Grouping Invites, Grouping Invite Uses and Grouping Filter Requests grids deletes the currently filtered records. It is refused when the filter matches all records. Group `0` is never deleted.
 
 ### Player form
 

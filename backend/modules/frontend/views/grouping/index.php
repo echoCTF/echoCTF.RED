@@ -43,6 +43,7 @@ yii\bootstrap5\Modal::end();
       'short',
       'icon',
       [
+        'attribute' => 'owner',
         'label' => Yii::t('app', 'Owner'),
         'format' => 'raw',
         'value' => function ($model) {
@@ -50,6 +51,7 @@ yii\bootstrap5\Modal::end();
         },
       ],
       [
+        'attribute' => 'pending_name',
         'label' => Yii::t('app', 'Pending names'),
         'format' => 'raw',
         'value' => function ($model) {
@@ -63,6 +65,16 @@ yii\bootstrap5\Modal::end();
       ],
       [
         'class' => 'yii\grid\ActionColumn',
+        'header' => Html::a(
+          '<i class="bi bi-trash-fill"></i>',
+          ['delete-filtered', $searchModel->formName() => Yii::$app->request->get($searchModel->formName())],
+          [
+            'title' => Yii::t('app', 'Mass Delete groupings'),
+            'data-pjax' => '0',
+            'data-method' => 'post',
+            'data-confirm' => Yii::t('app', 'Are you sure you want to delete the currently filtered groupings? Their players and teams move to group 0 and their filters, limits, news and invites are deleted.'),
+          ]
+        ),
         'template' => '{invite} {update} {delete}',
         'visibleButtons' => [
           'invite' => function ($model) {

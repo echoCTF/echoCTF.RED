@@ -8,6 +8,7 @@ Deleting a grouping moves its players and teams to group `0` and deletes its gro
 
 Actions:
 * `Import from sysconfig`: Adds the groupings of the `academic_N` sysconfig keys whose ID is not in the list, keeping their ID. An empty name is filled with the long name. Groupings already in the list are not changed
+* `Trash button` (header of the last column): Deletes the currently filtered groupings, except group `0`. It is refused when the filter matches all of them
 
 Community groupings have an owner, a player with an active subscription of a product with the `own_grouping` metadata key. They are created and deleted with the subscription. Deleting the owner deletes the grouping too.
 

@@ -29,6 +29,7 @@ class GroupingController extends BaseController
           'class' => VerbFilter::class,
           'actions' => [
             'delete' => ['POST'],
+            'delete-filtered' => ['POST'],
             'import' => ['POST'],
             'approve-name' => ['POST'],
             'reject-name' => ['POST'],
@@ -209,6 +210,35 @@ class GroupingController extends BaseController
       Yii::$app->session->setFlash('success', Yii::t('app', 'Grouping deleted.'));
     }
 
+    return $this->redirect(['index']);
+  }
+
+  /**
+   * Deletes the currently filtered groupings, except group 0.
+   * @return \yii\web\Response
+   */
+  public function actionDeleteFiltered()
+  {
+    $query = (new GroupingSearch())->search($this->request->queryParams)->query;
+    if ((int) $query->count() === (int) Grouping::find()->count()) {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'You have attempted to delete all the records.'));
+      return $this->redirect(['index']);
+    }
+
+    $trans = Yii::$app->db->beginTransaction();
+    try {
+      $counter = 0;
+      foreach ($query->all() as $model) {
+        if ($model->delete() !== false) {
+          $counter++;
+        }
+      }
+      $trans->commit();
+      Yii::$app->session->setFlash('success', Yii::t('app', '{counter} groupings deleted.', ['counter' => $counter]));
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to delete groupings.'));
+    }
     return $this->redirect(['index']);
   }
 
