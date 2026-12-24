@@ -7,7 +7,7 @@ use yii\widgets\ActiveForm;
 /** @var yii\db\ActiveRecord $model */
 
 $groupings = [];
-foreach (\app\modules\frontend\models\Grouping::find()->where(['>', 'id', 0])->orderBy(['id' => SORT_ASC])->all() as $grouping) {
+foreach (\app\modules\frontend\models\Grouping::find()->where(['not', ['player_id' => null]])->orderBy(['id' => SORT_ASC])->all() as $grouping) {
   $groupings[$grouping->id] = $grouping->id . ': ' . $grouping->name;
 }
 ?>

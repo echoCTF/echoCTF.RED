@@ -105,7 +105,9 @@ class GroupingController extends BaseController
   {
     $request = $this->findRequest($id);
     if ($request->approve()) {
-      $request->grouping->owner->notify('success', Yii::t('app', 'Group {filter} filter approved: {value}', ['filter' => $request->filter, 'value' => $request->value]), Yii::t('app', 'The {filter} filter you submitted ({value}) was approved.', ['filter' => $request->filter, 'value' => $request->value]));
+      if ($request->grouping->owner !== null) {
+        $request->grouping->owner->notify('success', Yii::t('app', 'Group {filter} filter approved: {value}', ['filter' => $request->filter, 'value' => $request->value]), Yii::t('app', 'The {filter} filter you submitted ({value}) was approved.', ['filter' => $request->filter, 'value' => $request->value]));
+      }
       Yii::$app->session->setFlash('success', Yii::t('app', 'Filter approved.'));
     } else {
       Yii::$app->session->setFlash('error', Yii::t('app', 'Failed to create the filter.'));
@@ -122,7 +124,9 @@ class GroupingController extends BaseController
   {
     $request = $this->findRequest($id);
     $request->delete();
-    $request->grouping->owner->notify('info', Yii::t('app', 'Group {filter} filter rejected: {value}', ['filter' => $request->filter, 'value' => $request->value]), Yii::t('app', 'The {filter} filter you submitted ({value}) was rejected. You can submit another one.', ['filter' => $request->filter, 'value' => $request->value]));
+    if ($request->grouping->owner !== null) {
+      $request->grouping->owner->notify('info', Yii::t('app', 'Group {filter} filter rejected: {value}', ['filter' => $request->filter, 'value' => $request->value]), Yii::t('app', 'The {filter} filter you submitted ({value}) was rejected. You can submit another one.', ['filter' => $request->filter, 'value' => $request->value]));
+    }
     Yii::$app->session->setFlash('success', Yii::t('app', 'Filter rejected.'));
     return $this->redirect($this->request->referrer ?: ['index']);
   }

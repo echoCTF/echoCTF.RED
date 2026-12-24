@@ -29,7 +29,7 @@ class GroupingFilterRequest extends \yii\db\ActiveRecord
     return [
       [['grouping_id', 'filter', 'value'], 'required'],
       [['grouping_id'], 'integer', 'min' => 1],
-      [['grouping_id'], 'exist', 'targetClass' => Grouping::class, 'targetAttribute' => ['grouping_id' => 'id']],
+      [['grouping_id'], 'exist', 'targetClass' => Grouping::class, 'targetAttribute' => ['grouping_id' => 'id'], 'filter' => ['not', ['player_id' => null]], 'message' => \Yii::t('app', 'This grouping has no owner.')],
       [['filter'], 'in', 'range' => ['CIDR', 'EMAIL', 'USERNAME']],
       [['value'], 'trim'],
       [['value'], 'string', 'max' => 100],
