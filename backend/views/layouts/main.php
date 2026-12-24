@@ -63,7 +63,7 @@ $this->registerCssFile('@web/js/hljs/styles/a11y-dark.min.css', ['depends' => [\
     NavBar::end();
     ?>
 
-    <div class="container">
+    <div class="<?= empty($this->params['fluid']) ? 'container' : 'container-fluid' ?>">
       <div class="row">
         <?php if (!empty($this->params['jumpto'])): ?>
           <div class="col-md-2">

@@ -21,6 +21,9 @@ use app\modules\activity\models\PlayerScore;
 use app\widgets\statscard\StatsCardModel;
 
 if (!Yii::$app->user->isGuest) {
+  $this->params['fluid'] = true;
+  $pendingNames = \app\modules\frontend\models\Grouping::find()->where(['or', ['not', ['pending_name' => null]], ['not', ['pending_short' => null]]])->count();
+  $pendingFilters = \app\modules\frontend\models\GroupingFilterRequest::find()->where(['status' => 'pending'])->count();
   // Short-lived cache for heavy dashboard counters
   $cachedCount = fn(string $key, callable $fn) => Yii::$app->cache->getOrSet(['dashboard-count', $key], $fn, 30);
   $presence = \app\modules\frontend\models\PlayerQuery::presenceCounts();
@@ -91,6 +94,26 @@ if (!Yii::$app->user->isGuest) {
                 </div>
                 <p class="mt-3 mb-0 text-muted text-sm">
                   <span class="text-nowrap"><?= $wsCount === null ? 'ws-server unavailable' : number_format($wsCount['connections']) . ' connections' ?></span>
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl col-lg-6">
+            <div class="card card-stats h-100 mb-4 mb-xl-0">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col">
+                    <h5 class="card-title text-uppercase text-muted mb-0"><?= Html::a('Group approvals', ['/frontend/grouping/index']) ?></h5>
+                    <span class="h2 font-weight-bold mb-0"><?= number_format($pendingNames + $pendingFilters) ?></span>
+                  </div>
+                  <div class="col-auto">
+                    <div class="icon icon-shape bg-danger text-white rounded-circle shadow">
+                      <i class="fas fa-user-check"></i>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-3 mb-0 text-muted text-sm">
+                  <span class="text-nowrap"><?= number_format($pendingNames) ?> names, <?= number_format($pendingFilters) ?> filters</span>
                 </p>
               </div>
             </div>
