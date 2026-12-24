@@ -7,7 +7,8 @@ use yii\validators\Validator;
 
 /**
  * Finds the grouping (player.academic) for a registration using the rows of
- * the grouping_filter table. The row with the lowest priority (then lowest id)
+ * the grouping_filter table. Rows of groupings without an owner come first, then
+ * the row with the lowest priority (then lowest id)
  * that matches wins. When nothing matches the grouping is 0. A matching grouping
  * that has a full row in grouping_limit also gives 0, see applyLimit().
  *
@@ -105,9 +106,12 @@ class GroupingFilterValidator extends Validator
    */
   public static function findGrouping($ip, $email, $username, &$diverted = false, &$message = null, &$closedGrouping = null, &$matchedBy = null)
   {
+    // the filters of admin groupings first, then those of the groupings with an owner
     $filters = (new Query())
-      ->from('grouping_filter')
-      ->orderBy(['priority' => SORT_ASC, 'id' => SORT_ASC])
+      ->select('f.*')
+      ->from(['f' => 'grouping_filter'])
+      ->leftJoin(['g' => 'grouping'], 'g.id = f.grouping')
+      ->orderBy([new \yii\db\Expression('g.player_id IS NOT NULL'), 'f.priority' => SORT_ASC, 'f.id' => SORT_ASC])
       ->all();
 
     foreach ($filters as $filter) {
