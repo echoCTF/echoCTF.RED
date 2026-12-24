@@ -11,14 +11,14 @@ use yii\console\Exception as ConsoleException;
 class SysconfigController extends Controller {
 
   /*
-   * Set a sysconfig key to a specified value
+   * Set a sysconfig key to a specified value and show the current value switching to it
    * @param string $key.
    * @param string $val.
    */
   public function actionSet($key, $val)
   {
-      printf("Setting %s => %s\n", $key, $val);
       $conf=Sysconfig::findOne(['id'=>$key]);
+      printf("Setting %s: %s => %s\n", $key, $conf === null ? '(not set)' : $conf->val, $val);
       if($conf === null)
       {
         $conf=new Sysconfig();
