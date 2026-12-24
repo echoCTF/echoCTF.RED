@@ -71,6 +71,10 @@ class InviteController extends \app\components\BaseController
         Grouping::movePlayer($player->id, $invite->grouping_id);
         return true;
       });
+      if ($joined) {
+        // tell the sales contact when the group reached its limit
+        \app\components\GroupingLimitNotifier::queue($invite->grouping_id);
+      }
       Yii::$app->session->setFlash($joined ? 'success' : 'error', $joined ? Yii::t('app', 'You joined the group.') : Yii::t('app', 'This invite link is not valid or has been used.'));
       Yii::$app->session->remove('invite_token');
       return $this->redirect(['/dashboard/index']);
