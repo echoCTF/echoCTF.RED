@@ -152,8 +152,9 @@ class BaseController extends \yii\web\Controller
 
       if (!Yii::$app->user->isGuest) {
         $user = Yii::$app->user->identity;
-        if ($user && $user->status === $user::STATUS_SUSPENDED && $action->id !== 'suspended') {
-          return $this->redirect(['/site/suspended']);
+        if ($user && $user->status === $user::STATUS_SUSPENDED && !in_array($action->id, ['suspended', 'error', 'maintenance'], true)) {
+          $this->redirect(['/site/suspended']);
+          return false;
         }
       }
 
