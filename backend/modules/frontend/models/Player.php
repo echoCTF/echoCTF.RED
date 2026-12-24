@@ -91,6 +91,51 @@ class Player extends PlayerAR
   }
 
   /**
+   * Cancels the Stripe subscription of the player, if any, at the end of the paid period
+   * @throws \Throwable when it could not be canceled
+   */
+  public function endSubscription()
+  {
+    if ($this->subscription !== null) {
+      $this->subscription->cancelAtPeriodEnd();
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   * The Stripe subscription ends when the status changes to one that cannot use
+   * the platform. An email change (unverified) keeps it.
+   */
+  public function beforeSave($insert)
+  {
+    if (!$insert && $this->isAttributeChanged('status', false) && in_array((int) $this->status, [self::STATUS_DELETED, self::STATUS_SUSPENDED, self::STATUS_INACTIVE], true)) {
+      try {
+        $this->endSubscription();
+      } catch (\Throwable $e) {
+        Yii::error($e);
+        $this->addError('status', Yii::t('app', 'Failed to cancel the Stripe subscription of the player: {message}', ['message' => $e->getMessage()]));
+        return false;
+      }
+    }
+    return parent::beforeSave($insert);
+  }
+
+  /**
+   * {@inheritdoc}
+   * A player whose Stripe subscription could not be canceled is not deleted.
+   */
+  public function beforeDelete()
+  {
+    try {
+      $this->endSubscription();
+    } catch (\Throwable $e) {
+      Yii::error($e);
+      return false;
+    }
+    return parent::beforeDelete();
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function afterDelete()
@@ -116,8 +161,11 @@ class Player extends PlayerAR
     $ban->email = $this->email;
     $ban->registered_at = $this->created;
     $ban->banned_at = new \yii\db\Expression('NOW()');
-    if ($ban->save() && $this->delete() !== false)
-      return true;
+    if ($ban->save()) {
+      if ($this->delete() !== false)
+        return true;
+      $ban->delete();
+    }
     return false;
   }
   /**

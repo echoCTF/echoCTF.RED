@@ -349,6 +349,7 @@ class PlayerController extends \app\components\BaseController
         && $model->updateAttributes($updateAttributes)
       ) {
         Grouping::deleteOwned($model->id);
+        $model->endSubscription();
         Yii::$app->session->setFlash(
           'success',
           Yii::t(
@@ -647,7 +648,8 @@ class PlayerController extends \app\components\BaseController
     try {
       $counter = $query->count;
       foreach ($query->getModels() as $q)
-        $q->delete();
+        if ($q->delete() === false)
+          $counter--;
       $trans->commit();
       Yii::$app->session->setFlash('success', Yii::t('app', '[<code><b>{counter}</b></code>] Users deleted', ['counter' => intval($counter)]));
     } catch (\Throwable $e) {
@@ -807,7 +809,10 @@ class PlayerController extends \app\components\BaseController
         ['status' => 10],
         ['=', new \yii\db\Expression("SUBSTRING_INDEX(email,'@',-1)"), $domain]
       ];
-      // deleteAll() does not run Player::afterDelete()
+      // deleteAll() does not run Player::beforeDelete() and afterDelete()
+      foreach (\app\modules\sales\models\PlayerSubscription::find()->where(['player_id' => Player::find()->select('id')->where($condition)])->all() as $subscription) {
+        $subscription->cancelAtPeriodEnd();
+      }
       foreach (Grouping::find()->where(['player_id' => Player::find()->select('id')->where($condition)])->all() as $grouping) {
         $grouping->delete();
       }

@@ -114,6 +114,7 @@ class PlayerSuspend extends \yii\db\ActiveRecord
       }
       $player->updateAttributes(['status' => Player::STATUS_SUSPENDED]);
       PlayerSsl::deleteAll(['player_id' => $this->player_id]);
+      $player->endSubscription();
       $transaction->commit();
     } catch (\Throwable $e) {
       $transaction->rollBack();

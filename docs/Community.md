@@ -59,6 +59,8 @@ Stripe cancellation, cron expiry, admin delete of the subscription, or the owner
 2. The group's rows are deleted from `grouping`, `grouping_invite`, `grouping_invite_use`, `grouping_filter_request`, `grouping_filter`, `grouping_limit`, `news` and `sysconfig`.
 3. `academic_grouping` is updated.
 
+The subscription of a deleted owner is canceled in Stripe at the end of the paid period, and does not create the group again. A suspended owner keeps the group until the subscription ends.
+
 A subscription that only turns inactive (unpaid) keeps the group until the cron expires it.
 
 ## Team rule

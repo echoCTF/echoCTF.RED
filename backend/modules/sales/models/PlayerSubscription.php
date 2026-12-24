@@ -447,6 +447,35 @@ class PlayerSubscription extends \yii\db\ActiveRecord
   }
 
   /**
+   * Asks Stripe to cancel the subscription at the end of the paid period, so
+   * that it does not renew. Does nothing for a sub_vip, or when Stripe does not
+   * have the subscription, it is canceled or already set to cancel.
+   * @throws \Stripe\Exception\ApiErrorException when Stripe refuses or cannot be reached
+   */
+  public function cancelAtPeriodEnd()
+  {
+    if ((string) $this->subscription_id === '' || $this->subscription_id === 'sub_vip')
+      return;
+
+    \Stripe\Stripe::setEnableTelemetry(false);
+    $stripe = new \Stripe\StripeClient(\Yii::$app->sys->stripe_apiKey);
+    try {
+      $subscription = $stripe->subscriptions->retrieve($this->subscription_id, []);
+    } catch (\Stripe\Exception\InvalidRequestException $e) {
+      if ($e->getStripeCode() === 'resource_missing')
+        return;
+      throw $e;
+    }
+    if (in_array($subscription->status, ['canceled', 'incomplete_expired'], true) || $subscription->cancel_at_period_end || $subscription->cancel_at !== null)
+      return;
+
+    // Stripe refuses the change while a plan change is scheduled
+    if (!empty($subscription->schedule))
+      $stripe->subscriptionSchedules->release(is_string($subscription->schedule) ? $subscription->schedule : $subscription->schedule->id, []);
+    $stripe->subscriptions->update($this->subscription_id, ['cancel_at_period_end' => true]);
+  }
+
+  /**
    * Gets query for [[Player]].
    *
    * @return \yii\db\ActiveQuery|PlayerQuery

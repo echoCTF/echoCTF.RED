@@ -73,6 +73,10 @@ class Grouping extends \yii\db\ActiveRecord
       static::deleteOwned($playerId);
       return;
     }
+    // a deleted player keeps the subscription until the end of the period, without a group
+    if ((new Query())->from('player')->where(['id' => $playerId, 'status' => 0])->exists()) {
+      return;
+    }
     $players = intval($product->metadataObj->players ?? 0);
     static::getDb()->transaction(function ($db) use ($playerId, $product, $players) {
       // a renewal changes nothing
