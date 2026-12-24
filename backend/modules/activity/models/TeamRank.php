@@ -3,6 +3,7 @@
 namespace app\modules\activity\models;
 
 use Yii;
+use app\modules\frontend\models\Team;
 use yii\behaviors\AttributeTypecastBehavior;
 
 /**
@@ -11,7 +12,7 @@ use yii\behaviors\AttributeTypecastBehavior;
  * @property int $id
  * @property int $player_id
  *
- * @property Team $player
+ * @property Team $team
  */
 class TeamRank extends \yii\db\ActiveRecord
 {
@@ -87,12 +88,15 @@ class TeamRank extends \yii\db\ActiveRecord
   }
   public function getUsername()
   {
-    return $this->player->username;
+    return $this->team->name;
   }
 
   public function getAvatar()
   {
-    return '/images/avatars/' . \yii\helpers\Html::encode($this->player->profile->avatar);
+    if ($this->team->logo === null)
+      return '/images/team_player.png';
+
+    return '/images/avatars/team/' . $this->team->logo;
   }
   public static function find()
   {
