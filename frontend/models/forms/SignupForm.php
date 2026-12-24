@@ -7,6 +7,7 @@ use yii\base\Model;
 use app\models\Player;
 use app\models\PlayerSsl;
 use app\models\PlayerRelation;
+use app\modules\subscription\models\GroupingInvite;
 use yii\behaviors\AttributeTypecastBehavior;
 
 /**
@@ -88,7 +89,7 @@ class SignupForm extends Model
         return Yii::$app->sys->signup_TotalRegistrationsValidator !== false;
       }],
       ['username', '\app\components\validators\GroupingFilterValidator', 'client_ip' => \Yii::$app->request->userIp, 'when' => function ($model) {
-        return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false;
+        return Yii::$app->sys->academic_grouping !== false && Yii::$app->sys->signup_GroupingFilterValidator !== false && $model->invite() === null;
       }],
       ['groupingConfirm', function ($attribute) {
         if ($this->groupingNotice() && (int) $this->groupingConfirm !== (int) $this->grouping) {
@@ -159,11 +160,26 @@ class SignupForm extends Model
   }
 
   /**
+   * Gets the group invite that the visitor is signing up with. The token is kept
+   * in the session when a guest opens an invite link. With an invite, signup
+   * skips the grouping filters, places the player in the group of the invite and
+   * records the use of the invite.
+   *
+   * @return GroupingInvite|null null when there is no token, the invite is single
+   * use and used or is removed, or the group is full
+   */
+  public function invite()
+  {
+    $invite = GroupingInvite::findUsable(Yii::$app->getSession()->get('invite_token'));
+    return $invite !== null && $invite->hasSeat ? $invite : null;
+  }
+
+  /**
    * Sets grouping and groupingMatchedBy when the client IP alone matches a CIDR grouping filter.
    */
   public function previewIpGrouping()
   {
-    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
+    if ($this->invite() !== null || Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
       return;
     }
     $matchedBy = null;
@@ -189,6 +205,10 @@ class SignupForm extends Model
     $player = new Player();
     $player->username = $this->username;
     $player->email = $this->email;
+    $invite = $this->invite();
+    if ($invite !== null) {
+      $this->grouping = $invite->grouping_id;
+    }
     $player->academic = (int) $this->grouping;
     $player->fullname = $this->fullname;
     $player->setPassword($this->password);
@@ -228,6 +248,13 @@ class SignupForm extends Model
         Yii::error('PlayerMetadata Error: ' . implode(",\n", $metadata->getErrorSummary(true)));
         throw new \Exception(\Yii::t('app', "Error processing request, failed to save player metadata!"), 1);
       }
+    }
+
+    if ($invite !== null) {
+      if (!$invite->consume($player->id)) {
+        throw new \Exception(\Yii::t('app', 'This invite link is not valid or has been used.'), 1);
+      }
+      Yii::$app->getSession()->remove('invite_token');
     }
 
     $ip = ip2long(\Yii::$app->request->userIp);
