@@ -27,6 +27,9 @@ class HeadshotController extends \app\components\BaseController
         'class' => VerbFilter::class,
         'actions' => [
           'zero' => ['POST'],
+          'zero-filtered' => ['POST'],
+          'unzero' => ['POST'],
+          'unzero-filtered' => ['POST'],
         ],
       ],
     ]);

@@ -8,6 +8,7 @@ use app\modules\infrastructure\models\TargetStateSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 
 /**
@@ -15,6 +16,22 @@ use yii\helpers\Html;
  */
 class TargetStateController extends \app\components\BaseController
 {
+  /**
+   * {@inheritdoc}
+   */
+  public function behaviors()
+  {
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'class' => VerbFilter::class,
+        'actions' => [
+          'sync' => ['POST'],
+          'sync-all' => ['POST'],
+        ],
+      ],
+    ]);
+  }
+
     /**
      * Lists all TargetState models.
      * @return mixed

@@ -21,7 +21,14 @@ class ProductController extends \app\components\BaseController
    */
    public function behaviors()
    {
-     return ArrayHelper::merge(parent::behaviors(),[]);
+     return ArrayHelper::merge(parent::behaviors(), [
+       'verbs' => [
+         'class' => VerbFilter::class,
+         'actions' => [
+           'fetch-stripe' => ['POST'],
+         ],
+       ],
+     ]);
    }
 
     /**

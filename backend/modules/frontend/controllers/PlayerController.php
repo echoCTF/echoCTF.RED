@@ -70,6 +70,8 @@ class PlayerController extends \app\components\BaseController
           'set-deleted' => ['POST'],
           'set-suspended' => ['POST'],
           'set-password' => ['POST'],
+          'mail' => ['POST'],
+          'mail-filtered' => ['POST'],
         ],
       ],
     ], parent::behaviors());
