@@ -27,6 +27,13 @@ class ServerPublisher
   private string $url;
 
   /**
+   * Websocket endpoint
+   *
+   * @var string
+   */
+  private string $wsEndpoint;
+
+  /**
    * Bearer token used for Authorization header.
    *
    * @var string
