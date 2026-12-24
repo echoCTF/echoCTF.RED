@@ -138,7 +138,7 @@ class ServerPublisher
             'Content-Type'  => 'application/json',
           ])
           ->setOptions([
-            CURLOPT_TIMEOUT => $this->timeout,
+            'timeout' => $this->timeout,
           ])
           ->setContent(json_encode([
             'player_id' => $playerId,
