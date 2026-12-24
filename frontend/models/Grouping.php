@@ -80,7 +80,8 @@ class Grouping extends \yii\db\ActiveRecord
         return;
       }
       $max = static::find()->max('id');
-      $id = $max === null ? 0 : (int) $max + 1;
+      // 0 is the public group
+      $id = max(1, (int) $max + 1);
       $name = 'Group ' . $id;
       $grouping = new static(['id' => $id, 'player_id' => $playerId, 'product_id' => $product->id, 'name' => $name, 'long' => $name, 'short' => $name, 'icon' => '']);
       if (!$grouping->save(false)) {

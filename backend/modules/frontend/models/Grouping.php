@@ -151,6 +151,10 @@ class Grouping extends \yii\db\ActiveRecord
     if ($insert) {
       $max = static::find()->max('id');
       $this->id = $max === null ? 0 : (int) $max + 1;
+      // 0 is the public group, never the grouping of a player
+      if ($this->player_id !== null) {
+        $this->id = max(1, $this->id);
+      }
     }
     return parent::beforeSave($insert);
   }

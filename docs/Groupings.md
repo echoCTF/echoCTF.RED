@@ -16,7 +16,7 @@ With groupings enabled, players only see their own grouping in:
 
 Backend, Frontend, Groupings, Groupings.
 
-1. The first grouping gets ID `0`. It is the public group, where players go when nothing else applies. It cannot be deleted.
+1. The first grouping gets ID `0`. It is the public group, where players go when nothing else applies. It cannot be deleted. The grouping of a [Community](Community.md) purchase never gets `0`, it starts from `1`.
 2. Each grouping has a name, long name, short name and icon.
 3. The `academic_*` sysconfig keys are written from this list, see [Sysconfig Keys](Sysconfig-Keys.md). Having groupings in the list enables them.
 4. `Import from sysconfig` adds the groupings of existing `academic_N` keys.
