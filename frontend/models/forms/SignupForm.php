@@ -7,7 +7,7 @@ use yii\base\Model;
 use app\models\Player;
 use app\models\PlayerSsl;
 use app\models\PlayerRelation;
-use app\modules\subscription\models\GroupingInvite;
+use app\models\GroupingInvite;
 use yii\behaviors\AttributeTypecastBehavior;
 
 /**

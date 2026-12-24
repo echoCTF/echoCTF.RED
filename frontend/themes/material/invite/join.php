@@ -3,11 +3,11 @@
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
-/* @var $invite app\modules\subscription\models\GroupingInvite */
+/* @var $invite app\models\GroupingInvite */
 
 $title = Yii::t('app', 'Join {group}', ['group' => $invite->grouping->name]);
 $this->title = Yii::$app->sys->event_name . ' ' . $title;
-$this->_url = \yii\helpers\Url::to(['/subscription/invite/join', 'token' => $invite->token], 'https');
+$this->_url = \yii\helpers\Url::to(['/invite/join', 'token' => $invite->token], 'https');
 ?>
 <div class="invite-join row justify-content-center">
   <div class="col-md-8 col-lg-6 col-xl-5">
@@ -30,7 +30,7 @@ $this->_url = \yii\helpers\Url::to(['/subscription/invite/join', 'token' => $inv
               <li><?= Yii::t('app', 'If you own the team, the team is deleted.') ?></li>
             </ul>
           </div>
-          <?= Html::a(Yii::t('app', 'Join'), ['/subscription/invite/join', 'token' => $invite->token], [
+          <?= Html::a(Yii::t('app', 'Join'), ['/invite/join', 'token' => $invite->token], [
             'class' => 'btn btn-primary btn-block btn-lg',
             'data' => ['method' => 'post', 'confirm' => Yii::t('app', 'Join this group?')],
           ]) ?>

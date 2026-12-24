@@ -1,15 +1,15 @@
 <?php
 
-namespace app\modules\subscription\controllers;
+namespace app\controllers;
 
 use Yii;
 use yii\helpers\ArrayHelper;
 use app\overloads\yii\filters\AccessControl;
-use app\modules\subscription\models\Grouping;
-use app\modules\subscription\models\GroupingInvite;
+use app\models\Grouping;
+use app\models\GroupingInvite;
 
 /**
- * Invite links of the community groupings
+ * Invite links of the groupings
  */
 class InviteController extends \app\components\BaseController
 {
@@ -49,7 +49,7 @@ class InviteController extends \app\components\BaseController
 
     if (Yii::$app->user->isGuest) {
       Yii::$app->session->set('invite_token', $invite->token);
-      Yii::$app->user->setReturnUrl(['/subscription/invite/join', 'token' => $invite->token]);
+      Yii::$app->user->setReturnUrl(['/invite/join', 'token' => $invite->token]);
       return $this->render('join', ['invite' => $invite]);
     }
 
