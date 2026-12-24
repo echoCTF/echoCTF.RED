@@ -32,7 +32,10 @@ $this->params['breadcrumbs'][] = ['label' => $this->title, 'url' => ['index']];
         'filter' => GroupingFilter::filterTypes(),
       ],
       'value',
-      'grouping',
+      [
+        'attribute' => 'grouping',
+        'filter' => \app\modules\frontend\models\Grouping::filterOptions(\app\modules\frontend\models\GroupingFilter::find(), 'grouping'),
+      ],
       'priority',
       [
         'class' => 'yii\grid\ActionColumn',

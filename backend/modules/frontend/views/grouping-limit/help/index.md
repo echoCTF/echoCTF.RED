@@ -31,7 +31,7 @@ The columns of the list are:
 * `Created at` and `Updated at`: When the limit was created and last changed. Limits created before these columns existed show them empty until they are saved
 * `Ends at`: The last column. After it the limit no longer applies
 
-Every column has a search box in the header row (`Strict` and `Closed` are Yes/No dropdowns) and every column can be sorted. The rest of the details (email and Discord settings, the templates, the message, the players by status and the notices sent) are on the `View` page of the limit.
+Every column has a search box in the header row (`Strict` and `Closed` are Yes/No dropdowns, `Grouping` is a dropdown of the groups that have a limit) and every column can be sorted. The rest of the details (email and Discord settings, the templates, the message, the players by status and the notices sent) are on the `View` page of the limit.
 
 `90% notice sent` and `Full notice sent` (view page): When the admin was told that the group reached 90% of its limit and that it is full. Each notice is sent once, `not sent` means not yet. Changing `Max players` clears both so the admin is told again for the new limit.
 

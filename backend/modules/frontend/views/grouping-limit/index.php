@@ -39,6 +39,7 @@ yii\bootstrap5\Modal::end();
       'id',
       [
         'attribute' => 'grouping',
+        'filter' => \app\modules\frontend\models\Grouping::filterOptions(\app\modules\frontend\models\GroupingLimit::find(), 'grouping'),
         'value' => function ($model) {
           return $model->grouping . ': ' . Yii::$app->sys->{'academic_' . $model->grouping . 'short'};
         },
