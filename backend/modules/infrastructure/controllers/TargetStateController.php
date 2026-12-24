@@ -49,7 +49,7 @@ class TargetStateController extends \app\components\BaseController
 
     /**
      * Creates a new TargetState model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
+     * If creation is successful, the browser will be redirected to the 'index' page.
      * @return mixed
      */
   public function actionCreate()
@@ -57,7 +57,7 @@ class TargetStateController extends \app\components\BaseController
       $model = new TargetState();
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
-        return $this->redirect(['view', 'id' => $model->id]);
+        return $this->redirect(['index']);
     }
 
       return $this->render('create', [
