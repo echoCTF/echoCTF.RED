@@ -281,6 +281,8 @@ class SignupForm extends Model
         throw new \Exception(\Yii::t('app', 'This invite link is not valid or has been used.'), 1);
       }
       Yii::$app->getSession()->remove('invite_token');
+      // the first login must not go back to the invite link
+      Yii::$app->getSession()->remove(Yii::$app->user->returnUrlParam);
     }
 
     $ip = ip2long(\Yii::$app->request->userIp);
