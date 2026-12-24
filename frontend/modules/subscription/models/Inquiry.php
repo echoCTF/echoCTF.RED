@@ -3,7 +3,7 @@
 namespace app\modules\subscription\models;
 
 use Yii;
-use app\modules\frontend\models\Player;
+use app\models\Player;
 /**
  * This is the model class for table "inquiry".
  *
