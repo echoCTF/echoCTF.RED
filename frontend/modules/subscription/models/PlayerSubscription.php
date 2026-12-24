@@ -8,6 +8,7 @@ use \app\models\Player;
 use \app\models\PlayerSpin;
 use \app\modules\network\models\NetworkPlayer;
 use app\models\Notification;
+use yii\base\UserException;
 
 /**
  * This is the model class for table "player_subscription".
