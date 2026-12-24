@@ -136,7 +136,7 @@ class Formatter extends \yii\i18n\Formatter
       return $this->nullDisplay;
     }
 
-    return sprintf("<pre><code>%s</pre></code>", Html::encode($value));
+    return sprintf("<pre><code>%s</code></pre>", Html::encode($value));
   }
 
   /**
