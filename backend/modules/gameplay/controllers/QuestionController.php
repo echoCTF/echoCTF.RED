@@ -76,7 +76,7 @@ class QuestionController extends \app\components\BaseController
     if (\app\modules\gameplay\models\Challenge::find()->count() == 0) {
       // If there are no player redirect to create player page
       Yii::$app->session->setFlash('warning', Yii::t('app', "No Challenges found create one first."));
-      return $this->redirect(['/frontend/challenge/create']);
+      return $this->redirect(['/gameplay/challenge/create']);
     }
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
