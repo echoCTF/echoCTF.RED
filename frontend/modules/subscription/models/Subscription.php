@@ -2,6 +2,7 @@
 
 namespace app\modules\subscription\models;
 
+use app\models\Grouping;
 use Yii;
 use \app\models\Player;
 use \app\modules\network\models\NetworkPlayer;
@@ -112,6 +113,7 @@ class Subscription extends \yii\base\Model
       $ps->updated_at = new \yii\db\Expression('NOW()');
       $ps->cancel();
       $ps->removeBadges();
+      Grouping::deleteOwned($player->id);
       $player->notify(
         'swal:info',
         \Yii::t('app', 'Your subscription has expired'),

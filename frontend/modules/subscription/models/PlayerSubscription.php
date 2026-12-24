@@ -2,6 +2,7 @@
 
 namespace app\modules\subscription\models;
 
+use app\models\Grouping;
 use Yii;
 use \app\models\Player;
 use \app\models\PlayerSpin;
@@ -143,6 +144,7 @@ class PlayerSubscription extends \yii\db\ActiveRecord
     // Only give perks to active subscriptions
     if (intval($this->active) !== 1)
       return;
+    Grouping::activate($this->player_id, $this->product);
     $metadata = json_decode($this->product->metadata);
     if (intval($this->active) === 1) {
       PlayerSpin::adjustMaxInstances($this->player_id, $this->maxInstancesBonus);
