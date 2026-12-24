@@ -42,6 +42,11 @@ class InviteController extends \app\components\BaseController
       Yii::$app->session->setFlash('error', Yii::t('app', 'This invite link is not valid or has been used.'));
       return $this->redirect(['/site/index']);
     }
+    $player = Yii::$app->user->identity;
+    if ($player !== null && (int) $player->academic === (int) $invite->grouping_id) {
+      Yii::$app->session->setFlash('info', Yii::t('app', 'You are already a member of this group.'));
+      return $this->redirect(['/dashboard/index']);
+    }
     if (!$invite->hasSeat) {
       Yii::$app->session->setFlash('error', $invite->closedMessage);
       return $this->redirect(['/site/index']);
@@ -53,11 +58,6 @@ class InviteController extends \app\components\BaseController
       return $this->render('join', ['invite' => $invite]);
     }
 
-    $player = Yii::$app->user->identity;
-    if ((int) $player->academic === (int) $invite->grouping_id) {
-      Yii::$app->session->setFlash('info', Yii::t('app', 'You are already a member of this group.'));
-      return $this->redirect(['/dashboard/index']);
-    }
     if (Grouping::find()->where(['player_id' => $player->id])->exists()) {
       Yii::$app->session->setFlash('error', Yii::t('app', 'You own a group, you cannot join another one.'));
       return $this->redirect(['/dashboard/index']);
