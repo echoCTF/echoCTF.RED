@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\models\PlayerDisconnectQueue;
 use Yii;
 use app\models\Profile;
+use app\models\Grouping;
 use app\models\PlayerToken;
 use yii\data\ActiveDataProvider;
 use \app\modules\target\models\Target;
@@ -231,6 +232,7 @@ class ProfileController extends \app\components\BaseController
     }
 
     if (intval($player->updateAttributes(['status' => 0])) > 0) {
+      Grouping::deleteOwned($player->id);
       try {
         $dcq = new PlayerDisconnectQueue();
         $dcq->player_id = $player->id;

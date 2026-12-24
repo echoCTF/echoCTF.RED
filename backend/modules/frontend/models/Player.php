@@ -75,6 +75,9 @@ class Player extends PlayerAR
   public function afterSave($insert, $changedAttributes)
   {
     parent::afterSave($insert, $changedAttributes);
+    if (array_key_exists('status', $changedAttributes) && (int) $this->status === self::STATUS_DELETED) {
+      Grouping::deleteOwned($this->id);
+    }
     if ($this->_skip_bandwidth === null) {
       return;
     }
@@ -87,6 +90,14 @@ class Player extends PlayerAR
     }
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function afterDelete()
+  {
+    parent::afterDelete();
+    Grouping::deleteOwned($this->id);
+  }
 
   /**
    * The bandwidth exclusion row of the player, when the bandwidth is not recorded.

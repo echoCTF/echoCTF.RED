@@ -4,6 +4,7 @@ namespace app\modules\frontend\controllers;
 
 use Yii;
 use app\modules\frontend\models\Player;
+use app\modules\frontend\models\Grouping;
 use app\modules\frontend\models\Team;
 use app\modules\frontend\models\TeamPlayer;
 use app\modules\frontend\models\PlayerSsl;
@@ -347,6 +348,7 @@ class PlayerController extends \app\components\BaseController
         ($model = Player::findOne($id)) !== null
         && $model->updateAttributes($updateAttributes)
       ) {
+        Grouping::deleteOwned($model->id);
         Yii::$app->session->setFlash(
           'success',
           Yii::t(
@@ -800,11 +802,16 @@ class PlayerController extends \app\components\BaseController
   {
     $trans = \Yii::$app->db->beginTransaction();
     try {
-      $records = Player::deleteAll([
+      $condition = [
         'AND',
         ['status' => 10],
         ['=', new \yii\db\Expression("SUBSTRING_INDEX(email,'@',-1)"), $domain]
-      ]);
+      ];
+      // deleteAll() does not run Player::afterDelete()
+      foreach (Grouping::find()->where(['player_id' => Player::find()->select('id')->where($condition)])->all() as $grouping) {
+        $grouping->delete();
+      }
+      $records = Player::deleteAll($condition);
 
       $trans->commit();
       \Yii::$app->getSession()->setFlash('success', Yii::t('app', '{records,plural,=0{No players found} =1{Deleted one player} other{Deleted # players}}', ['records' => $records]));

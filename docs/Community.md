@@ -50,9 +50,9 @@ A link that is used up, deleted or for a full group is refused.
 1. `player.academic` becomes 0 and the team rule applies.
 2. The used invite row stays, and the seat is free again.
 
-## 7. End of subscription
+## 7. End of subscription or deletion of the owner
 
-Stripe cancellation, cron expiry or admin delete.
+Stripe cancellation, cron expiry, admin delete of the subscription, or the owner is deleted (by an admin or by themselves).
 
 1. `player.academic` and `team.academic` become 0 for the group.
 2. The group's rows are deleted from `grouping`, `grouping_invite`, `grouping_invite_use`, `grouping_filter_request`, `grouping_filter`, `grouping_limit`, `news` and `sysconfig`.

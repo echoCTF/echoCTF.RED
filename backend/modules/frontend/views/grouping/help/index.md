@@ -9,7 +9,7 @@ Deleting a grouping moves its players and teams to group `0` and deletes its gro
 Actions:
 * `Import from sysconfig`: Adds the groupings of the `academic_N` sysconfig keys whose ID is not in the list, keeping their ID. An empty name is filled with the long name. Groupings already in the list are not changed
 
-Community groupings have an owner, a player with an active subscription of a product with the `own_grouping` metadata key. They are created and deleted with the subscription.
+Community groupings have an owner, a player with an active subscription of a product with the `own_grouping` metadata key. They are created and deleted with the subscription. Deleting the owner deletes the grouping too.
 
 * `Generate invite`: The envelope button of a grouping creates an invite link that any number of players can use, up to the grouping limit if it has one. Links are listed in Grouping Invites
 * `Pending names`: A name and short name that the owner submitted. `Approve` writes them to the grouping and the sysconfig keys and notifies the owner, `Reject` discards them and notifies the owner
