@@ -103,6 +103,20 @@ class DefaultController extends \app\components\BaseController
   }
 
   /**
+   * Adds the portal configuration of the product of the current subscription
+   * (`portal_configuration` product metadata key) to the parameters of a
+   * customer portal session. Used to not allow plan switches for a product.
+   */
+  protected function portalParams(array $params)
+  {
+    $subscription = PlayerSubscription::findOne(\Yii::$app->user->id);
+    if ($subscription !== null && $subscription->active && $subscription->product !== null && !empty($subscription->product->metadataObj->portal_configuration)) {
+      $params['configuration'] = $subscription->product->metadataObj->portal_configuration;
+    }
+    return $params;
+  }
+
+  /**
    * Renders the available subscription packages
    * @return string
    */
@@ -194,10 +208,10 @@ class DefaultController extends \app\components\BaseController
       if ($stripe_customer_id !== \Yii::$app->user->identity->stripe_customer_id)
         throw new \Exception("User " . \Yii::$app->user->identity->stripe_customer_id . " tried to access another customer's checkout session: " . $stripe_customer_id);
 
-      $session = \Stripe\BillingPortal\Session::create([
+      $session = \Stripe\BillingPortal\Session::create($this->portalParams([
         'customer' => $stripe_customer_id,
         'return_url' => $return_url,
-      ]);
+      ]));
 
       return ['url' => $session->url];
     } catch (\Throwable $e) {
@@ -219,10 +233,10 @@ class DefaultController extends \app\components\BaseController
       \Stripe\Stripe::setEnableTelemetry(false);
       \Stripe\Stripe::setApiKey(\Yii::$app->sys->stripe_apiKey);
 
-      $session = \Stripe\BillingPortal\Session::create([
+      $session = \Stripe\BillingPortal\Session::create($this->portalParams([
         'customer' => Yii::$app->user->identity->stripe_customer_id,
         'return_url' => $return_url,
-      ]);
+      ]));
     } catch (\Throwable $e) {
       return ['url' => $return_url];
     }
@@ -315,14 +329,14 @@ class DefaultController extends \app\components\BaseController
           Yii::$app->session->setFlash('info', \Yii::t('app', 'Your subscription is already set to be canceled at the end of the current billing period.'));
           return $this->redirect(['/subscription/default/index']);
         }
-        $session = \Stripe\BillingPortal\Session::create([
+        $session = \Stripe\BillingPortal\Session::create($this->portalParams([
           'customer' => Yii::$app->user->identity->stripe_customer_id,
           'return_url' => \yii\helpers\Url::toRoute('/subscriptions', true),
           'flow_data' => [
             'type' => 'subscription_cancel',
             'subscription_cancel' => ['subscription' => $model->subscription_id],
           ],
-        ]);
+        ]));
         return $this->redirect($session->url);
       } catch (\Throwable $e) {
         \Yii::error($e, 'app');
