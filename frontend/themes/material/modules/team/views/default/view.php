@@ -17,7 +17,7 @@ $class = 'text-bold';
 <div class="team-view">
   <div class="body-content">
     <h2><?= \Yii::t('app', 'Details for team') ?> [<code><?= Html::encode($team->name) ?></code>]</h2>
-    <?php if ($team->getTeamPlayers()->count() < Yii::$app->sys->members_per_team): ?>
+    <?php if (!$team->isFull): ?>
       <p>
         <?php if ($team->owner_id === Yii::$app->user->id || ($team->inviteOrCreate && !$team->inviteonly)): ?>
           <?php if ($team->owner_id === Yii::$app->user->id) $class .= ' copy-to-clipboard'; ?>
@@ -179,7 +179,7 @@ $class = 'text-bold';
           <div class="card-footer">
             <p class="small">
               <center>
-                <?php if (intval($team->getTeamPlayers()->count()) < Yii::$app->sys->members_per_team && !Yii::$app->user->identity->team && !$team->locked && $team->inviteOrCreate && !$team->inviteonly) : ?>
+                <?php if (!$team->isFull && !Yii::$app->user->identity->team && !$team->locked && $team->inviteOrCreate && !$team->inviteonly) : ?>
                   <?= \app\widgets\PostButton::widget(['label' => 'Join Team', 'url' => ['/team/default/join', 'token' => $team->inviteOrCreate->token], 'options' => ['class' => 'btn block btn-primary text-dark text-bold orbitron', 'data-confirm' => 'You are about to join this team. Your membership will have to be confirmed by the team captain.']]) ?>
                 <?php endif; ?>
               </center>

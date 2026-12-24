@@ -79,7 +79,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `twitter_hashtags`: The twitter coma separated hashtags for tweets
 * `default_homepage`: Default page to redirect the users after login
 * `bannedIPS`: Coma separated list of IPs and IP patterns to be denied access to the interface
-* `members_per_team` (optional): How many members are allowed per team
+* `members_per_team` (optional): How many members are allowed per team. There is no limit when it is not set or is 0
 * `event_start`/`event_end` (optional): When the event starts and stops (timestamp)
 * `registrations_start`/`registrations_end` (optional): When the registrations starts and stops (timestamp)
 * `profile_visibility`: Set the default player profile visibility (users can still change settings)

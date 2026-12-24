@@ -184,6 +184,15 @@ class Team extends \yii\db\ActiveRecord
     return $this->invite;
   }
 
+  /**
+   * Whether the team reached `members_per_team`. There is no limit when the key is not set.
+   */
+  public function getIsFull(): bool
+  {
+    $limit = intval(Yii::$app->sys->members_per_team);
+    return $limit > 0 && intval($this->getTeamPlayers()->count()) >= $limit;
+  }
+
   public function getValidLogo()
   {
     if ($this->logo === null || trim($this->logo) === '')

@@ -89,7 +89,7 @@ $dataProvider = new ArrayDataProvider([
       <center>
         <?php if (Yii::$app->user->identity->isAdmin || (Yii::$app->user->identity->team && !$model->inviteonly || ($invite === false && $listing === true))) : ?>
           <?= Html::a('View Team', ['/team/default/view', 'token' => $model->token], ['class' => 'btn block text-dark text-bold orbitron' . (!$model->inviteonly ? ' btn-info' : ' btn-warning')]) ?>
-        <?php elseif (intval($model->getTeamPlayers()->count()) < Yii::$app->sys->members_per_team && !Yii::$app->user->identity->team && !$model->locked && $model->inviteOrCreate) : ?>
+        <?php elseif (!$model->isFull && !Yii::$app->user->identity->team && !$model->locked && $model->inviteOrCreate) : ?>
           <?= \app\widgets\PostButton::widget(['label' => 'Join Team', 'url' => ['/team/default/join', 'token' => $model->inviteOrCreate->token], 'options' => ['class' => 'btn block btn-primary text-dark text-bold orbitron', 'data-confirm' => 'You are about to join this team. Your membership will have to be confirmed by the team captain.']]) ?>
         <?php endif; ?></center>
     </p>
