@@ -406,7 +406,7 @@ INSERT INTO target_instance (player_id, target_id, server_id, reboot, ip, create
 ### Step 5.2: Expire the subscription
 
 ```sh
-./backend/yii sales/cron/expire-subscriptions 1 0
+./backend/yii sales/expire-subscriptions 1 0
 ```
 
 **Expected:** the output has an *"Expiring: <username>..."* line.

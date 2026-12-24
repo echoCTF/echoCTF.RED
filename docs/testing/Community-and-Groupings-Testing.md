@@ -96,7 +96,7 @@ Form fields that are not mentioned stay empty or at their default.
 
 * [ ] Set the subscription's end date two days back.
     1. Ending: `2026-12-22 00:00:00`
-* [ ] Run `./backend/yii sales/cron/expire-subscriptions`
+* [ ] Run `./backend/yii sales/expire-subscriptions`
 * [ ] Check: the grouping, its limit, filters and invites are gone, and its players are in group `0`.
 
 ## Purchase warning (needs Stripe test keys)
