@@ -48,7 +48,7 @@ class SignupForm extends Model
   public $groupingFull;
 
   /**
-   * @var string|null the type (CIDR, EMAIL, USERNAME) of the grouping filter that matched, null when the grouping is 0
+   * @var string|null the type (CIDR, EMAIL, USERNAME) of the grouping filter that matched, INVITE for an invite link, null when the grouping is 0
    */
   public $groupingMatchedBy;
 
@@ -156,7 +156,7 @@ class SignupForm extends Model
    */
   public function groupingNotice()
   {
-    return $this->groupingMatchedBy !== null && Yii::$app->sys->signup_GroupingNotice !== false;
+    return $this->groupingMatchedBy === 'INVITE' || ($this->groupingMatchedBy !== null && Yii::$app->sys->signup_GroupingNotice !== false);
   }
 
   /**
@@ -175,11 +175,17 @@ class SignupForm extends Model
   }
 
   /**
-   * Sets grouping and groupingMatchedBy when the client IP alone matches a CIDR grouping filter.
+   * Sets grouping and groupingMatchedBy when the visitor has an
+   * invite or the client IP alone matches a CIDR grouping filter.
    */
   public function previewIpGrouping()
   {
-    if ($this->invite() !== null || Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
+    if (($invite = $this->invite()) !== null) {
+      $this->grouping = $invite->grouping_id;
+      $this->groupingMatchedBy = 'INVITE';
+      return;
+    }
+    if (Yii::$app->sys->academic_grouping === false || Yii::$app->sys->signup_GroupingFilterValidator === false || Yii::$app->sys->signup_GroupingNotice === false) {
       return;
     }
     $matchedBy = null;
@@ -208,6 +214,8 @@ class SignupForm extends Model
     $invite = $this->invite();
     if ($invite !== null) {
       $this->grouping = $invite->grouping_id;
+    } elseif ($this->groupingMatchedBy === 'INVITE') {
+      throw new \Exception(\Yii::t('app', 'This invite link is not valid or has been used.'), 1);
     }
     $player->academic = (int) $this->grouping;
     $player->fullname = $this->fullname;

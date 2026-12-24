@@ -55,7 +55,7 @@ The `Execute` button of a filter moves existing players that match it. Players t
 
 Frontend, Groupings, Grouping Invites. The envelope button of a grouping creates a link that any number of players can use. `Create Grouping Invite` can also create a single use link.
 
-1. A new player that signs up through the link joins the grouping, and the signup filters are skipped.
+1. A new player that signs up through the link is told which grouping they will join and has to confirm it. The signup filters are skipped.
 2. An existing player confirms and is moved. They are removed from their team, and a team they own is deleted.
 3. A link is refused when the grouping is full.
 4. Deleting an invite stops the link.

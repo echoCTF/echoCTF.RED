@@ -34,7 +34,8 @@ A community group is a grouping, see [Groupings](Groupings.md).
 
 ### A new player
 
-1. Opens the link and registers. They are placed in the group at signup and the signup filters are skipped.
+1. Opens the link and registers. The signup page names the group and asks them to confirm it.
+2. They are placed in the group at signup and the signup filters are skipped.
 
 ### An already registered player
 

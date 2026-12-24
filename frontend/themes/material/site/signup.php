@@ -53,7 +53,9 @@ JS
               <?php $form = ActiveForm::begin(['id' => 'form-signup', 'options' => ['enctype' => 'multipart/form-data']]); ?>
               <?php if ($model->groupingNotice()): ?>
               <div style="border:2px solid #94c11f;border-radius:6px;padding:.75rem 1.25rem 0;margin-bottom:1rem;background:rgba(148,193,31,.08)">
-                <h5 class="text-primary" style="font-weight:500"><?= \Yii::t('app', 'Your current {matched} will add you to the {group} category.', ['matched' => ['CIDR' => 'IP', 'EMAIL' => 'email', 'USERNAME' => 'username'][$model->groupingMatchedBy], 'group' => Html::encode(\Yii::$app->sys->{'academic_' . $model->grouping . 'long'})]) ?></h5>
+                <h5 class="text-primary" style="font-weight:500"><?= $model->groupingMatchedBy === 'INVITE'
+                  ? \Yii::t('app', 'Your invite link will add you to {group}.', ['group' => Html::encode($model->invite()->grouping->name ?? '')])
+                  : \Yii::t('app', 'Your current {matched} will add you to the {group} category.', ['matched' => ['CIDR' => 'IP', 'EMAIL' => 'email', 'USERNAME' => 'username'][$model->groupingMatchedBy], 'group' => Html::encode(\Yii::$app->sys->{'academic_' . $model->grouping . 'long'})]) ?></h5>
                 <?= $form->field($model, 'groupingConfirm')->checkbox(['value' => $model->grouping, 'labelOptions' => ['style' => 'color:#fff'], 'label' => \Yii::t('app', 'I understand')]) ?>
               </div>
               <?php endif; ?>
