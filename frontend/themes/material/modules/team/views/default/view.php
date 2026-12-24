@@ -317,7 +317,7 @@ $class = 'text-bold';
       <?php endif; ?>
     </div>
     <?php
-    if ((Yii::$app->sys->team_visible_instances === true || intval($teamInstanceProvider->count) > 0) && Yii::$app->user->identity->teamPlayer && $team->id === Yii::$app->user->identity->teamPlayer->team_id) {
+    if ((Yii::$app->sys->team_visible_instances === true || intval($teamInstanceProvider->count) > 0) && Yii::$app->user->identity->teamPlayer?->approved === 1 && $team->id === Yii::$app->user->identity->teamPlayer->team_id) {
       echo '<h3>', \Yii::t('app', 'Team instances'), '<h3>';
       echo ListView::widget([
         'summary' => false,
