@@ -57,7 +57,7 @@ yii\bootstrap5\Modal::end();
             return null;
           }
           return Html::encode(trim($model->pending_name . ' / ' . $model->pending_short, ' /')) . ' '
-            . Html::a(Yii::t('app', 'Approve'), ['approve-name', 'id' => $model->id], ['class' => 'btn btn-sm btn-success', 'data-method' => 'post']) . ' '
+            . Html::a(Yii::t('app', 'Approve'), ['approve-name', 'id' => $model->id], ['class' => 'btn btn-sm btn-success', 'data' => ['method' => 'post', 'params' => ['name' => (string) $model->pending_name, 'short' => (string) $model->pending_short]]]) . ' '
             . Html::a(Yii::t('app', 'Reject'), ['reject-name', 'id' => $model->id], ['class' => 'btn btn-sm btn-danger', 'data-method' => 'post']);
         },
       ],

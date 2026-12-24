@@ -12,5 +12,5 @@ Actions:
 Community groupings have an owner, a player with an active subscription of a product with the `own_grouping` metadata key. They are created and deleted with the subscription. Deleting the owner deletes the grouping too.
 
 * `Generate invite`: The envelope button of a grouping creates an invite link that any number of players can use, up to the grouping limit if it has one. Links are listed in Grouping Invites
-* `Pending names`: A name and short name that the owner submitted. `Approve` writes them to the grouping and the sysconfig keys and notifies the owner, `Reject` discards them and notifies the owner
+* `Pending names`: A name and short name that the owner submitted. `Approve` writes them to the grouping and the sysconfig keys and notifies the owner. If the owner changed them after you opened the page, nothing is approved and you see the new ones. `Reject` discards them and notifies the owner
 * `Pending filter requests`: `Approve` creates the grouping filter and notifies the owner, players who are already registered are not moved. `Reject` deletes the request and notifies the owner, who can submit another value

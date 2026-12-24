@@ -60,13 +60,18 @@ class GroupingController extends BaseController
   }
 
   /**
-   * Publishes the names that the owner of a grouping asked for.
+   * Publishes the names that the owner of a grouping asked for. The names shown
+   * to the admin are posted, when the owner changed them since nothing is approved.
    * @param int $id ID
    * @return \yii\web\Response
    */
   public function actionApproveName($id)
   {
     $model = $this->findModel($id);
+    if ((string) $model->pending_name !== $this->request->post('name') || (string) $model->pending_short !== $this->request->post('short')) {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'Not approved, the pending name changed since you opened the page.'));
+      return $this->redirect(['index']);
+    }
     $names = trim($model->pending_name . ' / ' . $model->pending_short, ' /');
     if ($model->approveNames()) {
       if ($names !== '' && $model->owner !== null) {
