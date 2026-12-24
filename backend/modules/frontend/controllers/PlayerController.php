@@ -48,6 +48,9 @@ class PlayerController extends \app\components\BaseController
       'verbs' => [
         'class' => VerbFilter::class,
         'actions' => [
+          'activate' => ['POST'],
+          'generate-ssl' => ['POST'],
+          'disconnect-vpn' => ['POST'],
           'clear-verification-token' => ['POST'],
           'clear-vpn' => ['POST'],
           'delete' => ['POST'],

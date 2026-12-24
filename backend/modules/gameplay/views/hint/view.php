@@ -26,7 +26,7 @@ $this->params['breadcrumbs'][]=$this->title;
                 'method' => 'post',
             ],
         ]) ?>
-        <?= Html::a('Give to Users', ['give', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?= Html::a('Give to Users', ['give', 'id' => $model->id], ['class' => 'btn btn-primary', 'data-method' => 'post']) ?>
     </p>
 
     <?= DetailView::widget([

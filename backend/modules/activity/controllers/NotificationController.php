@@ -36,6 +36,7 @@ class NotificationController extends \app\components\BaseController
         'class' => VerbFilter::class,
         'actions' => [
           'delete-filtered' => ['POST'],
+          'rotate' => ['POST'],
         ],
       ],
     ], parent::behaviors());

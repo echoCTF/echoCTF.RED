@@ -31,6 +31,7 @@ class DefaultController extends \app\components\BaseController
           'delete-filtered' => ['POST'],
           'ban-filtered' => ['POST'],
           'zero-headshot' => ['POST'],
+          'notify-spammy' => ['POST'],
         ],
       ],
     ]);
