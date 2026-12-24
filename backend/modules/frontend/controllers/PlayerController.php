@@ -621,9 +621,10 @@ class PlayerController extends \app\components\BaseController
 
     $trans = Yii::$app->db->beginTransaction();
     try {
-      $counter = $query->counter;
+      $counter = $query->count;
       foreach ($query->getModels() as $q)
-        $q->ban();
+        if ($q->ban() === false)
+          $counter--;
 
       $trans->commit();
       Yii::$app->session->setFlash('success', Yii::t('app', '[<code><b>{counter}</b></code>] Users banned', ['counter' => intval($counter)]));
