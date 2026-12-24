@@ -16,7 +16,7 @@ $action = ['/subscription/perk/community'];
 $used = $grouping->seatsUsed;
 $seats = $grouping->seats;
 $invites = $grouping->unusedInvites;
-$free = $seats === null ? null : max(0, $seats - $used - count($invites));
+$free = $seats === null ? null : max(0, $seats - count($invites));
 
 $requests = $grouping->filterRequests;
 $filters = [
@@ -153,7 +153,7 @@ $tip = function ($text) {
       <div class="card-body">
         <ul>
           <li><?= Yii::t('app', 'Each link works once, for a new sign up or an existing account.') ?></li>
-          <li><?= Yii::t('app', 'An unused link holds a seat until it is used or revoked.') ?></li>
+          <li><?= Yii::t('app', 'A link does not hold a seat. It is refused while all seats are taken.') ?></li>
         </ul>
         <?php if ($invites === []) : ?>
           <p class="text-muted"><?= Yii::t('app', 'You have no unused links.') ?></p>
@@ -164,14 +164,14 @@ $tip = function ($text) {
               <code style="word-break: break-all"><?= Html::encode($link) ?></code>
               <div class="text-nowrap">
                 <?= Html::a(Yii::t('app', 'Copy'), $link, ['class' => 'btn btn-sm btn-info copy-to-clipboard', 'swal-data' => Yii::t('app', 'Copied to clipboard'), 'data-toggle' => 'tooltip', 'data-boundary' => 'viewport', 'title' => Yii::t('app', 'Copy the link to the clipboard')]) ?>
-                <?= Html::a(Yii::t('app', 'Revoke'), $action, ['class' => 'btn btn-sm btn-warning', 'data-toggle' => 'tooltip', 'data-boundary' => 'viewport', 'title' => Yii::t('app', 'Delete the link and free its seat'), 'data' => ['method' => 'post', 'params' => ['do' => 'revoke', 'id' => $invite->id]]]) ?>
+                <?= Html::a(Yii::t('app', 'Revoke'), $action, ['class' => 'btn btn-sm btn-warning', 'data-toggle' => 'tooltip', 'data-boundary' => 'viewport', 'title' => Yii::t('app', 'Delete the link'), 'data' => ['method' => 'post', 'params' => ['do' => 'revoke', 'id' => $invite->id]]]) ?>
               </div>
             </div>
           <?php endforeach; ?>
         <?php endif; ?>
         <?php if ($free === 0) : ?>
           <?= Html::button(Yii::t('app', 'Create invite link'), ['class' => 'btn btn-success', 'disabled' => true]) ?>
-          <small class="text-warning"><?= Yii::t('app', 'No free seats. Revoke a link or remove a member first.') ?></small>
+          <small class="text-warning"><?= Yii::t('app', 'You have the maximum number of unused links. Revoke one first.') ?></small>
         <?php else : ?>
           <?= Html::a(Yii::t('app', 'Create invite link'), $action, ['class' => 'btn btn-success', 'data' => ['method' => 'post', 'params' => ['do' => 'invite']]]) ?>
           <?php if ($free !== null) : ?>

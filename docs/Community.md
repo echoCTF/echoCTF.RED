@@ -28,7 +28,7 @@ A community group is a grouping, see [Groupings](Groupings.md).
 
 ## 5. Invites
 
-1. Create: a row in `grouping_invite` with a `token`. A buyer's link has `single_use` 1, a backend link 0.
+1. Create: a row in `grouping_invite` with a `token`. A buyer's link has `single_use` 1, a backend link 0. Unused links do not take seats, a buyer can have up to `max_players` of them.
 2. Revoke: the row is deleted.
 3. Join or signup: `grouping_invite.uses` goes up by one, a row is added in `grouping_invite_use` and `player.academic` becomes N.
 

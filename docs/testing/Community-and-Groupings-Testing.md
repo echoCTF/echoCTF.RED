@@ -66,8 +66,8 @@ Form fields that are not mentioned stay empty or at their default.
 ## Buyer page
 
 * [ ] As A open `/subscriptions` and press `Configure`.
-* [ ] Create two invite links. A third is refused (3 seats, A included).
-* [ ] Log in as B and open the first of A's two invite links.
+* [ ] Create three invite links. The button for a fourth is disabled (3 seats).
+* [ ] Log in as B and open the first of A's three invite links.
 * [ ] Press `Join`.
 * [ ] Log in as A, open `/subscriptions` and press `Configure`.
 * [ ] Check: B is in the member list.

@@ -119,7 +119,7 @@ class PerkController extends \app\components\BaseController
         break;
       case 'invite':
         if (!$grouping->createInvite()) {
-          $error = \Yii::t('app', 'There are no free seats for another invite link.');
+          $error = \Yii::t('app', 'You have the maximum number of unused invite links.');
         }
         break;
       case 'revoke':

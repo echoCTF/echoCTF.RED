@@ -190,7 +190,8 @@ class Grouping extends \yii\db\ActiveRecord
   }
 
   /**
-   * Creates a single use invite, members and unused invites cannot exceed the seats
+   * Creates a single use invite. Unused invites do not take seats, but there can
+   * be at most as many of them as the seats of the group.
    * @return bool
    */
   public function createInvite()
@@ -202,7 +203,7 @@ class Grouping extends \yii\db\ActiveRecord
     }
     try {
       $unused = (int) GroupingInvite::find()->where(['grouping_id' => $this->id, 'single_use' => 1, 'uses' => 0])->count();
-      if ($this->seats !== null && $this->seatsUsed + $unused >= $this->seats) {
+      if ($this->seats !== null && $unused >= $this->seats) {
         return false;
       }
       return (new GroupingInvite([
