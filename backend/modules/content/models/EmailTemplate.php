@@ -71,4 +71,18 @@ class EmailTemplate extends \yii\db\ActiveRecord
   {
     return new EmailTemplateQuery(get_called_class());
   }
+
+  /**
+   * Renders the template, the title is the subject.
+   * @param array $params the variables of the template
+   * @return string[] the subject, the html and the txt
+   */
+  public function render(array $params = [])
+  {
+    return [
+      trim(\app\components\BaseController::renderPhpContent('?>' . $this->title, $params)),
+      \app\components\BaseController::renderPhpContent('?>' . $this->html, $params),
+      \app\components\BaseController::renderPhpContent('?>' . $this->txt, $params),
+    ];
+  }
 }
