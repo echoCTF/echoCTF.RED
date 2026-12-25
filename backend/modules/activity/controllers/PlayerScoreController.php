@@ -35,7 +35,7 @@ class PlayerScoreController extends \app\components\BaseController
           ],
           'authActions' => [
             'allow' => true,
-            'actions' => ['index', 'view', 'top15', 'export'],
+            'actions' => ['index', 'top15', 'export'],
             'roles' => ['@'],
           ],
           'denyAll' => [
@@ -68,21 +68,8 @@ class PlayerScoreController extends \app\components\BaseController
   }
 
   /**
-   * Displays a single PlayerScore model.
-   * @param integer $id
-   * @return mixed
-   * @throws NotFoundHttpException if the model cannot be found
-   */
-  public function actionView($id)
-  {
-    return $this->render('view', [
-      'model' => $this->findModel($id),
-    ]);
-  }
-
-  /**
    * Creates a new PlayerScore model.
-   * If creation is successful, the browser will be redirected to the 'view' page.
+   * If creation is successful, the browser will be redirected to the 'index' page.
    * @return mixed
    */
   public function actionCreate()
@@ -90,7 +77,7 @@ class PlayerScoreController extends \app\components\BaseController
     $model = new PlayerScore();
 
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
-      return $this->redirect(['view', 'id' => $model->player_id]);
+      return $this->redirect(['index']);
     }
 
     return $this->render('create', [
@@ -100,7 +87,7 @@ class PlayerScoreController extends \app\components\BaseController
 
   /**
    * Updates an existing PlayerScore model.
-   * If update is successful, the browser will be redirected to the 'view' page.
+   * If update is successful, the browser will be redirected to the 'index' page.
    * @param integer $id
    * @return mixed
    * @throws NotFoundHttpException if the model cannot be found
