@@ -16,4 +16,4 @@ The title, HTML and TXT of these templates have the same variables:
 * `pendingApproval`: `$user` and `$verifyLink`
 * `passwordResetToken`: `$user` and `$resetLink`
 
-Only the PHP syntax of the HTML and TXT version is checked before saving, the code is not executed.
+Only the PHP syntax of the title, HTML and TXT is checked before saving, the code is not executed.

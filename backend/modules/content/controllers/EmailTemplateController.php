@@ -54,6 +54,7 @@ class EmailTemplateController extends \app\components\BaseController
     if ($model->load(Yii::$app->request->post()) && $model->validate()) {
       try {
         // check only the syntax, each template uses different variables
+        token_get_all($model->title, TOKEN_PARSE);
         token_get_all($model->html, TOKEN_PARSE);
         token_get_all($model->txt, TOKEN_PARSE);
         $model->save();
@@ -117,6 +118,7 @@ class EmailTemplateController extends \app\components\BaseController
     if ($model->load(Yii::$app->request->post()) && $model->validate()) {
       try {
         // check only the syntax, each template uses different variables
+        token_get_all($model->title, TOKEN_PARSE);
         token_get_all($model->html, TOKEN_PARSE);
         token_get_all($model->txt, TOKEN_PARSE);
         $model->save();
