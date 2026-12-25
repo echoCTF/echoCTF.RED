@@ -82,7 +82,7 @@ class WriteupController extends \app\components\BaseController
       return $this->redirect(['default/view', 'id' => $target_id]);
     }
 
-    $model = $this->findModelId(['id' => $id, 'target_id' => $target_id, 'approved' => true]);
+    $model = $this->findModelId(['id' => $id, 'target_id' => $target_id, 'approved' => true, 'status' => 'OK']);
     // load the target with its state so the target card shows the flag/service totals
     $model->populateRelation('target', Target::find()->forView((int) Yii::$app->user->id)->where(['t.id' => $target_id])->one());
     if (($rating = WriteupRating::findOne(['player_id' => Yii::$app->user->id, 'writeup_id' => $id])) === null) {

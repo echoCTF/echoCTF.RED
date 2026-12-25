@@ -68,7 +68,7 @@ yii\bootstrap5\Modal::end();
       'updated_at',
       [
         'class' => ActionColumn::class,
-        'template' => ' {view} {update} {delete} {analyze} {process}',
+        'template' => ' {view} {update} {delete} {analyze}',
         'header' => Html::a(
           '<i class="bi bi-trash-fill"></i>',
           ['delete-filtered'],
@@ -84,9 +84,6 @@ yii\bootstrap5\Modal::end();
           ]
         ),
         'visibleButtons' => [
-          'process' => function ($model, $key, $index) {
-            return !$model->resolved;
-          },
           'analyze' => function ($model, $key, $index) {
             return !$model->resolved;
           },
@@ -99,16 +96,6 @@ yii\bootstrap5\Modal::end();
               Url::to(['analyze', 'id' => $model->id]),
               [
                 'title' => 'Perform analysis on record',
-                'data-pjax' => '0',
-              ]
-            );
-          },
-          'process' => function ($url, $model, $key) {
-            return Html::a(
-              '<i class="fas fa-cogs"></i>',
-              Url::to(['process', 'id' => $model->id]),
-              [
-                'title' => 'Process record to public stream',
                 'data-pjax' => '0',
               ]
             );

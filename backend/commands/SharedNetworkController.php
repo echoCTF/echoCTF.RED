@@ -58,7 +58,7 @@ class SharedNetworkController extends Controller
     if (!$model->save()) {
       foreach ($model->getErrorSummary(true) as $error)
         $this->stderr("* {$error}\n", Console::FG_RED);
-      return ExitCode::UNSPECIFIED;
+      return ExitCode::UNSPECIFIED_ERROR;
     }
 
     $this->stdout("Added shared network {$model->cidr}\n", Console::FG_GREEN);
@@ -76,7 +76,7 @@ class SharedNetworkController extends Controller
     $model = SharedNetwork::findByCidr($idOrCidr);
     if ($model === null) {
       $this->stderr("No shared network found for '{$idOrCidr}'\n", Console::FG_RED);
-      return ExitCode::UNSPECIFIED;
+      return ExitCode::UNSPECIFIED_ERROR;
     }
 
     $cidr = $model->cidr;

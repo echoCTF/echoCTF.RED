@@ -442,7 +442,7 @@ class CronController extends Controller
             $instance->touch('updated_at');
           }
         } catch (\Throwable $e) {
-          echo "Instrances: Error while touching updated_at. ", $e->getMessage();
+          echo "Instances: Error while touching updated_at. ", $e->getMessage();
         }
       }
     } finally {

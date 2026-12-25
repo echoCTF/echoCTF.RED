@@ -23,7 +23,14 @@ class WriteupController extends \app\components\BaseController
    */
   public function behaviors()
   {
-    return ArrayHelper::merge(parent::behaviors(), []);
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'class' => VerbFilter::class,
+        'actions' => [
+          'approve' => ['POST'],
+        ],
+      ],
+    ]);
   }
 
   /**
@@ -182,7 +189,7 @@ class WriteupController extends \app\components\BaseController
       $model->status = 'OK';
       $model->comment = null;
       foreach ($model->target->treasures as $treasure) {
-        $string = mb_ereg_replace($treasure->code, '*REDUCTED*', $model->content);
+        $string = mb_ereg_replace($treasure->code, '*REDACTED*', $model->content);
         $model->content = $string;
       }
       if ($model->save()) {

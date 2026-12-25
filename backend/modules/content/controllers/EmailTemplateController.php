@@ -103,13 +103,13 @@ class EmailTemplateController extends \app\components\BaseController
       $successes = $failures = 0;
       foreach (Player::find()->where(['status' => 10])->orderBy(['id' => SORT_ASC])->all() as $p) {
         //public function mail($subject, $html, $txt, $headers = [])
-        $contentHtml = $this->renderPhpContent("?>" . $model->html, ['user' => $player]);
-        $contentTxt = $this->renderPhpContent("?>" . $model->txt, ['user' => $player]);
+        $contentHtml = $this->renderPhpContent("?>" . $model->html, ['user' => $p]);
+        $contentTxt = $this->renderPhpContent("?>" . $model->txt, ['user' => $p]);
 
         if ($p->mail($model->title, $contentHtml, $contentTxt))
           $successes++;
         else {
-          $failures--;
+          $failures++;
           $failed[] = $p->username . " " . $p->email;
         }
       }

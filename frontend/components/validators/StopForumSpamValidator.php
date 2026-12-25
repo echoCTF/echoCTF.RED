@@ -76,8 +76,8 @@ class StopForumSpamValidator extends Validator
     try {
       $result = curl_exec($ch);
       curl_close($ch);
-      $retData = json_decode($result)->email;
-      if (property_exists($retData, 'confidence') && $retData->confidence > $this->max)
+      $retData = json_decode($result)->email ?? null;
+      if (isset($retData->confidence) && $retData->confidence > $this->max)
         throw new \yii\base\UserException('StopForumSpamValidator null');
     } catch (\Throwable $e) {
       if (curl_errno($ch) === 0)

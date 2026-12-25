@@ -43,7 +43,13 @@ class PrivateController extends \app\components\BaseController
             'roles' => ['@']
           ],
         ],
-      ]
+      ],
+      'verbs' => [
+        'class' => VerbFilter::class,
+        'actions' => [
+          'spin' => ['POST'],
+        ],
+      ],
     ]);
   }
 

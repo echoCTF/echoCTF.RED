@@ -2,6 +2,7 @@
 
 namespace app\modules\frontend\controllers;
 
+use Yii;
 use app\modules\frontend\models\TeamInvite;
 use app\modules\frontend\models\TeamInviteSearch;
 use app\components\BaseController;

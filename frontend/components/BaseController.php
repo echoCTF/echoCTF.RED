@@ -113,7 +113,7 @@ class BaseController extends \yii\web\Controller
 
   protected function getEventBetweenStartEnd()
   {
-    return \Yii::$app->sys->event_start !== false && (time() < \Yii::$app->sys->event_start || time() > \Yii::$app->sys->event_end);
+    return \Yii::$app->sys->event_start !== false && (time() < \Yii::$app->sys->event_start || (\Yii::$app->sys->event_end !== false && time() > \Yii::$app->sys->event_end));
   }
 
   protected function getTeamsRequired()
@@ -152,8 +152,9 @@ class BaseController extends \yii\web\Controller
 
       if (!Yii::$app->user->isGuest) {
         $user = Yii::$app->user->identity;
-        if ($user && $user->status === $user::STATUS_SUSPENDED && $action->id !== 'suspended') {
-          return $this->redirect(['/site/suspended']);
+        if ($user && $user->status === $user::STATUS_SUSPENDED && !in_array($action->id, ['suspended', 'error', 'maintenance'], true)) {
+          $this->redirect(['/site/suspended']);
+          return false;
         }
       }
 

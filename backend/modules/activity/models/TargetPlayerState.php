@@ -88,6 +88,7 @@ class TargetPlayerState extends \yii\db\ActiveRecord
 
   public function sync()
   {
+    $fids = $tids = [];
     // select player_findings count
     foreach ($this->target->findings as $f) {
       $fids[] = $f->id;

@@ -8,6 +8,7 @@ use app\modules\gameplay\models\TreasureSearch;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Html;
 
 /**
  * TreasureController implements the CRUD actions for Treasure model.
@@ -71,7 +72,7 @@ class TreasureController extends \app\components\BaseController
           'actions' => false
         ]);
         if ($player->teamPlayer !== NULL) {
-          $msg = sprintf('Code belongs to player [%s] from team [%s] for target %s and treasure %s', $profileLink, $player->teamPlayer->team->name, $treasure->target->name, $treasure->name);
+          $msg = sprintf('Code belongs to player [%s] from team [%s] for target %s and treasure %s', $profileLink, Html::encode($player->teamPlayer->team->name), $treasure->target->name, $treasure->name);
         } else {
           $msg = sprintf('Code belongs to player [%s] for target %s and treasure %s', $profileLink, $treasure->target->name, $treasure->name);
         }

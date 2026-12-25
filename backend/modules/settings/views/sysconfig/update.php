@@ -8,7 +8,7 @@ use yii\helpers\Html;
 $this->title='Update Sysconfig: '.$model->id;
 $this->params['breadcrumbs'][]=ucfirst(Yii::$app->controller->module->id);
 $this->params['breadcrumbs'][]=['label' => 'Sysconfigs', 'url' => ['index']];
-$this->params['breadcrumbs'][]=['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][]=['label' => $model->id];
 $this->params['breadcrumbs'][]='Update';
 yii\bootstrap5\Modal::begin([
     'title' => '<h2><i class="bi bi-info-circle-fill"></i> '.Html::encode($this->title).' Help</h2>',

@@ -107,8 +107,8 @@ class TargetController extends \yii\rest\ActiveController
 
     $teamInstances = \app\modules\api\models\TargetInstance::find()->rest()->where(['target_instance.player_id' => Yii::$app->user->identity->id]);
 
-    if ((Yii::$app->sys->teams || Yii::$app->sys->team_visible_instances) && Yii::$app->user->identity->teamPlayer) {
-      $TP = TeamPlayer::find()->where(['team_id' => Yii::$app->user->identity->teamPlayer->team_id])->orderBy(['approved' => SORT_DESC, 'ts' => SORT_ASC]);
+    if ((Yii::$app->sys->teams || Yii::$app->sys->team_visible_instances) && Yii::$app->user->identity->teamPlayer?->approved === 1) {
+      $TP = TeamPlayer::find()->where(['team_id' => Yii::$app->user->identity->teamPlayer->team_id, 'approved' => 1])->orderBy(['ts' => SORT_ASC]);
       $teamPlayers = ArrayHelper::getColumn($TP->all(), 'player_id');
       $teamInstances->leftJoin('team_player', 'target_instance.player_id=team_player.player_id');
       if (\Yii::$app->sys->team_visible_instances === true) {

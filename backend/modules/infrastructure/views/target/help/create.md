@@ -8,15 +8,15 @@ Fields:
 * `Status`: The current status of the target
 * `Scheduled at`: If the target has a scheduled action
 * `Player Type`: Whether the target is available to offense, defense or both types of players
-* `Active`: Wether or not the target is active
+* `Active`: Whether or not the target is active
 * `Healthcheck`: Perform healthchecks on the target
-* `Rootable`: Wether or not the target is rootable
-* `Timer`: Wether or not the target completions are timed
-* `Writeups Allowed`: Wether or not writeups are allowed for this target
-* `Instance Allowed`: Wether or not private instances are allowed for this target
-* `Require Findings`: Wether or not findings are required before we allow flags to be claimed
-* `Player Spin`: Wether or not player spins are allowed
-* `Headshot Spin`: Wether or not to restart the target after each headshot
+* `Rootable`: Whether or not the target is rootable
+* `Timer`: Whether or not the target completions are timed
+* `Writeups Allowed`: Whether or not writeups are allowed for this target
+* `Instance Allowed`: Whether or not private instances are allowed for this target
+* `Require Findings`: Whether or not findings are required before we allow flags to be claimed
+* `Player Spin`: Whether or not player spins are allowed
+* `Headshot Spin`: Whether or not to restart the target after each headshot
 * `Dynamic Treasures`: Whether the target supports dynamic treasures
 * `Suggested XP`: Minimum suggested XP for the target
 * `Required XP`: Minimum required XP for the target

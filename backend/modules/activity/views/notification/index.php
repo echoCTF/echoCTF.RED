@@ -28,6 +28,7 @@ yii\bootstrap5\Modal::end();
       'title' => 'Rotate old notifications',
       'data' => [
         'confirm' => Yii::t('app', 'This clears archived and pending notifications using the default settings of 180 minutes for the archived and 3 days for pending notifications about target operations.'),
+        'method' => 'post',
       ],
     ]) ?>
   </p>

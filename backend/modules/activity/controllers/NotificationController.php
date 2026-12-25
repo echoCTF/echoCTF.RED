@@ -36,6 +36,7 @@ class NotificationController extends \app\components\BaseController
         'class' => VerbFilter::class,
         'actions' => [
           'delete-filtered' => ['POST'],
+          'rotate' => ['POST'],
         ],
       ],
     ], parent::behaviors());
@@ -198,8 +199,8 @@ class NotificationController extends \app\components\BaseController
   {
     try {
       $affected = (int) Yii::$app->db->createCommand("CALL rotate_notifications(:archived_interval_minute,:pending_interval_minute)")
-        ->bindValue(':archived_interval_minute', 180)
-        ->bindValue(':pending_interval_minute', 4320)
+        ->bindValue(':archived_interval_minute', (int) $archived_interval_minute)
+        ->bindValue(':pending_interval_minute', (int) $pending_interval_minute)
         ->execute();
       if ($affected > 0)
         Yii::$app->session->setFlash('success', Yii::t('app', 'Deleted {n,plural,=0{no notifications} =1{one notification} other{# notifications}}.', ['n' => $affected]));

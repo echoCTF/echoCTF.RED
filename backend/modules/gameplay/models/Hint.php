@@ -23,7 +23,7 @@ use app\modules\frontend\models\Player;
  * @property int $points_user Display this record after the user reaches these many points
  * @property int $points_team Display this record after the team reaches these many points
  * @property int $timeafter Display this hint after X seconds have been passed since the Start of the event
- * @property int $active Set this hint as active or innactive
+ * @property int $active Set this hint as active or inactive
  * @property string $ts
  *
  * @property Badge $badge

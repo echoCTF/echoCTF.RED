@@ -16,7 +16,13 @@ class MenuController extends \app\components\BaseController
    */
   public function behaviors()
   {
-    return ArrayHelper::merge(parent::behaviors(), []);
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'actions' => [
+          'toggle' => ['POST'],
+        ],
+      ],
+    ]);
   }
 
   public function actionIndex()

@@ -27,6 +27,13 @@ class ServerPublisher
   private string $url;
 
   /**
+   * Websocket endpoint
+   *
+   * @var string
+   */
+  private string $wsEndpoint;
+
+  /**
    * Bearer token used for Authorization header.
    *
    * @var string
@@ -115,7 +122,7 @@ class ServerPublisher
             'Content-Type'  => 'application/json',
           ])
           ->setOptions([
-            CURLOPT_TIMEOUT => $this->timeout,
+            'timeout' => $this->timeout,
           ])
           ->setContent(json_encode([
             'player_id' => $playerId,

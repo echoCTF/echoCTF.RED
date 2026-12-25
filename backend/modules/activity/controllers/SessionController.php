@@ -26,6 +26,7 @@ class SessionController extends \app\components\BaseController
                   'actions' => [
                       'delete' => ['POST'],
                       'delete-filtered' => ['POST'],
+                      'delete-expired' => ['POST'],
                   ],
               ],
           ]);

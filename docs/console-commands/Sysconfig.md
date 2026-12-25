@@ -6,7 +6,7 @@ Manipulate dynamic system configuration parameters (`sysconfig` key/val pairs).
 
 
 ## Set a sysconfig key to a given value
-Set a `key` to the given `value`
+Set a `key` to the given `value`. Shows the current value switching to the given one, or `(not set)` when the key does not exist, eg. `Setting teams: 0 => 1`
 
 Usage: `./backend/yii sysconfig/set <key> <value>`
 

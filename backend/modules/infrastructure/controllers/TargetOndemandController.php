@@ -19,7 +19,14 @@ class TargetOndemandController extends \app\components\BaseController
    */
   public function behaviors()
   {
-    return ArrayHelper::merge(parent::behaviors(), []);
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'actions' => [
+          'clear' => ['POST'],
+          'clear-all' => ['POST'],
+        ],
+      ],
+    ]);
   }
 
   /**

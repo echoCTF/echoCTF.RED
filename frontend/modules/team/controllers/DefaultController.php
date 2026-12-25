@@ -99,7 +99,7 @@ class DefaultController extends \app\components\BaseController
             'allow' => false,
             'roles' => ['@'],
             'matchCallback' => function ($rule, $action) {
-              return \Yii::$app->sys->event_start !== false && (time() >= \Yii::$app->sys->event_start && time() <= \Yii::$app->sys->event_end);
+              return \Yii::$app->sys->event_start !== false && time() >= \Yii::$app->sys->event_start && (\Yii::$app->sys->event_end === false || time() <= \Yii::$app->sys->event_end);
             },
             'denyCallback' => function () {
               \Yii::$app->session->setFlash('info', \Yii::t('app', 'These actions are disabled during the competition'));
@@ -317,7 +317,7 @@ class DefaultController extends \app\components\BaseController
   {
     if ($team->academic !== Yii::$app->user->identity->academic)
       return \Yii::t('app', 'The team you tried to join was not on the same academic scope.');
-    if (intval($team->getTeamPlayers()->count()) >= intval(Yii::$app->sys->members_per_team))
+    if ($team->isFull)
       return \Yii::t('app', 'The team you are trying to join is full.');
     if ($team->locked)
       return \Yii::t('app', 'The team you tried to join is locked. No new members can join!');

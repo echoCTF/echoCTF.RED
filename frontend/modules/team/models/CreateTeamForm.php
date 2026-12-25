@@ -61,7 +61,7 @@ class CreateTeamForm extends Model
         $team->owner_id=Yii::$app->user->id;
         if(!$team->save())
         {
-          throw new UserException(\Yii::t('Failed to save team: [{error}]',['error'=>implode(", ",$team->getErrors())]));
+          throw new UserException(\Yii::t('app','Failed to save team: [{error}]',['error'=>implode(", ",$team->getErrorSummary(true))]));
         }
 
         $tp=new TeamPlayer();
@@ -72,18 +72,19 @@ class CreateTeamForm extends Model
         $tp->approved=1;
         if(!$tp->save())
         {
-          throw new UserException(\Yii::t('Failed to save team player: [{error}]',['error'=>implode(", ",$tp->getErrors())]));
+          throw new UserException(\Yii::t('app','Failed to save team player: [{error}]',['error'=>implode(", ",$tp->getErrorSummary(true))]));
         }
 
         if(!$ti->save())
         {
-          throw new UserException(\Yii::t('Failed to create team invite: [{error}]',['error'=>implode(", ",$ti->getErrors())]));
+          throw new UserException(\Yii::t('app','Failed to create team invite: [{error}]',['error'=>implode(", ",$ti->getErrorSummary(true))]));
         }
         $transaction->commit();
       }
       catch (\Throwable $e)
       {
         $transaction->rollback();
+        Yii::error($e->getMessage());
         return false;
       }
       return true;

@@ -3,6 +3,7 @@
 namespace app\modules\activity\models;
 
 use Yii;
+use app\modules\frontend\models\Player;
 use yii\behaviors\AttributeTypecastBehavior;
 
 /**

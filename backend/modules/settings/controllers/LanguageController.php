@@ -2,6 +2,7 @@
 
 namespace app\modules\settings\controllers;
 
+use Yii;
 use app\modules\settings\models\Language;
 use app\modules\settings\models\LanguageSearch;
 use yii\web\NotFoundHttpException;

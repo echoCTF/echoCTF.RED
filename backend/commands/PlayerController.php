@@ -159,7 +159,7 @@ class PlayerController extends Controller
   */
   public function actionMail($active = false, $email = false, $status = 9, $approval = 1, $sleep = 0, $limit = 0)
   {
-    // Get innactive players
+    // Get inactive players
     if ($email !== false && $email != '0') {
       $players = Player::find()->where(['active' => $active, 'status' => $status, 'email' => trim(str_replace(array("\xc2\xa0", "\r\n", "\r"), "", $email))])->all();
       $this->stdout("Mailing user: " . trim(str_replace(array("\xc2\xa0", "\r\n", "\r"), "", $email)) . "\n", Console::BOLD);
@@ -420,7 +420,7 @@ class PlayerController extends Controller
             } elseif (array_search($attribute, $fields) !== false) {
               $p->$attribute = null;
             } else
-              printf("Failing attribute not on the list %a", $attribute);
+              printf("Failing attribute not on the list %s", $attribute);
           }
           $p->save();
           echo $p->id, " fixed\n";

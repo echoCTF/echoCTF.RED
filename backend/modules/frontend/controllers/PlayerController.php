@@ -48,6 +48,9 @@ class PlayerController extends \app\components\BaseController
       'verbs' => [
         'class' => VerbFilter::class,
         'actions' => [
+          'activate' => ['POST'],
+          'generate-ssl' => ['POST'],
+          'disconnect-vpn' => ['POST'],
           'clear-verification-token' => ['POST'],
           'clear-vpn' => ['POST'],
           'delete' => ['POST'],
@@ -67,6 +70,8 @@ class PlayerController extends \app\components\BaseController
           'set-deleted' => ['POST'],
           'set-suspended' => ['POST'],
           'set-password' => ['POST'],
+          'mail' => ['POST'],
+          'mail-filtered' => ['POST'],
         ],
       ],
     ], parent::behaviors());
@@ -866,7 +871,7 @@ class PlayerController extends \app\components\BaseController
           return [
             'id' => $model->id,
             'pid' => $model->profile->id,
-            'label' => sprintf("(id: %d / pid: %d) %s <%s>%s", $model->id, $model->profile->id, $model->username, $model->email, $model->status === 10 ? '' : ' (innactive)'),
+            'label' => sprintf("(id: %d / pid: %d) %s <%s>%s", $model->id, $model->profile->id, $model->username, $model->email, $model->status === 10 ? '' : ' (inactive)'),
           ];
         }
       ));

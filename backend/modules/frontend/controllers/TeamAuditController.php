@@ -2,6 +2,7 @@
 
 namespace app\modules\frontend\controllers;
 
+use Yii;
 use app\modules\frontend\models\TeamAudit;
 use app\modules\frontend\models\TeamAuditSearch;
 use app\components\BaseController;

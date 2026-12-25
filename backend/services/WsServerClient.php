@@ -125,7 +125,7 @@ class WsServerClient
           ->setMethod('GET')
           ->setUrl($url)
           ->setHeaders(['Authorization' => 'Bearer ' . $this->bearerToken])
-          ->setOptions([CURLOPT_TIMEOUT => $this->timeout])
+          ->setOptions(['timeout' => $this->timeout])
           ->send();
 
         if (!$response->isOk) {

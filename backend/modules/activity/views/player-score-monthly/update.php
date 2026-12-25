@@ -9,7 +9,7 @@ $this->title = Yii::t('app', 'Update Player Score Monthly: {name}', [
     'name' => $model->player_id,
 ]);
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Player Score Monthlies'), 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->player_id, 'url' => ['view', 'player_id' => $model->player_id, 'dated_at' => $model->dated_at]];
+$this->params['breadcrumbs'][] = ['label' => $model->player_id];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Update');
 ?>
 <div class="player-score-monthly-update">

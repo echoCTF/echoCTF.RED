@@ -6,7 +6,7 @@ $this->title = Yii::t('app', 'Update Menu: {name}', [
   'name' => $model->label,
 ]);
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Menu'), 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->label, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = ['label' => $model->label];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Update');
 ?>
 <div class="menu-update">

@@ -75,8 +75,8 @@ class ChallengeController extends ActiveController
 
     public function actionDownload(int $id)
     {
-      if(($model=\app\modules\gameplay\models\Challenge::findOne($id))!==null && file_exists(\Yii::getAlias('@web/uploads/challenges/'.$model->filename)))
-        return \Yii::$app->response->sendFile(\Yii::getAlias('@web/uploads/challenges/'.$model->filename));
+      if(($model=\app\modules\gameplay\models\Challenge::findOne($id))!==null && is_file(\Yii::getAlias(\Yii::$app->sys->challenge_home).'/'.$model->filename))
+        return \Yii::$app->response->sendFile(\Yii::getAlias(\Yii::$app->sys->challenge_home).'/'.$model->filename);
     }
     private function doQuestions($post,$challenge)
     {

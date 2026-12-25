@@ -22,7 +22,16 @@ class PlayerSubscriptionController extends \app\components\BaseController
    */
   public function behaviors()
   {
-    return ArrayHelper::merge(parent::behaviors(), []);
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'actions' => [
+          'delete-inactive' => ['POST'],
+          'fetch-stripe' => ['POST'],
+          'sync-subscription' => ['POST'],
+          'check-stripe' => ['POST'],
+        ],
+      ],
+    ]);
   }
 
   /**

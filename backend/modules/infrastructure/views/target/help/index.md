@@ -7,9 +7,9 @@ Fields:
 * `Network`: The network this target belongs to
 * `Status`: The current status of the target
 * `Scheduled at`: If the target has a scheduled action
-* `Rootable`: Wether or not the target is rootable
-* `Active`: Wether or not the target is active
-* `Timer`: Wether or not the target completions are timed
+* `Rootable`: Whether or not the target is rootable
+* `Active`: Whether or not the target is active
+* `Timer`: Whether or not the target completions are timed
 * `Difficulty`: The difficulty rating for the target
 * `Headshots`: How many headshots the target has
 * `Points`: How many points total this target awards

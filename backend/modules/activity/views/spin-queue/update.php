@@ -9,7 +9,7 @@ $this->title=Yii::t('app', 'Update Spin Queue: {name}', [
     'name' => $model->target_id,
 ]);
 $this->params['breadcrumbs'][]=['label' => Yii::t('app', 'Spin Queues'), 'url' => ['index']];
-$this->params['breadcrumbs'][]=['label' => $model->target_id, 'url' => ['view', 'id' => $model->target_id]];
+$this->params['breadcrumbs'][]=['label' => $model->target_id];
 $this->params['breadcrumbs'][]=Yii::t('app', 'Update');
 yii\bootstrap5\Modal::begin([
     'title' => '<h2><i class="bi bi-info-circle-fill"></i> '.Html::encode($this->title).' Help</h2>',
