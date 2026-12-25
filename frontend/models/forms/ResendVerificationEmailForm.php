@@ -67,12 +67,10 @@ class ResendVerificationEmailForm extends Model
       $mc->increment('verification_resend_email:' . $this->email);
     if ($player->status === Player::STATUS_UNVERIFIED) {
       $name = 'emailChangeVerify';
-      $subject = \Yii::t('app', 'Verify your email for {event_name}', ['event_name' => trim(Yii::$app->sys->event_name)]);
     } else {
       $name = 'emailVerify';
-      $subject = \Yii::t('app', 'Account registration for {event_name}', ['event_name' => trim(Yii::$app->sys->event_name)]);
     }
     $verifyLink = \Yii::$app->urlManager->createAbsoluteUrl(['site/verify-email', 'token' => $player->verification_token]);
-    return $player->mailTemplate($name, $subject, ['verifyLink' => $verifyLink]);
+    return $player->mailTemplate($name, ['verifyLink' => $verifyLink]);
   }
 }
