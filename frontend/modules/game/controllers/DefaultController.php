@@ -32,17 +32,6 @@ class DefaultController extends \app\components\BaseController
     ]);
   }
 
-
-
-  /**
-   * Renders the index view for the module
-   * @return string
-   */
-  public function actionIndex()
-  {
-    return $this->render('index');
-  }
-
   /**
    * Accepts a rating value from a player
    * @return string

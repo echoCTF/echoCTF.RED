@@ -51,7 +51,6 @@ composer install --no-dev --prefer-dist --no-progress --no-suggest -d frontend/
 ./backend/yii migrate --interactive=0
 ./backend/yii init_data --interactive=0
 ./backend/yii migrate-sales --interactive=0
-./backend/yii template/emails --interactive=0
 ```
 
 * The migrations for the live platform at [https://echoCTF.RED](https://echoCTF.RED) are stored here. You don't need to run this as it will most likely fail, however you can use it to store your own modifications so that you can always apply them on future updates.

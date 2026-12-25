@@ -64,7 +64,8 @@ class StreamAR extends \yii\db\ActiveRecord
     {
       return [
         [['player_id', 'model_id', 'points'], 'integer'],
-        [['player_id', 'title', 'message', 'pubtitle', 'pubmessage'], 'required'],
+        [['player_id'], 'required'],
+        [['title', 'message', 'pubtitle', 'pubmessage'], 'default', 'value' => ''],
         [['message', 'pubmessage'], 'string'],
         [['points'], 'default', 'value' => 0],
         [['ts'], 'safe'],

@@ -83,7 +83,6 @@ nav:
         - Private Network Commands: console-commands/Private-Network.md
         - User Commands: console-commands/User.md
         - VPN Commands: console-commands/Vpn.md
-        - Template Commands: console-commands/Template.md
         - Sales Commands: console-commands/Sales.md
         - Promo Commands: console-commands/Promo.md
         - Maintenance Commands: console-commands/Maintenance.md

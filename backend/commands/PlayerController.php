@@ -13,7 +13,6 @@ use Yii;
 use yii\console\Exception as ConsoleException;
 use yii\helpers\Console;
 use yii\console\Controller;
-use app\modules\settings\models\Sysconfig;
 use app\modules\frontend\models\Player;
 use app\modules\frontend\models\Profile;
 use app\modules\frontend\models\Team;
@@ -170,7 +169,6 @@ class PlayerController extends Controller
       $players = $q->all();
       $this->stdout("Mailing Registered users:\n", Console::BOLD);
     }
-    $event_name = Sysconfig::findOne('event_name')->val;
     $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'emailVerify']);
     $subject = Yii::t('app', '{event_name} Account approved', ['event_name' => trim(Yii::$app->sys->event_name)]);
 

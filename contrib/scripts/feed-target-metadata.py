@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+# usage: feed-target-metadata.py <metadata.yml> <target_id> <access_token> <mui_url>
+#   feed-target-metadata.py target.yml 1 TOKEN https://mui.example.com
 import sys, json, yaml, requests, urllib3
 urllib3.disable_warnings()
 
 yaml_path = sys.argv[1]
 target_id = sys.argv[2]
 access_token = sys.argv[3]
+mui_url = sys.argv[4]
 
 class Loader(yaml.SafeLoader):
     pass
@@ -30,7 +33,7 @@ body = {
     "instructions": meta.get("instructions", ""),
 }
 
-url = f"https://mui.hackmex.mx/index.php?r=restapi/target-metadata/create&access-token={access_token}"
+url = f"{mui_url}/index.php?r=restapi/target-metadata/create&access-token={access_token}"
 r = requests.post(url, json=body, verify=False)
 
 print("STATUS:", r.status_code)

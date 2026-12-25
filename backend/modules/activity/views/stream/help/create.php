@@ -11,3 +11,5 @@ The form fields include:
 * `Message`: The message shown to the owner and moderators
 * `Pubtitle`: The title shown to everyone on the public stream
 * `Pubmessage`: The message shown to everyone on the public stream
+
+The `Title`, `Message`, `Pubtitle` and `Pubmessage` can be empty, as the system does for headshots and challenges.

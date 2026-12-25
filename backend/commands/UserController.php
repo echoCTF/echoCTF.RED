@@ -56,7 +56,7 @@ class UserController extends Controller
     {
         $users=User::find()
             ->where(['like', 'email', $pattern])
-            ->where(['like', 'name', $pattern])
+            ->orWhere(['like', 'username', $pattern])
             ->all();
         $this->userList($users);
     }

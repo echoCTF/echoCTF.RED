@@ -2,7 +2,7 @@ Update an existing hint or change the conditions under which it is given to play
 
 Fields:
 * `Title`: The hint title
-* `Player Type`: Offense, defense or both
+* `Player Type`: Offense, defense or both (`both` when empty)
 * `Message`: The hint message body
 * `Category`: The hint category
 * `Badge`: Shown to players that have the selected badge
