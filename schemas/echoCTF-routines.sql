@@ -540,7 +540,7 @@ DROP PROCEDURE IF EXISTS get_player_pf_networks ;;
 CREATE PROCEDURE get_player_pf_networks(IN usid INT)
 BEGIN
 DECLARE tid INTEGER;
-SELECT team_id INTO tid FROM team_player WHERE player_id=usid;
+SELECT team_id INTO tid FROM team_player WHERE player_id=usid AND approved=1;
 
   SELECT codename as netname FROM network WHERE (codename IS NOT NULL AND active=1) AND (public=1 or id IN (SELECT network_id FROM network_player WHERE player_id=usid))
   UNION
@@ -554,6 +554,7 @@ SELECT team_id INTO tid FROM team_player WHERE player_id=usid;
       JOIN team_player tp2 ON tp1.team_id = tp2.team_id
       WHERE tp2.player_id = usid
         AND tp1.approved = 1
+        AND tp2.approved = 1
         AND (
           memc_get('sysconfig:team_visible_instances') IS NOT NULL
           OR team_allowed = 1
