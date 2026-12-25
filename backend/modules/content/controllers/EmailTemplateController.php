@@ -8,32 +8,12 @@ use app\modules\content\models\EmailTemplateSearch;
 use app\modules\frontend\models\Player;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-use yii\helpers\ArrayHelper;
 
 /**
  * EmailTemplateController implements the CRUD actions for EmailTemplate model.
  */
 class EmailTemplateController extends \app\components\BaseController
 {
-  /**
-   * {@inheritdoc}
-   */
-  public function behaviors()
-  {
-    return ArrayHelper::merge([
-      'access' => [
-        'class' => \yii\filters\AccessControl::class,
-        'rules' => [
-          '00filtered-actions' => [
-            'actions' => ['update', 'delete', 'adhoc-mail'],
-            'allow' => true,
-            'roles' => ['@'],
-          ]
-        ],
-      ],
-    ], parent::behaviors());
-  }
-
   /**
    * Lists all EmailTemplate models.
    * @return mixed

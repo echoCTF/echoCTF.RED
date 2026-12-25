@@ -8,32 +8,12 @@ use app\modules\content\models\VpnTemplateSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-use yii\helpers\ArrayHelper;
 
 /**
  * VpnTemplateController implements the CRUD actions for VpnTemplate model.
  */
 class VpnTemplateController extends \app\components\BaseController
 {
-  /**
-   * {@inheritdoc}
-   */
-  public function behaviors()
-  {
-    return ArrayHelper::merge([
-      'access' => [
-        'class' => \yii\filters\AccessControl::class,
-        'rules' => [
-          '00filtered-actions' => [
-            'actions' => ['update', 'delete'],
-            'allow' => true,
-            'roles' => ['@'],
-          ]
-        ],
-      ],
-    ], parent::behaviors());
-  }
-
   /**
    * Lists all VpnTemplate models.
    * @return mixed
