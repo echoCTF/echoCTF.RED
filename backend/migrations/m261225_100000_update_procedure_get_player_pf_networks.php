@@ -4,6 +4,7 @@ use yii\db\Migration;
 
 /**
  * Gives the team instances and the team private networks only to approved members of the team.
+ * The sysconfig key team_visible_instances is enabled only when its value is 1.
  */
 class m261225_100000_update_procedure_get_player_pf_networks extends Migration
 {
@@ -27,7 +28,7 @@ SELECT team_id INTO tid FROM team_player WHERE player_id=usid AND approved=1;
         AND tp1.approved = 1
         AND tp2.approved = 1
         AND (
-          memc_get('sysconfig:team_visible_instances') IS NOT NULL
+          memc_get('sysconfig:team_visible_instances') = '1'
           OR team_allowed = 1
         )
     )

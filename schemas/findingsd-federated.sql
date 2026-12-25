@@ -259,7 +259,7 @@ SELECT team_id INTO tid FROM team_player WHERE player_id=usid AND approved=1;
         AND tp1.approved = 1
         AND tp2.approved = 1
         AND (
-          memc_get('sysconfig:team_visible_instances') IS NOT NULL
+          memc_get('sysconfig:team_visible_instances') = '1'
           OR team_allowed = 1
         )
     )
