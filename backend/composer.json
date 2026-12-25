@@ -23,7 +23,7 @@
     "yiisoft/yii2-symfonymailer": "^4.0",
     "cebe/markdown": "^1.2.1",
     "yiisoft/yii2-httpclient": "^2.0.18",
-    "stripe/stripe-php": "^23.1",
+    "stripe/stripe-php": "^24.0",
     "sleifer/yii2-autocomplete-ajax": "dev-master",
     "ezyang/htmlpurifier": "^4.19.1",
     "yiisoft/yii2-bootstrap5": "^2.0.52",
