@@ -342,8 +342,6 @@ The list of features supported by the platform is really massive, the complete l
     - Purge old notifications (`purge-old-notifications`)
   - Settings (`sysconfig`)
     - Get and set sysconfig keys
-  - Templates (`template`)
-    - Generate filesystem email templates from the database (`emails`)
   - Testers (`tester`)
     - Send test mails with detailed failure diagnostics (`mail`)
     - Send test websocket notifications (`ws-notify`)
@@ -353,7 +351,6 @@ The list of features supported by the platform is really massive, the complete l
   - Generators (`generator`)
     - Generate a local sysconfig file as fallback when memcache is unavailable (`sysconfig`)
     - Generate URL routes, disabled routes and player disabled routes files as fallback when memcache is unavailable (`routes`, `disabled-routes`, `player-disabled-routes`)
-    - Generate email templates (`email-templates`)
     - Generate target social media images and thumbnails (`target-social-images`, `target-thumbnails`)
     - Generate sitemap.xml with optional profile links (`sitemap`)
     - Regenerate Robohash avatars (`avatar`)

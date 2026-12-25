@@ -97,22 +97,6 @@ class GeneratorController extends Controller
   }
 
   /**
-   * Generate local mail templates from database
-   */
-  public function actionEmailTemplates($interval = 60)
-  {
-    $models = \app\modelscli\EmailTemplate::find()->last($interval)->all();
-    $dirn = \Yii::getAlias("@app/mail");
-    foreach ($models as $model) {
-      echo "Generating " . $model->name, "\n";
-      $txt = sprintf("%s/%s-text.php", $dirn, $model->name);
-      $html = sprintf("%s/%s-html.php", $dirn, $model->name);
-      file_put_contents($html, $model->html);
-      file_put_contents($txt, $model->txt);
-    }
-  }
-
-  /**
    * Generate composite target logo used for social media
    * Take a background image (twnew-target.png) and place on top the target
    * thumbnail logo. Place the target name and purpose on top of the image.
