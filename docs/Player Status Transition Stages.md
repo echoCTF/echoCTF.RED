@@ -79,7 +79,7 @@ Runs _inside_ INACTIVE (9) until activation; stored in `player.approval`:
 | ----- | ----------------------------- | ---------------------------------------------------------- |
 | 0     | default after signup          | signup                                                     |
 | 1     | admin approved                | `PlayerController::actionApproveFiltered`                  |
-| 2     | approval/activation mail sent | `MailAction` (1→2)                                         |
+| 2     | approval/activation mail sent | `MailAction` (1→2), CLI `player/mail`                      |
 | 3     | rejected / processed          | `actionReject` (also `actionActivate`, `actionSetDeleted`) |
 | 4     | rejection mail sent           | `MailAction` (3→4)                                         |
 

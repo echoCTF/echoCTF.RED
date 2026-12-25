@@ -176,9 +176,7 @@ class GroupingLimitNotifier
       'strict' => (bool) $limit['strict'],
       'limit' => $limit,
     ];
-    $subject = trim(\app\components\echoCTFView::renderPhpContent('?>' . $tpl->title, $params));
-    $html = \app\components\echoCTFView::renderPhpContent('?>' . $tpl->html, $params);
-    $txt = \app\components\echoCTFView::renderPhpContent('?>' . $tpl->txt, $params);
+    [$subject, $html, $txt] = $tpl->render($params);
 
     $delivered = 0;
     foreach ($destinations['mail'] as $to) {

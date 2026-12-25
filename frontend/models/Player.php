@@ -477,20 +477,22 @@ class Player extends PlayerAR implements IdentityInterface, RateLimitInterface
     return true;
   }
 
-  public function mailTemplate(string $name, string $subject, array $params = [], array $headers = []): bool
+  /**
+   * Send an email template to the player, the title of the template is the subject.
+   * @param string $name the name of the email template
+   * @param array $params the variables of the template, `user` is always set
+   * @param array $headers
+   * @return bool
+   */
+  public function mailTemplate(string $name, array $params = [], array $headers = []): bool
   {
     $tpl = \app\modelscli\EmailTemplate::findOne(['name' => $name]);
     if ($tpl === null) {
       \Yii::error("Missing email template $name");
       return false;
     }
-    $params = ['user' => $this] + $params;
-    return $this->mail(
-      $subject,
-      \app\components\echoCTFView::renderPhpContent('?>' . $tpl->html, $params),
-      \app\components\echoCTFView::renderPhpContent('?>' . $tpl->txt, $params),
-      $headers
-    );
+    [$subject, $html, $txt] = $tpl->render(['user' => $this] + $params);
+    return $this->mail($subject, $html, $txt, $headers);
   }
 
   /**

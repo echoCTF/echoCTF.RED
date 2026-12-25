@@ -235,9 +235,8 @@ class SettingsForm extends Model
    */
   protected function sendEmail()
   {
-    $subject = \Yii::t('app', 'Verify your email for {event_name}', ['event_name' => trim(Yii::$app->sys->event_name)]);
     $verifyLink = \Yii::$app->urlManager->createAbsoluteUrl(['site/verify-email', 'token' => $this->_player->verification_token]);
-    return $this->_player->mailTemplate('emailChangeVerify', $subject, ['verifyLink' => $verifyLink]);
+    return $this->_player->mailTemplate('emailChangeVerify', ['verifyLink' => $verifyLink]);
   }
 
   public function save()

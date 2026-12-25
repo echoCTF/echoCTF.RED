@@ -169,18 +169,16 @@ class PlayerController extends Controller
       $players = $q->all();
       $this->stdout("Mailing Registered users:\n", Console::BOLD);
     }
-    $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'emailVerify']);
-    $subject = Yii::t('app', '{event_name} Account approved', ['event_name' => trim(Yii::$app->sys->event_name)]);
+    $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => \Yii::$app->sys->player_require_approval === true ? 'accountApproved' : 'emailVerify']);
 
     foreach ($players as $player) {
       // Generate activation URL
       $activationURL = sprintf("https://%s/verify-email?token=%s", \Yii::$app->sys->offense_domain, $player->verification_token);
-      $contentHtml = \app\components\BaseController::renderPhpContent("?>" . $emailtpl->html, ['user' => $player, 'verifyLink' => $activationURL]);
-      $contentTxt = \app\components\BaseController::renderPhpContent("?>" . $emailtpl->txt, ['user' => $player, 'verifyLink' => $activationURL]);
+      [$subject, $contentHtml, $contentTxt] = $emailtpl->render(['user' => $player, 'verifyLink' => $activationURL]);
 
       $this->stdout($player->email);
       if ($player->mail($subject, $contentHtml, $contentTxt) === true) {
-        if (\Yii::$app->sys->require_approval && $player->approval != 2) {
+        if (\Yii::$app->sys->player_require_approval === true && $player->approval != 2) {
           $player->approval = 2;
           $player->save();
         }
@@ -640,9 +638,7 @@ class PlayerController extends Controller
       Yii::error("Missing email template $name");
       return false;
     }
-    $subject = trim(\app\components\BaseController::renderPhpContent('?>' . $tpl->title, $params));
-    $html = \app\components\BaseController::renderPhpContent('?>' . $tpl->html, $params);
-    $txt = \app\components\BaseController::renderPhpContent('?>' . $tpl->txt, $params);
+    [$subject, $html, $txt] = $tpl->render($params);
 
     return $player->mail($subject, $html, $txt) === true;
   }

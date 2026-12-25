@@ -51,10 +51,8 @@ class MailAction extends \yii\base\Action
   private function rejectionMail($player)
   {
     try {
-      $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'rejectVerify']);
-      $contentHtml = $this->controller->renderPhpContent("?>" . $emailtpl->html, ['user' => $player]);
-      $contentTxt = $this->controller->renderPhpContent("?>" . $emailtpl->txt, ['user' => $player]);
-      $subject = Yii::t('app', '{event_name} Account rejected', ['event_name' => trim(Yii::$app->sys->event_name)]);
+      $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'accountRejected']);
+      [$subject, $contentHtml, $contentTxt] = $emailtpl->render(['user' => $player]);
       if (!$player->mail($subject, $contentHtml, $contentTxt)) {
         throw new \Exception('Could not send mail');
       }
@@ -81,10 +79,8 @@ class MailAction extends \yii\base\Action
 
     try {
       $activationURL = sprintf("https://%s/verify-email?token=%s", \Yii::$app->sys->offense_domain, $player->verification_token);
-      $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'emailVerify']);
-      $contentHtml = $this->controller->renderPhpContent("?>" . $emailtpl->html, ['user' => $player, 'verifyLink' => $activationURL]);
-      $contentTxt = $this->controller->renderPhpContent("?>" . $emailtpl->txt, ['user' => $player, 'verifyLink' => $activationURL]);
-      $subject = Yii::t('app', '{event_name} Account approved', ['event_name' => trim(Yii::$app->sys->event_name)]);
+      $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'accountApproved']);
+      [$subject, $contentHtml, $contentTxt] = $emailtpl->render(['user' => $player, 'verifyLink' => $activationURL]);
 
       if (!$player->mail($subject, $contentHtml, $contentTxt)) {
         return;
@@ -112,9 +108,7 @@ class MailAction extends \yii\base\Action
     try {
       $activationURL = sprintf("https://%s/verify-email?token=%s", \Yii::$app->sys->offense_domain, $player->verification_token);
       $emailtpl = \app\modules\content\models\EmailTemplate::findOne(['name' => 'emailVerify']);
-      $contentHtml = $this->controller->renderPhpContent("?>" . $emailtpl->html, ['user' => $player, 'verifyLink' => $activationURL]);
-      $contentTxt = $this->controller->renderPhpContent("?>" . $emailtpl->txt, ['user' => $player, 'verifyLink' => $activationURL]);
-      $subject = Yii::t('app', 'Account registration for {event_name}', ['event_name' => trim(Yii::$app->sys->event_name)]);
+      [$subject, $contentHtml, $contentTxt] = $emailtpl->render(['user' => $player, 'verifyLink' => $activationURL]);
 
       if (!$player->mail($subject, $contentHtml, $contentTxt)) {
         throw new \Exception('Could not send mail');
