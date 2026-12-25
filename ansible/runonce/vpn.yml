@@ -88,7 +88,7 @@
       - { name: inetd, state: "enable"}
     custom_packages:
       - { pkg: 'memcached-1.6.42p2.tgz', url: 'https://github.com/echoCTF/obsd-binaries/releases/download/memcached-1.6.42p2-openbsd-7.9/memcached-1.6.42p2.tgz' }
-      - { pkg: 'memcached_functions_mysql-1.1.20261102.tgz', url: 'https://github.com/echoCTF/obsd-binaries/releases/download/memcached_functions_mysql-1.1.20261102-openbsd-7.9/memcached_functions_mysql-1.1.20261102-openbsd-7.9-amd64.tgz' }
+      - { pkg: 'memcached_functions_mysql-1.1.20261225.tgz', url: 'https://github.com/echoCTF/obsd-binaries/releases/download/memcached_functions_mysql-1.1.20261225-openbsd-7.9/memcached_functions_mysql-1.1.20261225.tgz' }
       - { pkg: 'heartbeatd-0.0.2p0.tgz', url: 'https://github.com/echoCTF/heartbeatd/releases/download/heartbeatd-0.0.2p0-openbsd-7.9/heartbeatd-0.0.2p0.tgz' }
       - { pkg: 'findingsd-0.0.1p0.tgz', url: 'https://github.com/echoCTF/findingsd/releases/download/findingsd-0.0.1p0-openbsd-7.9/findingsd-0.0.1p0.tgz' }
     packages:
