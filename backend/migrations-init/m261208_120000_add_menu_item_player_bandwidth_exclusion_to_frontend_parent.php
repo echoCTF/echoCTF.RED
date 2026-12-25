@@ -10,6 +10,11 @@ class m261208_120000_add_menu_item_player_bandwidth_exclusion_to_frontend_parent
 
   public function safeUp()
   {
+    // this was a migration of backend/migrations before, so the item can already exist
+    if ((new \yii\db\Query())->from('mui_menu')->where(['url' => $this->itemUrl])->exists()) {
+      return;
+    }
+
     $parentId = (new \yii\db\Query())
       ->select('id')
       ->from('mui_menu')
