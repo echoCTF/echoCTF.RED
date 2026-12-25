@@ -7,3 +7,5 @@ The form fields include:
 * `Txt`: The plain text body of the email (supports PHP)
 
 The HTML and TXT version have the current player object assigned as the variable `$user`.
+
+Only the PHP syntax of the HTML and TXT version is checked before saving, the code is not executed.

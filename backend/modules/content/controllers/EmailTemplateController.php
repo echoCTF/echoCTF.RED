@@ -52,13 +52,12 @@ class EmailTemplateController extends \app\components\BaseController
     $model = new EmailTemplate();
 
     if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-      $player = Player::find()->one();
       try {
-        if ($player !== null) {
-          $contentHtml = $this->renderPhpContent("?>" . $model->html, ['user' => $player]);
-          $contentTxt = $this->renderPhpContent("?>" . $model->txt, ['user' => $player]);
-        }
+        // check only the syntax, each template uses different variables
+        token_get_all($model->html, TOKEN_PARSE);
+        token_get_all($model->txt, TOKEN_PARSE);
         $model->save();
+        Yii::$app->session->setFlash('success', Yii::t('app', 'The template was saved. Only the syntax was checked, the variables it uses were not validated.'));
         return $this->redirect(['view', 'id' => $model->id]);
       } catch (\Throwable $e) {
         Yii::$app->session->setFlash('error', 'Failed to save the html and txt templates. ' . $e->getMessage());
@@ -116,13 +115,12 @@ class EmailTemplateController extends \app\components\BaseController
     $model = $this->findModel($id);
 
     if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-      $player = Player::find()->one();
       try {
-        if ($player !== null) {
-          $contentHtml = $this->renderPhpContent("?>" . $model->html, ['user' => $player]);
-          $contentTxt = $this->renderPhpContent("?>" . $model->txt, ['user' => $player]);
-        }
+        // check only the syntax, each template uses different variables
+        token_get_all($model->html, TOKEN_PARSE);
+        token_get_all($model->txt, TOKEN_PARSE);
         $model->save();
+        Yii::$app->session->setFlash('success', Yii::t('app', 'The template was saved. Only the syntax was checked, the variables it uses were not validated.'));
         return $this->redirect(['view', 'id' => $model->id]);
       } catch (\Throwable $e) {
         Yii::$app->session->setFlash('error', 'Failed to save the html and txt templates. ' . $e->getMessage());
