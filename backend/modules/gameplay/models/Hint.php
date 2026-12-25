@@ -63,6 +63,7 @@ class Hint extends \yii\db\ActiveRecord
         return [
             [['title'], 'required'],
             [['player_type', 'message'], 'string'],
+            [['player_type'], 'default', 'value' => 'both'],
             [['badge_id', 'finding_id', 'treasure_id', 'points_user', 'points_team', 'timeafter', 'active'], 'integer'],
             [['title', 'category'], 'string', 'max' => 255],
             //[['title'], 'unique'],
