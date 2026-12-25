@@ -13,7 +13,7 @@ Accepted filter values include one of `all`, `active`, `inactive`
 
 
 ## Mail players
-Generate and mail participant account activation URLs
+Generate and mail participant account activation URLs. The mail is the `accountApproved` email template (Content, Email Templates) when the sysconfig key `player_require_approval` is on, else `emailVerify`. The title of the template is the subject. When `player_require_approval` is on, the mailed players get `approval=2`.
 
 Usage: `./backend/yii player/mail [active] [email] [status]`
 
