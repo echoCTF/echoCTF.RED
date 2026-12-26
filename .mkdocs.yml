@@ -24,6 +24,7 @@ nav:
   - Home: index.md
   - Concepts:
     - Architecture: ARCHITECTURE.md
+    - VPN Database: VPN-Database.md
     - Infrastructure Sizing: Infrastructure-Sizing.md
     - Onsite Infrastructure: Onsite-Infrastructure.md
   - Getting Started: Getting-Started.md
