@@ -42,6 +42,7 @@ RUN set -ex \
     && ln -s /var/www/echoCTF.RED/${RED_APP}/web /var/www/html \
     && a2enmod rewrite \
     && echo "<?php return [ 'class' => 'yii\db\Connection', 'dsn' => 'mysql:host=${MARIADB_HOST};dbname=${MARIADB_DATABASE}', 'username' => '${MARIADB_USER}', 'password' => '${MARIADB_PASSWORD}', 'charset' => 'utf8mb4',  ];">${RED_APP}/config/db.php \
+    && echo "<?php return null;" >${RED_APP}/config/db-vpn.php \
     && apt-get autoremove -y \
     && rm -rf /root/.composer /usr/src/* /var/lib/apt/lists/*
 
