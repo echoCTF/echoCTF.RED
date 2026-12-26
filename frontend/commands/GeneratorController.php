@@ -84,7 +84,7 @@ class GeneratorController extends Controller
     try {
       $routes = \yii\helpers\Json::decode(\Yii::$app->sys->player_disabled_routes);
       foreach ($routes as $entry) {
-        $lines[] = sprintf("  'route'=>'%s',", $entry['route']);
+        $lines[] = sprintf("  ['player_id'=>%d,'route'=>'%s'],", $entry['player_id'], $entry['route']);
       }
       $content = sprintf("<?php\nreturn [\n%s\n];", implode("\n", $lines));
       $dirn = \Yii::getAlias("@app/config");

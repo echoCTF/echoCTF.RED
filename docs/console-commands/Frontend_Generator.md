@@ -60,7 +60,7 @@ Usage: `./frontend/yii generator/disabled-routes outfile`
 
 * `outfile` A file to store the routes into, defaults to `config/disabled-routes.php`
 
-## player-disabled-routes($outfile="disabled-routes.php")
+## player-disabled-routes($outfile="player-disabled-routes.php")
 Generate a local file with the player specific disabled URL routes for when the memcache becomes unavailable.
 
 Usage: `./frontend/yii generator/player-disabled-routes outfile`
