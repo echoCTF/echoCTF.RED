@@ -16,6 +16,7 @@ function settings() {
   composer install -d frontend
   cp backend/config/cache-local.php backend/config/cache.php
   sed -e "s/echoCTF/${DATABASE}/g" backend/config/db-sample.php > backend/config/db.php
+  sed -e "s/echoCTF/${DATABASE}/g" backend/config/db-vpn-sample.php > backend/config/db-vpn.php
   cp backend/config/validationKey-local.php backend/config/validationKey.php
   sed -e "s/echoCTF/${DATABASE}/g" frontend/config/db-local.php > frontend/config/db.php
   cp frontend/config/memcached-local.php frontend/config/cache.php
@@ -55,6 +56,7 @@ function migrate() {
   ./backend/yii init_data --interactive=0
   ./backend/yii migrate-sales --interactive=0
   ./backend/yii migrate-red --migrationPath=@app/../migrations --interactive=0
+  ./backend/yii migrate-vpn --interactive=0
 }
 
 function init() {
