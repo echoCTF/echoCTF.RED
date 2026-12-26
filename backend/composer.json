@@ -20,7 +20,7 @@
     "php": ">=8.2.0",
     "yiisoft/yii2": "2.0.56",
     "overals/yii2-whois": "~1.0.2",
-    "yiisoft/yii2-symfonymailer": "^4.0",
+    "yiisoft/yii2-symfonymailer": "^5.0",
     "cebe/markdown": "^1.2.1",
     "yiisoft/yii2-httpclient": "^2.0.18",
     "stripe/stripe-php": "^24.0",
