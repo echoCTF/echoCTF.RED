@@ -333,14 +333,6 @@
     tags:
       - conf
 
-  - name: "Update backend/config/params.php"
-    ansible.builtin.replace:
-      path: "/home/moderatorUI/{{ domain_name }}/backend/config/params.php"
-      regexp: 'localhost:8888'
-      replace: '10.7.0.200:8888'
-    tags:
-      - conf
-
   - name: "Update websocket endpoint in backend/config/params.php"
     when: platform_WSdomain is defined
     ansible.builtin.replace:
