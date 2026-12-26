@@ -336,6 +336,11 @@
       content: "<?php return [ 'class' => 'yii\\db\\Connection', 'dsn' => 'mysql:host={{db_host}};dbname={{db_name}}', 'username' => '{{db_user}}', 'password' => '{{db_pass}}', 'charset' => 'utf8mb4',  ];\n"
       dest: "{{APP_DIR}}/backend/config/db.php"
 
+  - name: "Create backend/config/db-vpn.php"
+    copy:
+      content: "<?php return [ 'class' => 'yii\\db\\Connection', 'dsn' => 'mysql:host=127.0.0.1;dbname=echoCTF', 'username' => 'openvpn', 'password' => 'openvpn', 'charset' => 'utf8mb4',  ];\n"
+      dest: "{{APP_DIR}}/backend/config/db-vpn.php"
+
   - name: "Update backend/config/params.php"
     replace:
       path: "{{APP_DIR}}/backend/config/params.php"
@@ -737,6 +742,10 @@
       - "/tmp/findingsd.sql"
     tags:
       - findingsd-federated.sql
+
+  - name: run yii migrate
+    ignore_errors: false
+    command: "{{APP_DIR}}/backend/yii migrate-vpn --interactive=0 --memcPort={{memc_port}}"
 
   - name: Fix /dev/pf permissions for openvpn updown script
     file:

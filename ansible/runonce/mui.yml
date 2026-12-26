@@ -317,6 +317,14 @@
     tags:
       - conf
 
+  - name: "Create moderatorUI config/db-vpn.php"
+    copy:
+      content: "<?php return null;\n"
+      dest: "/home/moderatorUI/{{domain_name}}/backend/config/db-vpn.php"
+      mode: '0444'
+    tags:
+      - conf
+
   - name: "Create moderatorUI /config/cache.php"
     copy:
       content: "<?php  return [ 'class' => 'yii\\caching\\MemCache', 'useMemcached' => true, 'servers' => [['host' => '{{db_ip}}','port' => 11211, 'weight' => 60]]];\n"
