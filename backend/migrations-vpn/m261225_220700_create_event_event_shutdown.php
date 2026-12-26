@@ -7,6 +7,7 @@ class m261225_220700_create_event_event_shutdown extends Migration
   public function up()
   {
     parse_str(strtr(substr(Yii::$app->db->dsn, 6), ';', '&'), $dsn);
+    $port = Yii::$app->controller->memcPort;
 
     $this->execute("SET SESSION sql_mode='NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'");
     $this->execute("SET NAMES utf8mb4");
@@ -15,7 +16,7 @@ class m261225_220700_create_event_event_shutdown extends Migration
 CREATE EVENT `event_shutdown` ON SCHEDULE EVERY 5 SECOND STARTS '2020-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO
 BEGIN
   IF (select memc_server_count()<1) THEN
-    select memc_servers_set('{$dsn['host']}:11211') INTO @memc_server_set_status;
+    select memc_servers_set('{$dsn['host']}:{$port}') INTO @memc_server_set_status;
   END IF;
 
   IF memc_get('event_finished') IS NOT NULL THEN

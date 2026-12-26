@@ -7,6 +7,7 @@ class m261225_220100_create_trigger_before_insert_on_findingsd extends Migration
   public function up()
   {
     parse_str(strtr(substr(Yii::$app->db->dsn, 6), ';', '&'), $dsn);
+    $port = Yii::$app->controller->memcPort;
 
     $this->execute("SET SESSION sql_mode='NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'");
     $this->execute("SET NAMES utf8mb4");
@@ -18,7 +19,7 @@ BEGIN
   DECLARE userMAC VARCHAR(32) DEFAULT NULL;
 
   IF (select memc_server_count()<1) THEN
-    select memc_servers_set('{$dsn['host']}:11211') INTO @memc_server_set_status;
+    select memc_servers_set('{$dsn['host']}:{$port}') INTO @memc_server_set_status;
   END IF;
   SELECT memc_get('sysconfig:debug') INTO @debug;
   SELECT memc_get('sysconfig:mac_auth') INTO mac_auth;

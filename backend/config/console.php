@@ -70,7 +70,7 @@ $config = [
       'migrationPath' => '@app/../migrations',
     ],
     'migrate-vpn' => [
-      'class' => 'app\commands\MigrateController',
+      'class' => 'app\commands\MigrateVpnController',
       'db' => 'dbVpn',
       'migrationTable' => 'migration_vpn',
       'migrationPath' => '@app/migrations-vpn',
