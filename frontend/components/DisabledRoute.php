@@ -50,7 +50,7 @@ class DisabledRoute extends Component
     {
       return Yii::$app->sys->player_disabled_routes;
     }
-    $lrfile=\Yii::getAlias("@app/config/player_disabled-routes.php");
+    $lrfile=\Yii::getAlias("@app/config/player-disabled-routes.php");
     if(file_exists($lrfile))
     {
       $dr=include $lrfile;
