@@ -1,5 +1,6 @@
 #!/bin/bash
 echo "<?php return [ 'class' => 'yii\db\Connection', 'dsn' => 'mysql:host=${MARIADB_HOST};dbname=${MARIADB_DATABASE}', 'username' => '${MARIADB_USER}', 'password' => '${MARIADB_PASSWORD}', 'charset' => 'utf8mb4',  ];">/var/www/echoCTF.RED/backend/config/db.php
+echo "<?php return null;">/var/www/echoCTF.RED/backend/config/db-vpn.php
 cp /var/www/echoCTF.RED/backend/config/cache-local.php /var/www/echoCTF.RED/backend/config/cache.php
 sed -ie "s/127.0.0.1/${MARIADB_HOST}/g" /var/www/echoCTF.RED/backend/config/cache.php
 

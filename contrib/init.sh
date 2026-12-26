@@ -8,7 +8,7 @@
 # Wait in seconds after each step
 : ${WAIT_AFTER_STEP:=0}
 
-echo "Using database: ${DATABASE}"
+echo "Using database: ${DATABASE} and ${DATABASE}vpn"
 
 
 function settings() {
@@ -16,6 +16,7 @@ function settings() {
   composer install -d frontend
   cp backend/config/cache-local.php backend/config/cache.php
   sed -e "s/echoCTF/${DATABASE}/g" backend/config/db-sample.php > backend/config/db.php
+  sed -e "s/echoCTF/${DATABASE}vpn/g" backend/config/db-vpn-sample.php > backend/config/db-vpn.php
   cp backend/config/validationKey-local.php backend/config/validationKey.php
   sed -e "s/echoCTF/${DATABASE}/g" frontend/config/db-local.php > frontend/config/db.php
   cp frontend/config/memcached-local.php frontend/config/cache.php
@@ -34,7 +35,9 @@ function services() {
 
 function sql() {
   ( mysqladmin drop -f ${DATABASE} ) || echo "Skipping drop of non existing database: ${DATABASE}"
+  ( mysqladmin drop -f ${DATABASE}vpn ) || echo "Skipping drop of non existing database: ${DATABASE}vpn"
   mysql -e "CREATE DATABASE ${DATABASE} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+  mysql -e "CREATE DATABASE ${DATABASE}vpn CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
   if compgen -G "${DATABASE}-full-*.sql" > /dev/null; then
     list=( ${DATABASE}-full-*.sql )
     echo "Using local file ${list[-1]}"
@@ -55,6 +58,7 @@ function migrate() {
   ./backend/yii init_data --interactive=0
   ./backend/yii migrate-sales --interactive=0
   ./backend/yii migrate-red --migrationPath=@app/../migrations --interactive=0
+  ./backend/yii migrate-vpn --interactive=0
 }
 
 function init() {

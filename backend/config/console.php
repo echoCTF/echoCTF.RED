@@ -2,6 +2,7 @@
 
 $params = require __DIR__ . '/params.php';
 $db = require __DIR__ . '/db.php';
+$dbVpn = require __DIR__ . '/db-vpn.php';
 
 $config = [
   'id' => 'basic-console',
@@ -54,6 +55,7 @@ $config = [
       ],
     ],
     'db' => $db,
+    'dbVpn' => $dbVpn,
   ],
   'params' => $params,
   'controllerMap' => [
@@ -66,6 +68,13 @@ $config = [
       'class' => 'yii\console\controllers\MigrateController',
       'migrationTable' => 'migration_red',
       'migrationPath' => '@app/../migrations',
+    ],
+    'migrate-vpn' => [
+      'class' => 'app\commands\MigrateVpnController',
+      'db' => 'dbVpn',
+      'migrationTable' => 'migration_vpn',
+      'migrationPath' => '@app/migrations-vpn',
+      'compact' => true,
     ],
     'init_data' => [
       'class' => 'yii\console\controllers\MigrateController',
