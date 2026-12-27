@@ -11,4 +11,6 @@ The listing displays the following fields:
 * `Cost`: The cost of the price. Empty for page views. The filter takes a number in currency units, for example `5` or `5.50`, optionally after `<`, `>`, `<=`, `>=`, `<>` or `=`. The currency of the price is not taken into account
 * `Created At`: When it happened. The filter accepts the operators `<`, `>`, `<=`, `>=`, `<>` and `=` in front of the value, for example `>2026-12-01`. Without an operator it matches part of the date, for example `2026-12`
 
+The trash icon in the action column header deletes the currently filtered entries. It refuses when the filter matches all of them.
+
 **Truncate** empties the table.

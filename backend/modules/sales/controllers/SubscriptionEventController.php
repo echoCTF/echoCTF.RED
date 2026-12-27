@@ -6,12 +6,27 @@ use Yii;
 use app\modules\sales\models\SubscriptionEvent;
 use app\modules\sales\models\SubscriptionEventSearch;
 use yii\web\NotFoundHttpException;
+use yii\helpers\ArrayHelper;
 
 /**
- * SubscriptionEventController implements the list, view, delete and truncate actions for SubscriptionEvent models.
+ * SubscriptionEventController implements the list, view, delete, delete filtered and truncate actions for SubscriptionEvent models.
  */
 class SubscriptionEventController extends \app\components\BaseController
 {
+  /**
+   * {@inheritdoc}
+   */
+  public function behaviors()
+  {
+    return ArrayHelper::merge(parent::behaviors(), [
+      'verbs' => [
+        'actions' => [
+          'delete-filtered' => ['POST'],
+        ],
+      ],
+    ]);
+  }
+
   /**
    * Lists all SubscriptionEvent models.
    * @return string
@@ -50,6 +65,24 @@ class SubscriptionEventController extends \app\components\BaseController
   {
     $this->findModel($id)->delete();
 
+    return $this->redirect(['index']);
+  }
+
+  /**
+   * Deletes the SubscriptionEvent models matching the grid filters
+   * @return \yii\web\Response
+   */
+  public function actionDeleteFiltered()
+  {
+    $searchModel = new SubscriptionEventSearch();
+    $query = $searchModel->search(['SubscriptionEventSearch' => Yii::$app->request->post()])->query;
+    if (intval($query->count()) === intval(SubscriptionEvent::find()->count())) {
+      Yii::$app->session->setFlash('error', Yii::t('app', 'You have attempted to delete all the records. Use the <b>Truncate</b> operation instead.'));
+      return $this->redirect(['index']);
+    }
+
+    $counter = SubscriptionEvent::deleteAll(['id' => $query->select('subscription_event.id')->column()]);
+    Yii::$app->session->setFlash('success', Yii::t('app', '[<code><b>{counter}</b></code>] Subscription events deleted', ['counter' => $counter]));
     return $this->redirect(['index']);
   }
 

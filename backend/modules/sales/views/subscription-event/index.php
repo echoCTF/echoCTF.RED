@@ -68,7 +68,23 @@ yii\bootstrap5\Modal::end();
         },
       ],
       'created_at',
-      ['class' => 'yii\grid\ActionColumn', 'template' => '{view} {delete}'],
+      [
+        'class' => 'yii\grid\ActionColumn',
+        'template' => '{view} {delete}',
+        'header' => Html::a(
+          '<i class="bi bi-trash3-fill"></i>',
+          ['delete-filtered'],
+          [
+            'title' => 'Mass Delete subscription events',
+            'data-pjax' => '0',
+            'data' => [
+              'method' => 'post',
+              'params' => $searchModel->getAttributes(['id', 'player_id', 'type', 'price_id', 'created_at', 'username', 'product', 'cost']),
+              'confirm' => 'Are you sure you want to delete the currently filtered subscription events?',
+            ],
+          ]
+        ),
+      ],
     ],
   ]); ?>
 
