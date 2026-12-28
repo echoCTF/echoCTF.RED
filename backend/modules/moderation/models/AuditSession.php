@@ -131,23 +131,23 @@ class AuditSession extends \yii\db\ActiveRecord
    */
   public function getEvidenceDetails()
   {
-    return self::evidenceDetailsOf($this->evidenceList, $this->featureData);
+    return self::evidenceDetailsOf($this->featureData);
   }
 
   /**
-   * The stored details of the evidence lines. A paste line that counts the pasted writes lists all of the
-   * stored ones: older analyses listed only the texts between paste markers there (no 'list' key).
+   * The stored details of the evidence lines. A paste line shows the texts between paste markers when
+   * there are any: an analysis that stored the pasted writes there instead ('list' is 'writes') is put back.
    * @return array[] see getEvidenceDetails()
    */
-  public static function evidenceDetailsOf(array $lines, array $features)
+  public static function evidenceDetailsOf(array $features)
   {
     $d = $features['evidence_details'] ?? [];
     if (!is_array($d)) {
       return [];
     }
-    $writes = $features['tty']['paste_list'] ?? [];
+    $marked = $features['tty']['marker_paste_list'] ?? [];
     foreach ($d as $i => $detail) {
-      if (!$writes || ($detail['kind'] ?? '') !== 'paste' || isset($detail['list']) || strpos((string)($lines[$i] ?? ''), 'in paste markers') !== false) {
+      if (!$marked || ($detail['kind'] ?? '') !== 'paste' || ($detail['list'] ?? '') !== 'writes') {
         continue;
       }
       $d[$i]['items'] = array_map(function ($w) use ($features) {
@@ -155,7 +155,7 @@ class AuditSession extends \yii\db\ActiveRecord
           't' => $w['t'], 'text' => $w['text'], 'note' => $w['len'] . ' chars',
           'uids' => $w['uids'] ?? [], 'uid_of' => $w['uid_of'] ?? 'input',
         ];
-        // a merged pair: the session the write is from
+        // a merged pair: the session the text is from
         foreach ($features['sessions'] ?? [] as $s) {
           if ($s['first'] <= $w['t'] && $w['t'] <= $s['last']) {
             $item['src'] = $s['bundle'];
@@ -163,8 +163,8 @@ class AuditSession extends \yii\db\ActiveRecord
           }
         }
         return $item;
-      }, $writes);
-      $d[$i]['total'] = (int)($features['tty']['paste_events'] ?? count($writes));
+      }, $marked);
+      $d[$i]['total'] = (int)($features['tty']['marker_paste_events'] ?? count($marked));
     }
     return $d;
   }

@@ -180,7 +180,7 @@ class AuditPair extends \yii\db\ActiveRecord
    */
   public function getEvidenceDetails()
   {
-    return AuditSession::evidenceDetailsOf($this->evidenceList, $this->featureData);
+    return AuditSession::evidenceDetailsOf($this->featureData);
   }
 
   /**
