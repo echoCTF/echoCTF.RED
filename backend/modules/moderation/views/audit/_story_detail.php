@@ -5,7 +5,7 @@ use yii\helpers\Html;
 /* @var $c array a command of the story */
 /* @var $fmt callable seconds to the +N.Ns text */
 ?>
-<div><?= Html::encode('$ ' . (string)($c['text'] ?? '')) ?></div>
+<?= $this->render('_typed_line', ['line' => $c]) ?>
 <?php if (!empty($c['output'])) : ?>
   <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$c['output']) . (!empty($c['more_output']) ? "\n..." : '')) ?></pre>
 <?php endif; ?>

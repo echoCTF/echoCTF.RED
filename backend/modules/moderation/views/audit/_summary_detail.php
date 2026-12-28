@@ -18,7 +18,7 @@ $type = $a['type'] ?? '';
     <div class="text-muted small"><?= Html::encode(implode(' > ', (array)$a['chain'])) ?></div>
   <?php endif; ?>
 <?php elseif ($type === 'line') : ?>
-  <div><?= Html::encode('$ ' . $a['text']) ?></div>
+  <?= $this->render('_typed_line', ['line' => $a]) ?>
   <?php if (!empty($a['output'])) : ?>
     <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$a['output']) . (!empty($a['more_output']) ? "\n..." : '')) ?></pre>
   <?php endif; ?>
