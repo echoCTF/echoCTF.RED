@@ -329,6 +329,49 @@ class AuditSession extends \yii\db\ActiveRecord
     return $out;
   }
 
+  /**
+   * @param array $actions of a summary
+   * @param array $story of the same session or pair
+   * @param array $features of the same
+   * @return string[][] all the input types of each line of the summary, by its index
+   */
+  public static function lineInputsOf(array $actions, array $story, array $features)
+  {
+    $inputs = self::inputsOf($story, $features);
+    $commands = [];
+    foreach ($story['commands'] ?? [] as $i => $c) {
+      $commands[($c['src'] ?? '') . "\n" . ($c['chan'] ?? '') . "\n" . ($c['text'] ?? '')][$i] = (float)($c['t'] ?? 0);
+    }
+    // the story counts from the player start, the summary from the first record
+    $offset = (($story['base_ns'] ?? 0) - ($story['t0_ns'] ?? 0)) / 1e9;
+    $out = [];
+    foreach ($actions as $n => $a) {
+      if (($a['type'] ?? '') !== 'line') {
+        continue;
+      }
+      $types = [];
+      $best = null;
+      // the same line can be there more than once, the nearest in time is this one
+      foreach ($commands[($a['src'] ?? '') . "\n" . ($a['chan'] ?? '') . "\n" . ($a['text'] ?? '')] ?? [] as $i => $t) {
+        $distance = abs($t + $offset - (float)($a['t'] ?? 0));
+        if ($best === null || $distance < $best) {
+          $best = $distance;
+          $types = $inputs[$i];
+        }
+      }
+      if (!empty($a['handler'])) {
+        $types[] = 'shell handler';
+      }
+      if (!empty($a['pipeline'])) {
+        $types[] = 'pipeline';
+      }
+      $types = array_unique($types);
+      sort($types);
+      $out[$n] = $types;
+    }
+    return $out;
+  }
+
   private static function lineKey($text)
   {
     return str_replace("\t", '', (string)$text);

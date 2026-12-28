@@ -441,7 +441,9 @@ class AuditController extends \app\components\BaseController
   private function summaryTab($summary, $model)
   {
     $rows = [];
+    $inputs = AuditSession::lineInputsOf((array)($summary['actions'] ?? []), $model->storyData, $model->featureData);
     foreach ((array)($summary['actions'] ?? []) as $i => $a) {
+      $whats = null;
       switch ($a['type'] ?? '') {
         case 'web':
           $what = 'web';
@@ -451,8 +453,9 @@ class AuditController extends \app\components\BaseController
           $what = !empty($a['terminal']) ? 'command (terminal)' : 'command';
           break;
         case 'line':
-          // a line a shell handler sent (ctf-audit analyze.feat_handler()) or a line of a long pipeline (analyze.feat_pipeline())
-          $what = (string)($a['chan'] ?? '') . (!empty($a['handler']) ? ' (shell handler)' : '') . (!empty($a['pipeline']) ? ' (pipeline)' : '');
+          // the channel of the line and all its input types
+          $whats = array_merge([(string)($a['chan'] ?? '')], $inputs[$i]);
+          $what = $whats[0] . ($inputs[$i] ? ' (' . implode(', ', $inputs[$i]) . ')' : '');
           break;
         case 'ssh_connection':
           $what = 'ssh';
@@ -463,7 +466,7 @@ class AuditController extends \app\components\BaseController
         default:
           $what = 'ssh login';
       }
-      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a);
+      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a) + ['whats' => $whats ?? [$what]];
     }
     $search = new AuditRowSearch('summary');
     return $this->tab('_summary_tab', [
