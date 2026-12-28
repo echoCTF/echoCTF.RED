@@ -46,6 +46,8 @@ class AuditController extends \app\components\BaseController
           'set-deleted' => ['POST'],
           'delete' => ['POST'],
           'bulk' => ['POST'],
+          'bulk-pairs' => ['POST'],
+          'delete-pair' => ['POST'],
           'attach' => ['POST'],
           'attach-pair' => ['POST'],
           'attach-target' => ['POST'],
@@ -116,7 +118,7 @@ class AuditController extends \app\components\BaseController
   {
     $model = $this->findPair($id);
     // the bundles of the pair in the grid of the index, oldest first
-    $provider = (new AuditSessionSearch())->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
+    $provider = (new AuditSessionSearch(['with_deleted' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
     return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
   }
@@ -796,6 +798,7 @@ class AuditController extends \app\components\BaseController
    * Apply one operation to every session that matches the filters of the index grid, on all its pages.
    * The filters are posted as AuditSessionSearch[...], the operation as op:
    * set-deleted, delete, verdict:<verdict> or status:<review status>.
+   * The delete of the index is refused when the filters match all the sessions.
    */
   public function actionBulk()
   {
@@ -816,6 +819,10 @@ class AuditController extends \app\components\BaseController
 
     $search = new AuditSessionSearch();
     $ids = $search->matching(['AuditSessionSearch' => $filters])->select('s.id')->column();
+    if ($pair === null && $name === 'delete' && count($ids) === (int)AuditSession::find()->count()) {
+      Yii::$app->session->setFlash('error', 'The filters match all the sessions, they cannot all be deleted.');
+      return $this->redirect($back);
+    }
     $db = AuditSession::getDb();
     $trans = $db->beginTransaction();
     try {
@@ -825,14 +832,10 @@ class AuditController extends \app\components\BaseController
             $m->purge();
           }
         } elseif ($name === 'set-deleted') {
-          AuditPair::markStaleOf($chunk);
           AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
         } elseif ($name === 'verdict') {
           AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
         } else {
-          if ($value === 'deleted') {
-            AuditPair::markStaleOf($chunk);
-          }
           AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
         }
       }
@@ -840,6 +843,8 @@ class AuditController extends \app\components\BaseController
         $pair->updateAttributes(['verdict' => $value]);
       } elseif ($pair !== null && $name === 'status') {
         $pair->markReviewed($value);
+      } elseif ($pair !== null && $name === 'set-deleted') {
+        $pair->markReviewed('deleted');
       } elseif ($pair !== null && $name === 'delete') {
         $pair->delete();
         $back = ['pairs'];
@@ -852,6 +857,96 @@ class AuditController extends \app\components\BaseController
     }
     Yii::$app->session->setFlash('success', count($ids) . ' session(s) updated.');
     return $this->redirect($back);
+  }
+
+  /**
+   * Apply one operation to every pair that matches the filters of the merged sessions grid, on all its pages.
+   * The filters are posted as AuditPairSearch[...], the operation as op:
+   * verdict:<verdict> or status:<review status>, for the pair and its sessions, sessions set as deleted are not changed;
+   * delete, the pair only; delete-sessions, the pair and all its sessions, the deleted ones too.
+   * The two deletes are refused when the filters match all the pairs.
+   * A row of the grid posts row=<pair id> instead of the filters, and the page comes back as it was.
+   */
+  public function actionBulkPairs()
+  {
+    $req = Yii::$app->request;
+    $filters = $req->post('AuditPairSearch', []);
+    $filters = is_array($filters) ? $filters : [];
+    $back = ['pairs', 'AuditPairSearch' => $filters];
+    $row = (int)$req->post('row');
+    if ($row > 0) {
+      $filters = ['id' => $row, 'review_status' => ''];
+      $back = $req->referrer ?: ['pairs'];
+    }
+    list($name, $value) = array_pad(explode(':', (string)$req->post('op'), 2), 2, null);
+    $delete = ($name === 'delete' || $name === 'delete-sessions') && $value === null;
+    if (!$delete && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
+      && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
+      Yii::$app->session->setFlash('error', 'Choose an operation.');
+      return $this->redirect($back);
+    }
+
+    $pairs = (new AuditPairSearch())->matching(['AuditPairSearch' => $filters])->all();
+    if ($delete && count($pairs) === (int)AuditPair::find()->count()) {
+      Yii::$app->session->setFlash('error', 'The filters match all the merged sessions, they cannot all be deleted.');
+      return $this->redirect($back);
+    }
+    $trans = AuditPair::getDb()->beginTransaction();
+    try {
+      foreach ($pairs as $pair) {
+        if ($delete) {
+          $this->deletePair($pair, $name === 'delete-sessions');
+          continue;
+        }
+        $ids = AuditSession::find()->select('id')->where(['player_id' => $pair->player_id, 'target_id' => $pair->target_id])
+          ->andWhere(['<>', 'review_status', 'deleted'])->column();
+        if ($name === 'verdict') {
+          AuditSession::updateAll(['verdict' => $value], ['id' => $ids]);
+          $pair->updateAttributes(['verdict' => $value]);
+        } else {
+          AuditSession::updateAll(['review_status' => $value], ['id' => $ids]);
+          $pair->markReviewed($value);
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+      return $this->redirect($back);
+    }
+    Yii::$app->session->setFlash('success', count($pairs) . ' merged session(s) ' . ($delete ? 'deleted.' : 'updated.'));
+    return $this->redirect($back);
+  }
+
+  /**
+   * Delete one pair from the database, and with sessions=1 posted all its sessions too, the deleted ones included.
+   */
+  public function actionDeletePair($id)
+  {
+    $pair = $this->findPair($id);
+    $trans = AuditPair::getDb()->beginTransaction();
+    try {
+      $this->deletePair($pair, (bool)Yii::$app->request->post('sessions'));
+      $trans->commit();
+      Yii::$app->session->setFlash('success', 'Merged session ' . $pair->id . ' deleted.');
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+    }
+    return $this->redirect(Yii::$app->request->referrer ?: ['pairs']);
+  }
+
+  /**
+   * @param bool $sessions delete the sessions of the pair too, their bundles are not imported again
+   */
+  private function deletePair(AuditPair $pair, $sessions)
+  {
+    if ($sessions) {
+      foreach (AuditSession::findAll(['player_id' => $pair->player_id, 'target_id' => $pair->target_id]) as $s) {
+        $s->purge();
+      }
+    }
+    $pair->delete();
   }
 
   /**

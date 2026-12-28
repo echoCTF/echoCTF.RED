@@ -19,6 +19,45 @@ yii\bootstrap5\Modal::begin([
 ]);
 echo yii\helpers\Markdown::process($this->render('help/pairs.md'), 'gfm');
 yii\bootstrap5\Modal::end();
+
+// the header buttons of the action column: an operation on all the pairs matching the filters
+$filters = [];
+foreach (['id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
+  $filters['AuditPairSearch[' . $f . ']'] = (string)$searchModel->$f;
+}
+$total = (int)$dataProvider->getTotalCount();
+// a button with a menu of values, each posts the operation to bulk-pairs
+$opMenu = function ($icon, $title, $op, array $values, array $params, $what) {
+  $items = '';
+  foreach ($values as $k => $v) {
+    $items .= Html::tag('li', Html::a(Html::encode($v), ['bulk-pairs'], [
+      'class' => 'dropdown-item',
+      'data-pjax' => '0',
+      'data' => [
+        'method' => 'post',
+        'params' => $params + ['op' => $op . ':' . $k],
+        'confirm' => $title . ' to "' . $v . '" for ' . $what . '?',
+      ],
+    ]));
+  }
+  return Html::tag('span', Html::a('<i class="bi ' . $icon . '"></i>', '#', ['title' => $title, 'aria-label' => $title, 'data-bs-toggle' => 'dropdown'])
+    . Html::tag('ul', $items, ['class' => 'dropdown-menu']), ['class' => 'dropdown d-inline-block']);
+};
+$massOp = function ($icon, $title, $op, array $values) use ($opMenu, $filters, $total) {
+  return $opMenu($icon, $title, $op, $values, $filters, 'the ' . $total . ' currently filtered merged session(s)');
+};
+$massDelete = function ($icon, $title, $op, $confirm) use ($filters, $total) {
+  return Html::a('<i class="bi ' . $icon . '"></i>', ['bulk-pairs'], [
+    'title' => 'Mass ' . $title,
+    'aria-label' => 'Mass ' . $title,
+    'data-pjax' => '0',
+    'data' => [
+      'method' => 'post',
+      'params' => $filters + ['op' => $op],
+      'confirm' => 'Delete the ' . $total . ' currently filtered merged session(s) from the database' . $confirm,
+    ],
+  ]);
+};
 ?>
 <div class="audit-pairs">
   <h1><?= Html::encode($this->title) ?></h1>
@@ -50,6 +89,15 @@ yii\bootstrap5\Modal::end();
       ['class' => 'app\components\columns\TargetColumn'],
       ['attribute' => 'sessions', 'label' => 'Bundles', 'headerOptions' => ['style' => 'width:6em']],
       [
+        'attribute' => 'lifetime',
+        'headerOptions' => ['style' => 'width:7em'],
+        'format' => 'raw',
+        'value' => function ($m) {
+          $s = $m->lifetime;
+          return $s === null ? '' : Html::tag('abbr', (int)$s, ['title' => Yii::$app->formatter->asDuration((int)$s)]);
+        },
+      ],
+      [
         'attribute' => 'score',
         'format' => 'raw',
         'value' => function ($m) {
@@ -65,37 +113,47 @@ yii\bootstrap5\Modal::end();
           return AuditSession::REVIEW_STATUSES[$m->review_status] ?? $m->review_status;
         },
       ],
-      [
-        'attribute' => 'new_bundles',
-        'label' => 'New',
-        'format' => 'raw',
-        'filter' => [1 => 'yes', 0 => 'no'],
-        'headerOptions' => ['title' => 'Bundles added after the review status of the pair was set'],
-        'value' => function ($m) {
-          $n = (int)$m->new_bundles;
-          return $n > 0 ? Html::tag('span', '+' . $n, ['class' => 'badge bg-info text-dark', 'title' => $n . ' bundle' . ($n === 1 ? '' : 's') . ' added after the review']) : '';
-        },
-      ],
       'started_at',
       'ended_at',
       'analyzed_at',
       [
-        'attribute' => 'stale',
-        'filter' => [0 => 'no', 1 => 'yes'],
-        'value' => function ($m) {
-          return $m->stale ? 'yes' : 'no';
-        },
-        'headerOptions' => ['title' => 'A session changed, the next audit/import merges the pair again'],
-      ],
-      [
         'class' => 'yii\grid\ActionColumn',
-        'template' => '{view} {sessions}',
+        'template' => '{view} {sessions} {status} {verdict} {delete} {delete-sessions}',
+        'header' => $massOp('bi-clipboard-check-fill', 'Set review status', 'status', AuditSession::REVIEW_STATUSES)
+          . ' ' . $massOp('bi-flag-fill', 'Set verdict', 'verdict', AuditSession::VERDICTS)
+          . ' ' . $massDelete('bi-trash-fill', 'Delete from the database', 'delete', '?')
+          . ' ' . $massDelete('bi-trash3-fill', 'Delete from the database including sessions', 'delete-sessions', ', including all their sessions? The bundle files are kept and they will not be imported again.'),
         'buttons' => [
           'view' => function ($url, $m) {
             return Html::a('<i class="bi bi-eye-fill"></i>', ['pair', 'id' => $m->id], ['title' => 'Merged sessions', 'aria-label' => 'Merged sessions']);
           },
           'sessions' => function ($url, $m) {
             return Html::a('<i class="bi bi-list-ul"></i>', ['index', 'AuditSessionSearch' => ['player_id' => $m->player_id, 'target_id' => $m->target_id, 'review_status' => '']], ['title' => 'The sessions in the audit session list', 'aria-label' => 'The sessions in the audit session list']);
+          },
+          'status' => function ($url, $m) use ($opMenu) {
+            return $opMenu('bi-clipboard-check-fill', 'Set review status', 'status', AuditSession::REVIEW_STATUSES, ['row' => $m->id], 'merged session ' . $m->id);
+          },
+          'verdict' => function ($url, $m) use ($opMenu) {
+            return $opMenu('bi-flag-fill', 'Set verdict', 'verdict', AuditSession::VERDICTS, ['row' => $m->id], 'merged session ' . $m->id);
+          },
+          'delete' => function ($url, $m) {
+            return Html::a('<i class="bi bi-trash-fill"></i>', ['delete-pair', 'id' => $m->id], [
+              'title' => 'Delete from the database',
+              'aria-label' => 'Delete from the database',
+              'data-method' => 'post',
+              'data-confirm' => 'Delete merged session ' . $m->id . ' from the database?',
+            ]);
+          },
+          'delete-sessions' => function ($url, $m) {
+            return Html::a('<i class="bi bi-trash3-fill"></i>', ['delete-pair', 'id' => $m->id], [
+              'title' => 'Delete from the database including sessions',
+              'aria-label' => 'Delete from the database including sessions',
+              'data' => [
+                'method' => 'post',
+                'params' => ['sessions' => 1],
+                'confirm' => 'Delete merged session ' . $m->id . ' and all its sessions from the database? The bundle files are kept and they will not be imported again.',
+              ],
+            ]);
           },
         ],
       ],
