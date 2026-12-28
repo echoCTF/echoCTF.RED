@@ -898,14 +898,11 @@ class AuditController extends \app\components\BaseController
           $this->deletePair($pair, $name === 'delete-sessions');
           continue;
         }
-        $ids = AuditSession::find()->select('id')->where(['player_id' => $pair->player_id, 'target_id' => $pair->target_id])
-          ->andWhere(['<>', 'review_status', 'deleted'])->column();
         if ($name === 'verdict') {
-          AuditSession::updateAll(['verdict' => $value], ['id' => $ids]);
+          AuditSession::updateAll(['verdict' => $value], ['id' => $pair->keptSessionIds()]);
           $pair->updateAttributes(['verdict' => $value]);
         } else {
-          AuditSession::updateAll(['review_status' => $value], ['id' => $ids]);
-          $pair->markReviewed($value);
+          $pair->review($value);
         }
       }
       $trans->commit();
@@ -977,14 +974,7 @@ class AuditController extends \app\components\BaseController
       Yii::$app->session->setFlash('error', 'Player not found.');
       return $this->redirect($back);
     }
-    $abuser = new Abuser([
-      'player_id' => $player->id,
-      'title' => trim((string)$req->post('title')) ?: 'Audit session ' . ($kind === 'audit_pair' ? 'pair ' . $model->player_id . '/' . $model->target_id : $model->bundle),
-      'body' => (string)$req->post('body'),
-      'reason' => 'audit_session',
-      'model' => $kind,
-      'model_id' => $model->id,
-    ]);
+    $abuser = Abuser::fromAudit($model, $kind, $player->id, (string)$req->post('title'), (string)$req->post('body'));
     if ($abuser->save()) {
       Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
     } else {

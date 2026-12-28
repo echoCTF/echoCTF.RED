@@ -24,6 +24,7 @@ use yii\db\Query;
  * @property string $summary
  * @property int $stale
  * @property string $analyzed_at
+ * @property string|null $evidence_types the kinds of evidence of the score, comma separated
  * @property int|null $merged_session_id id of the newest session of the last merge
  * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
  */
@@ -36,6 +37,9 @@ class AuditPair extends \yii\db\ActiveRecord
 
   /** @var int|null total seconds of the sessions of the pair, filled by AuditPairSearch */
   public $lifetime;
+
+  /** @var int|null 1 when the player got the headshot of the target, filled by AuditReviewSearch */
+  public $headshot;
 
   public function getPlayer()
   {
@@ -65,6 +69,24 @@ class AuditPair extends \yii\db\ActiveRecord
       'review_status' => $status,
       'reviewed_session_id' => $status === 'unreviewed' ? null : $this->merged_session_id,
     ]);
+  }
+
+  /**
+   * @return int[] the ids of the sessions of the pair that are not deleted
+   */
+  public function keptSessionIds()
+  {
+    return AuditSession::find()->select('id')->where(['player_id' => $this->player_id, 'target_id' => $this->target_id])
+      ->andWhere(['<>', 'review_status', 'deleted'])->column();
+  }
+
+  /**
+   * Set the review status of the pair and of its sessions that are not deleted.
+   */
+  public function review($status)
+  {
+    AuditSession::updateAll(['review_status' => $status], ['id' => $this->keptSessionIds()]);
+    $this->markReviewed($status);
   }
 
   /**
@@ -167,6 +189,14 @@ class AuditPair extends \yii\db\ActiveRecord
   {
     $kinds = $this->featureData['evidence_kinds'] ?? null;
     return is_array($kinds) ? count(array_unique(array_diff($kinds, ['none']))) : null;
+  }
+
+  /**
+   * @return array[] what the percentage of an evidence line counts, see AuditSession::evidenceOf()
+   */
+  public function getEvidenceOf()
+  {
+    return AuditSession::evidenceOf($this->evidenceList, $this->featureData);
   }
 
   /**

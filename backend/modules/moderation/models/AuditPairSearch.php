@@ -30,7 +30,7 @@ class AuditPairSearch extends AuditPair
     return Model::scenarios();
   }
 
-  private function baseQuery()
+  protected function baseQuery()
   {
     return AuditPair::find()->alias('s')->select(['s.*', 'lifetime' => new Expression(self::LIFETIME)])->joinWith(['player p', 'target t']);
   }
@@ -73,7 +73,7 @@ class AuditPairSearch extends AuditPair
     return $query;
   }
 
-  private function applyFilters($query, $params)
+  protected function applyFilters($query, $params)
   {
     $this->review_status = 'unreviewed';
     $this->load($params);

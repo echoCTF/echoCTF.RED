@@ -155,6 +155,131 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return array[] what the percentage of an evidence line counts, see evidenceOf()
+   */
+  public function getEvidenceOf()
+  {
+    return self::evidenceOf($this->evidenceList, $this->featureData);
+  }
+
+  /**
+   * What the percentage of each evidence line counts. The analyzer records it in features.evidence_of; for what
+   * was analyzed before it did, it is worked out from the ratios and totals that the features already have.
+   * A line whose numbers cannot be worked out is left out.
+   * @param string[] $lines the evidence lines
+   * @return array[] line number => ['part' => int, 'total' => int, 'unit' => string]
+   */
+  public static function evidenceOf(array $lines, array $features)
+  {
+    if (isset($features['evidence_of']) && is_array($features['evidence_of'])) {
+      return array_filter($features['evidence_of'], 'is_array');
+    }
+    $tty = (array)($features['tty'] ?? []);
+    $out = [];
+    foreach ($lines as $i => $line) {
+      $line = (string)$line;
+      if (!preg_match('/(\d+(?:\.(\d+))?)%/', $line, $m)) {
+        continue;
+      }
+      $unit = 'input bytes';
+      if (strpos($line, 'polished commands') !== false) {
+        $unit = 'executed commands';
+        $ratio = $features['exec']['polish_ratio'] ?? null;
+        $total = $features['exec']['n_exec'] ?? null;
+      } elseif (strpos($line, 'backspaces') !== false) {
+        $ratio = $tty['backspace_ratio'] ?? null;
+        $total = self::modeInput($tty, 'char');
+      } elseif (strpos($line, 'in paste markers') !== false) {
+        $mode = strpos($line, 'line-mode') !== false ? 'line' : 'char';
+        $ratio = $tty[$mode === 'line' ? 'line_marker_paste_ratio' : 'marker_paste_ratio'] ?? null;
+        $total = $ratio === null ? null : self::markerInput($tty, $mode, $ratio);
+      } elseif (strpos($line, 'of the char-mode input') !== false) {
+        $ratio = $tty['char_paste_ratio'] ?? null;
+        $total = self::modeInput($tty, 'char');
+      } elseif (strpos($line, 'line-mode terminal') !== false) {
+        $ratio = $tty['line_paste_ratio'] ?? null;
+        $total = self::modeInput($tty, 'line');
+      } elseif (strpos($line, '% of chars') !== false) {
+        // the oldest lines, over all the input
+        $ratio = $tty['paste_ratio'] ?? null;
+        $total = $tty['in_chars'] ?? null;
+      } else {
+        continue;
+      }
+      // shown only when they give a whole number and the percentage of the line
+      if ($ratio === null || !$total || !self::isWhole($ratio * $total)
+        || abs(100 * $ratio - (float)$m[1]) > 0.5 * pow(10, -strlen($m[2] ?? '')) + 1e-9) {
+        continue;
+      }
+      $out[$i] = ['part' => (int)round($ratio * $total), 'total' => (int)$total, 'unit' => $unit];
+    }
+    return $out;
+  }
+
+  private static function isWhole($n)
+  {
+    return abs($n - round($n)) < 1e-6;
+  }
+
+  /**
+   * @return int|null the input bytes on the ptys of one input mode (features.tty), null when it cannot be worked out
+   */
+  private static function modeInput(array $tty, $mode)
+  {
+    if (!isset($tty['in_chars'])) {
+      return null;
+    }
+    // analyzed before the input modes: the ratios are over all the input
+    $modes = array_values(array_unique($tty['input_modes'] ?? [$mode]));
+    if ($modes === [$mode]) {
+      return (int)$tty['in_chars'];
+    }
+    $char = $tty['char_paste_ratio'] ?? null;
+    $line = $tty['line_paste_ratio'] ?? null;
+    if ($char === null || $line === null || abs($char - $line) < 1e-9) {
+      return null;
+    }
+    // both modes: paste_ratio * all = char * charInput + line * (all - charInput)
+    $charInput = $tty['in_chars'] * ($tty['paste_ratio'] - $line) / ($char - $line);
+    if (!self::isWhole($charInput)) {
+      return null;
+    }
+    return $mode === 'char' ? (int)round($charInput) : (int)$tty['in_chars'] - (int)round($charInput);
+  }
+
+  /**
+   * The input bytes a paste marker ratio is over: the input of the mode without the markers, 6 bytes each.
+   * Only when all the ptys have that mode. From the lengths of the pastes when features lists all of them,
+   * else from the number of pastes, and then only when one number of markers fits.
+   * @return int|null
+   */
+  private static function markerInput(array $tty, $mode, $ratio)
+  {
+    if (!isset($tty['in_chars'], $tty['marker_paste_events']) || !$ratio || array_values(array_unique($tty['input_modes'] ?? [])) !== [$mode]) {
+      return null;
+    }
+    $all = (int)$tty['in_chars'];
+    $events = (int)$tty['marker_paste_events'];
+    $pastes = $tty['marker_paste_list'] ?? [];
+    if (count($pastes) === $events) {
+      $total = array_sum(array_column($pastes, 'len')) / $ratio;
+      // the markers must fit the number of pastes, else the list misses bytes of a paste with no end
+      $markers = ($all - $total) / 6;
+      if (self::isWhole($total) && self::isWhole($markers) && $markers <= 2 * $events && $markers >= 2 * $events - 2) {
+        return (int)round($total);
+      }
+    }
+    // a start and an end marker for each paste, one less or a few more when a paste has no end
+    $fits = [];
+    for ($m = max(0, 2 * $events - 2); $m <= 2 * $events + 6; $m++) {
+      if ($all - 6 * $m > 0 && self::isWhole($ratio * ($all - 6 * $m))) {
+        $fits[] = $all - 6 * $m;
+      }
+    }
+    return count($fits) === 1 ? $fits[0] : null;
+  }
+
+  /**
    * @return array analyzer features
    */
   public function getFeatureData()
