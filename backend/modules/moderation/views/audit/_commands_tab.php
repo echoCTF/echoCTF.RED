@@ -25,7 +25,7 @@ $bundleFilter = $bundleFilter ?? [];
   <p class="text-muted">No exec records readable for this session.</p>
 <?php else : ?>
   <h5>Commands (<?= count($commands) ?>)</h5>
-    <?php if ($model->target_id !== null && !$merged) : ?>
+    <?php if (!$merged && $model->target_id !== null) : ?>
       <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
         <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
     <?php endif; ?>

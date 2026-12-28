@@ -66,12 +66,16 @@ class AuditSession extends \yii\db\ActiveRecord
    */
   public function purge()
   {
-    AuditPair::markStale($this->player_id, $this->target_id);
     $db = static::getDb();
     $trans = $db->beginTransaction();
     try {
       $db->createCommand()->upsert('audit_session_deleted', ['bundle' => $this->bundle, 'deleted_at' => date('Y-m-d H:i:s')])->execute();
       $this->delete();
+      // the pair is not merged again, it is removed only when it has no session left
+      if ($this->player_id !== null && $this->target_id !== null
+        && !static::find()->where(['player_id' => $this->player_id, 'target_id' => $this->target_id])->exists()) {
+        AuditPair::deleteAll(['player_id' => $this->player_id, 'target_id' => $this->target_id]);
+      }
       $trans->commit();
     } catch (\Throwable $e) {
       $trans->rollBack();
@@ -81,14 +85,14 @@ class AuditSession extends \yii\db\ActiveRecord
 
   /**
    * The pair of the player and the target is merged again (AuditPair) when the session was analyzed
-   * again, got another player or target, or was set as deleted or restored.
+   * again, got another player or target, or was restored. Setting it as deleted does not merge the pair again.
    */
   public function afterSave($insert, $changedAttributes)
   {
     parent::afterSave($insert, $changedAttributes);
-    $status = array_key_exists('review_status', $changedAttributes)
-      && ($changedAttributes['review_status'] === 'deleted' || $this->review_status === 'deleted');
-    if ($status || array_intersect(['analyzed_at', 'player_id', 'target_id'], array_keys($changedAttributes))) {
+    // changedAttributes has the old values
+    $restored = ($changedAttributes['review_status'] ?? null) === 'deleted';
+    if ($restored || array_intersect(['analyzed_at', 'player_id', 'target_id'], array_keys($changedAttributes))) {
       AuditPair::markStale($this->player_id, $this->target_id);
       AuditPair::markStale($changedAttributes['player_id'] ?? $this->player_id, $changedAttributes['target_id'] ?? $this->target_id);
     }

@@ -8,13 +8,53 @@ use app\modules\moderation\models\AuditSession;
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $searchModel app\modules\moderation\models\AuditSessionSearch|null the filters of the grid, none for the sessions of a pair */
+
+// the header buttons of the action column: an operation on all the sessions matching the filters
+$header = null;
+if ($searchModel !== null) {
+  $filters = [];
+  foreach (['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'bundle_version', 'lifetime', 'casts', 'score'] as $f) {
+    $filters['AuditSessionSearch[' . $f . ']'] = (string)$searchModel->$f;
+  }
+  $total = (int)$dataProvider->getTotalCount();
+  // a button with a menu of values, each posts the operation to bulk
+  $massOp = function ($icon, $title, $op, array $values) use ($filters, $total) {
+    $items = '';
+    foreach ($values as $k => $v) {
+      $items .= Html::tag('li', Html::a(Html::encode($v), ['bulk'], [
+        'class' => 'dropdown-item',
+        'data-pjax' => '0',
+        'data' => [
+          'method' => 'post',
+          'params' => $filters + ['op' => $op . ':' . $k],
+          'confirm' => $title . ' to "' . $v . '" for the ' . $total . ' currently filtered session(s)?',
+        ],
+      ]));
+    }
+    return Html::tag('span', Html::a('<i class="bi ' . $icon . '"></i>', '#', ['title' => 'Mass ' . $title, 'aria-label' => 'Mass ' . $title, 'data-bs-toggle' => 'dropdown'])
+      . Html::tag('ul', $items, ['class' => 'dropdown-menu']), ['class' => 'dropdown d-inline-block']);
+  };
+  $header = $massOp('bi-clipboard-check-fill', 'Set review status', 'status', AuditSession::REVIEW_STATUSES)
+    . ' ' . $massOp('bi-flag-fill', 'Set verdict', 'verdict', AuditSession::VERDICTS)
+    . ' ' . Html::a('<i class="bi bi-trash-fill"></i>', ['bulk'], [
+      'title' => 'Mass Delete from the database',
+      'aria-label' => 'Mass Delete from the database',
+      'data-pjax' => '0',
+      'data' => [
+        'method' => 'post',
+        'params' => $filters + ['op' => 'delete'],
+        'confirm' => 'Delete the ' . $total . ' currently filtered session(s) from the database? The bundle files are kept and they will not be imported again.',
+      ],
+    ]);
+}
 ?>
 <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
-    'rowOptions' => function ($m) {
+    'rowOptions' => function ($m) use ($searchModel) {
       if ($m->review_status === 'deleted') {
-        return ['class' => 'table-secondary'];
+        // light red in the merged sessions page, which has no filters
+        return ['class' => $searchModel === null ? 'table-danger' : 'table-secondary'];
       }
       if ($m->review_status === 'human') {
         return ['class' => 'table-success'];
@@ -82,6 +122,7 @@ use app\modules\moderation\models\AuditSession;
 
       [
         'class' => 'yii\grid\ActionColumn',
+        'header' => $header,
         'template' => '{view} {repeated} {traffic} {set-deleted} {delete}',
         'buttons' => [
           'repeated' => function ($url, $m) {

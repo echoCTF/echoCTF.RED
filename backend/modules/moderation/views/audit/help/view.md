@@ -5,8 +5,7 @@ The header shows the verdict and the score, the player and the target, whether t
 Controls:
 1. `Save review status`: what you decided about the session. Reviewed (looked at, with no other decision), Confirmed agent, Confirmed human, Inconclusive, Unreviewed or Deleted
 2. `Change verdict`: replaces the verdict the analyzer gave
-3. `Set deleted`: the session keeps its row with the review status Deleted
-4. `Delete from the database`: removes the row and adds the bundle to the Purged Audit Sessions so it is not imported again. The bundle files are kept
+3. `Delete from the database`: removes the row and adds the bundle to the Purged Audit Sessions so it is not imported again. The bundle files are kept
 
 Tabs:
 1. `Evidence`: the lines that make the score, each with the points it adds or takes away. The question mark next to a line explains it. `Show the N behind it` lists the commands or texts that the line is about

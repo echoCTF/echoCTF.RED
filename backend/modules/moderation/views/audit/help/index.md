@@ -27,7 +27,10 @@ Row buttons:
 1. view the session
 2. the repeated commands of the session, to add them to the ignore list of its target
 3. the traffic of the player and the target
-4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out of the merged sessions
+4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out the next time its pair is merged, which the deletion itself does not start
 5. delete the session from the database: the row is removed and the bundle is added to the Purged Audit Sessions, so `audit/import` does not import it again. The bundle files are kept
 
-The operation above the grid applies to all the sessions matching the filters, not only to the page you see: set deleted, delete from the database, set the verdict, or set the review status. It asks for a confirmation with the number of sessions.
+The buttons in the header of the action column apply to all the sessions matching the filters, not only to the page you see, and ask for a confirmation with the number of sessions:
+1. set the review status, `Deleted` sets the sessions as deleted
+2. set the verdict
+3. delete from the database. It is refused when the filters match all the sessions

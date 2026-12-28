@@ -6,7 +6,8 @@ use yii\db\Query;
 
 /**
  * The sessions of one player on one target merged and analyzed as one, by `backend audit/import`.
- * There is a row for every pair with a session that is not set as deleted.
+ * There is a row for every pair with a session. A pair whose sessions are all set as deleted keeps its row,
+ * with the review status deleted.
  *
  * @property int $id
  * @property int $player_id
@@ -25,7 +26,6 @@ use yii\db\Query;
  * @property string $analyzed_at
  * @property int|null $merged_session_id id of the newest session of the last merge
  * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
- * @property int|null $new_bundles number of sessions added after the review status was set, only filled by the pairs grid
  */
 class AuditPair extends \yii\db\ActiveRecord
 {
@@ -34,8 +34,8 @@ class AuditPair extends \yii\db\ActiveRecord
     return 'audit_pair';
   }
 
-  /** @var int|null filled by AuditPairSearch */
-  public $new_bundles;
+  /** @var int|null total seconds of the sessions of the pair, filled by AuditPairSearch */
+  public $lifetime;
 
   public function getPlayer()
   {
@@ -68,6 +68,17 @@ class AuditPair extends \yii\db\ActiveRecord
   }
 
   /**
+   * A new session of the pair was imported: the pair is to be reviewed again. reviewed_session_id is kept,
+   * so the new sessions are still shown as new (getNewSessions()).
+   */
+  public static function unreview($playerId, $targetId)
+  {
+    if ($playerId !== null && $targetId !== null) {
+      static::updateAll(['review_status' => 'unreviewed'], ['player_id' => $playerId, 'target_id' => $targetId]);
+    }
+  }
+
+  /**
    * @return AuditSession[] the sessions added after the review status of the pair was set, in the order they started
    */
   public function getNewSessions()
@@ -95,21 +106,6 @@ class AuditPair extends \yii\db\ActiveRecord
   {
     if ($playerId !== null && $targetId !== null) {
       static::updateAll(['stale' => 1], ['player_id' => $playerId, 'target_id' => $targetId]);
-    }
-  }
-
-  /**
-   * Merge the pairs of the sessions again at the next `audit/import`.
-   * @param int[] $ids ids of audit sessions
-   */
-  public static function markStaleOf(array $ids)
-  {
-    if ($ids) {
-      $pairs = (new Query())->select(['player_id', 'target_id'])->distinct()->from('audit_session')
-        ->where(['id' => $ids])->andWhere(['not', ['player_id' => null]])->andWhere(['not', ['target_id' => null]])->all();
-      foreach ($pairs as $p) {
-        static::markStale($p['player_id'], $p['target_id']);
-      }
     }
   }
 

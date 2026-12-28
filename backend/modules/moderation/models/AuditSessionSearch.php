@@ -12,6 +12,8 @@ class AuditSessionSearch extends AuditSession
 {
   public $username;
   public $target_name;
+  /** @var bool list the deleted sessions too when there is no status filter, not set from the request */
+  public $with_deleted = false;
 
   public function rules()
   {
@@ -85,7 +87,7 @@ class AuditSessionSearch extends AuditSession
       's.verdict' => $this->verdict,
       's.review_status' => $this->review_status,
     ]);
-    if ($this->review_status === null || $this->review_status === '') {
+    if (!$this->with_deleted && ($this->review_status === null || $this->review_status === '')) {
       // deleted sessions are only listed when the status filter asks for them
       $query->andWhere(['<>', 's.review_status', 'deleted']);
     }
