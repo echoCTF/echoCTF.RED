@@ -135,7 +135,7 @@ class AuditController extends \app\components\BaseController
       case 'features':
         return $this->tab('_features_tab', ['model' => $model]);
       case 'story':
-        return $this->storyTab($model->storyData);
+        return $this->storyTab($model->storyData, $model->featureData);
       case 'summary':
         return $this->summaryTab($model->summaryData, $model);
       case 'traffic':
@@ -379,18 +379,20 @@ class AuditController extends \app\components\BaseController
    */
   public function actionStory($id)
   {
-    return $this->storyTab($this->findModel($id)->storyData);
+    $model = $this->findModel($id);
+    return $this->storyTab($model->storyData, $model->featureData);
   }
 
   /**
    * The Session story tab, of a session or of a pair.
    */
-  private function storyTab(array $story)
+  private function storyTab(array $story, array $features)
   {
     $rows = [];
+    $inputs = AuditSession::inputsOf($story, $features);
     foreach ((array)($story['commands'] ?? []) as $i => $c) {
       $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
-        + ['input' => (string)($c['input'] ?? '')];
+        + ['input' => implode(', ', $inputs[$i]), 'inputs' => $inputs[$i]];
     }
     $search = new AuditRowSearch('story');
     return $this->tab('_story_tab', [

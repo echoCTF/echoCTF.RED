@@ -296,12 +296,54 @@ class AuditSession extends \yii\db\ActiveRecord
   /**
    * @param array $story of a session or a pair
    * @param array $features of the same
+   * @return string[][] all the input types of each command of the story, by its index
+   */
+  public static function inputsOf(array $story, array $features)
+  {
+    $pipelines = [];
+    foreach ($features['pipeline']['items'] ?? [] as $i) {
+      $pipelines[(string)($i['where'] ?? '')][self::lineKey($i['text'] ?? '')] = true;
+    }
+    $out = [];
+    foreach ($story['commands'] ?? [] as $n => $c) {
+      $input = (string)($c['input'] ?? '');
+      $types = [$input];
+      $line = self::lineKey($c['text'] ?? '');
+      // input holds one type, a command on a terminal is also pasted or typed
+      if (($c['chan'] ?? '') === 'tty' && ($input === 'pipeline' || $input === 'shell handler')) {
+        if (isset($c['pasted'])) {
+          $types[] = $c['pasted'] ? 'pasted' : 'typed';
+        } elseif ($input === 'pipeline') {
+          // older stories do not say it, the features do
+          $types[] = isset($pipelines['paste'][$line]) || !isset($pipelines['tty'][$line]) ? 'pasted' : 'typed';
+        }
+      }
+      if ($input === 'shell handler' && array_filter($pipelines, function ($lines) use ($line) {
+        return isset($lines[$line]);
+      })) {
+        $types[] = 'pipeline';
+      }
+      sort($types);
+      $out[$n] = $types;
+    }
+    return $out;
+  }
+
+  private static function lineKey($text)
+  {
+    return str_replace("\t", '', (string)$text);
+  }
+
+  /**
+   * @param array $story of a session or a pair
+   * @param array $features of the same
    * @return int[]|null [pasted, all] of the commands entered on a terminal, null when the story marks none as pasted
    */
   public static function commandsPasted(array $story, array $features)
   {
-    $pasted = $all = $pipelines = 0;
-    foreach ($story['commands'] ?? [] as $c) {
+    $pasted = $all = 0;
+    $inputs = self::inputsOf($story, $features);
+    foreach ($story['commands'] ?? [] as $i => $c) {
       if (($c['chan'] ?? '') !== 'tty') {
         continue;
       }
@@ -309,17 +351,10 @@ class AuditSession extends \yii\db\ActiveRecord
       $n = isset($c['repeats']) ? (int)$c['repeats'] - 1 : 1;
       $all += $n;
       // 'pasted' says it for every command, older stories only have the input
-      if ($c['pasted'] ?? (($c['input'] ?? '') === 'pasted')) {
+      if ($c['pasted'] ?? in_array('pasted', $inputs[$i], true)) {
         $pasted += $n;
-      } elseif (!isset($c['pasted']) && ($c['input'] ?? '') === 'pipeline') {
-        $pipelines += $n;
       }
     }
-    // the story marks a long pipeline as such, pasted or not: the features tell which ones were pasted
-    $from = array_filter($features['pipeline']['items'] ?? [], function ($i) {
-      return ($i['where'] ?? '') === 'paste';
-    });
-    $pasted += min($pipelines, count($from));
     return $pasted ? [$pasted, $all] : null;
   }
 

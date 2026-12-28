@@ -9,7 +9,8 @@ use yii\data\ArrayDataProvider;
  * Header filters and sort of a list of rows of an audit session that is built in memory (the
  * actions of the summary, the commands of the story). A row is an array with
  * 'what' (string), 'uids' (string[], ['-'] when none), 'uid' (the uids as shown) and, for the
- * story, 'input' (typed, pasted or unknown). The filters are dropdowns of the values the rows have.
+ * story, 'inputs' (string[], the input types) and 'input' (the same as shown).
+ * The filters are dropdowns of the values the rows have.
  */
 class AuditRowSearch extends Model
 {
@@ -52,11 +53,13 @@ class AuditRowSearch extends Model
 
   /**
    * @param array[] $rows
-   * @return string[] the values of 'input' the rows have, as dropdown items
+   * @return string[] the input types the rows have, as dropdown items
    */
   public static function inputOptions(array $rows)
   {
-    return self::options($rows, 'input');
+    $v = array_unique(array_merge([], ...array_column($rows, 'inputs')));
+    sort($v);
+    return $v ? array_combine($v, $v) : [];
   }
 
   private static function options(array $rows, $attribute)
@@ -95,7 +98,7 @@ class AuditRowSearch extends Model
     $input = trim((string)$this->input);
     $rows = array_values(array_filter($rows, function ($r) use ($what, $uid, $input) {
       return ($what === '' || $r['what'] === $what) && ($uid === '' || in_array($uid, $r['uids'], true))
-        && ($input === '' || ($r['input'] ?? '') === $input);
+        && ($input === '' || in_array($input, $r['inputs'] ?? [], true));
     }));
 
     return new ArrayDataProvider([

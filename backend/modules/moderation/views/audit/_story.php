@@ -10,7 +10,7 @@ use yii\widgets\Pjax;
 /* @var $commandProvider yii\data\ArrayDataProvider the commands, filtered */
 /* @var $commandWhat string[] the channels the commands have */
 /* @var $commandUid string[] the uids the commands have */
-/* @var $commandInput string[] the input values (typed, pasted, unknown) the commands have */
+/* @var $commandInput string[] the input types the commands have */
 
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
