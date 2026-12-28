@@ -126,6 +126,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `audit_chroot_path`: The same directory as seen from inside the chroot the moderator interface runs in (default `/ctf-audit`)
 * `audit_tools_path`: Directory with the audit tools used by `audit/import`. Required for the import
 * `audit_python`: Python command used to run the audit tools (default `python3`)
+* `audit_review_min_commands`: Merged sessions with fewer commands are not part of the Audit Review queue, and a new session with fewer does not reopen a reviewed one. Not set: no minimum
 * `pflog_min`/`pflog_max`: min/max number of pflog interfaces to use for the match findings. Allows for splitting the findings load into multiple processes.
 
 * `player_delete_inactive_after`: Delete players with status=9 (inactive) after X days. Can use SQL interval values eg. `10 DAY`.

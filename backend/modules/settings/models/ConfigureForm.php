@@ -214,6 +214,7 @@ class ConfigureForm extends Model
   public $audit_chroot_path;
   public $audit_tools_path;
   public $audit_python;
+  public $audit_review_min_commands;
   public $profile_improvements_disabled;
   public $profile_settings_fields;
   public $disable_release_announcements;
@@ -403,6 +404,7 @@ class ConfigureForm extends Model
     'audit_chroot_path',
     'audit_tools_path',
     'audit_python',
+    'audit_review_min_commands',
     'profile_improvements_disabled',
     'profile_settings_fields',
     'disable_release_announcements',
@@ -596,6 +598,7 @@ class ConfigureForm extends Model
       ['claim_rate_penalty', 'integer', 'min' => 0],
       [['claim_lockout_wrong', 'claim_lockout_window'], 'integer', 'min' => 1],
       ['claim_lockout_duration', 'integer', 'min' => 0],
+      ['audit_review_min_commands', 'integer', 'min' => 0],
       ['trusted_proxies', 'validateTrustedProxies'],
       ['profile_settings_fields', 'validateProfileSettingsFields'],
       ['proxy_ip_header', 'match', 'pattern' => '/^[A-Za-z0-9-]+$/', 'message' => 'Header name can only contain letters, digits and dashes.'],
