@@ -1,5 +1,6 @@
 <?php
 
+use app\modules\moderation\models\AuditSession;
 use yii\helpers\Html;
 use yii\helpers\Markdown;
 
@@ -28,6 +29,7 @@ $helpOf = function ($kind) use (&$help) {
 $kinds = $model->featureData['evidence_kinds'] ?? [];
 // what the percentage of a line counts, shown when the mouse is over it
 $of = $model->evidenceOf;
+$details = $model->evidenceDetails;
 $modals = [];
 $order = array_keys($model->evidenceList);
 // strongest: by the points at the end of each line, the first line with samples is open
@@ -40,7 +42,7 @@ if (!empty($strongest)) {
     return [$points[$b], $a] <=> [$points[$a], $b];
   });
   foreach ($order as $i) {
-    if (!empty($model->evidenceDetails[$i]['items'])) {
+    if (!empty($details[$i]['items'])) {
       $open = $i;
       break;
     }
@@ -50,7 +52,6 @@ if (!empty($strongest)) {
 <div class="pt-3">
 <?php if ($model->evidenceList) : ?>
   <ul>
-    <?php $details = $model->evidenceDetails; ?>
     <?php foreach ($order as $i) : $line = $model->evidenceList[$i]; ?>
       <li>
         <?php $h = $helpOf($kinds[$i] ?? ''); ?>
@@ -70,14 +71,16 @@ if (!empty($strongest)) {
         <?php $d = $details[$i] ?? null; ?>
         <?php if (is_array($d) && !empty($d['items'])) : ?>
           <details class="mb-2"<?= $i === $open ? ' open' : '' ?>>
-            <summary class="text-muted">Show the <?= count($d['items']) ?><?= (int)($d['total'] ?? 0) > count($d['items']) ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
+            <?php $rows = AuditSession::groupItems($d['items']);
+            $count = array_sum(array_column($rows, 'n')); ?>
+            <summary class="text-muted">Show the <?= $count ?><?= (int)($d['total'] ?? 0) > $count ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
             <table class="table table-sm table-bordered w-auto">
-              <?php foreach ($d['items'] as $it) : ?>
+              <?php foreach ($rows as $it) : ?>
                 <tr>
-                  <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)($it['t'] ?? 0), 1000000000))) ?></td>
-                  <td class="text-nowrap text-muted"><?= Html::encode(trim(substr((string)($it['src'] ?? ''), 0, 8) . ' ' . (string)($it['note'] ?? ''))) ?></td>
-                  <td class="text-nowrap"><?= Html::encode(implode(',', (array)($it['uids'] ?? [])) ?: '-') ?><?= in_array($it['uid_of'] ?? 'exec', ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
-                  <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode((string)($it['text'] ?? '')) ?></code></td>
+                  <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)$it['t'], 1000000000))) ?></td>
+                  <td class="text-nowrap text-muted"><?= Html::encode(trim(implode(' ', $it['src']) . ' ' . $it['note'])) ?></td>
+                  <td class="text-nowrap"><?= Html::encode(implode(',', $it['uids']) ?: '-') ?><?= in_array($it['uid_of'], ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
+                  <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($it['text']) ?></code><?= $it['n'] > 1 ? ' <span class="text-muted text-nowrap">(repeated ' . $it['n'] . ' times)</span>' : '' ?></td>
                 </tr>
               <?php endforeach; ?>
             </table>

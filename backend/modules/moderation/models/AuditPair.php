@@ -159,8 +159,7 @@ class AuditPair extends \yii\db\ActiveRecord
    */
   public function getEvidenceDetails()
   {
-    $d = $this->featureData['evidence_details'] ?? [];
-    return is_array($d) ? $d : [];
+    return AuditSession::evidenceDetailsOf($this->evidenceList, $this->featureData);
   }
 
   /**

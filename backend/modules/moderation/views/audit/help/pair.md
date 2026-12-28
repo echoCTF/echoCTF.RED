@@ -10,7 +10,7 @@ Controls: they apply to all the sessions of the pair.
 The grid is the one of the Audit Sessions list, for the sessions of the pair. Deleted sessions are listed too, in light red. `Restarts` lists for each restart the bundle before, the bundle after and how long the target was down.
 
 Tabs:
-1. `Evidence`: the lines that make the score of the merged session. Hover a percentage to see the numbers it comes from, older records do not always have them. The question mark explains a line and each line says which bundle it comes from
+1. `Evidence`: the lines that make the score of the merged session. Hover a percentage to see the numbers it comes from, older records do not always have them. The question mark explains a line and each line says which bundle it comes from. Identical commands or texts are listed once with `(repeated X times)`
 2. `Analyzer features`: what the analyzer measured on the merged session, as JSON, with the sessions and restarts of the merge
 3. `Session story`: what the player did across the bundles, with the restarts. A Bundle column tells where each command is from
 4. `Session summary`: the same for the summary: flags, web requests, commands and ssh logins, with the restarts and the bundle of each row

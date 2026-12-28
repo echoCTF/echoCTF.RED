@@ -131,8 +131,85 @@ class AuditSession extends \yii\db\ActiveRecord
    */
   public function getEvidenceDetails()
   {
-    $d = $this->featureData['evidence_details'] ?? [];
-    return is_array($d) ? $d : [];
+    return self::evidenceDetailsOf($this->evidenceList, $this->featureData);
+  }
+
+  /**
+   * The stored details of the evidence lines. A paste line that counts the pasted writes lists all of the
+   * stored ones: older analyses listed only the texts between paste markers there (no 'list' key).
+   * @return array[] see getEvidenceDetails()
+   */
+  public static function evidenceDetailsOf(array $lines, array $features)
+  {
+    $d = $features['evidence_details'] ?? [];
+    if (!is_array($d)) {
+      return [];
+    }
+    $writes = $features['tty']['paste_list'] ?? [];
+    foreach ($d as $i => $detail) {
+      if (!$writes || ($detail['kind'] ?? '') !== 'paste' || isset($detail['list']) || strpos((string)($lines[$i] ?? ''), 'in paste markers') !== false) {
+        continue;
+      }
+      $d[$i]['items'] = array_map(function ($w) use ($features) {
+        $item = [
+          't' => $w['t'], 'text' => $w['text'], 'note' => $w['len'] . ' chars',
+          'uids' => $w['uids'] ?? [], 'uid_of' => $w['uid_of'] ?? 'input',
+        ];
+        // a merged pair: the session the write is from
+        foreach ($features['sessions'] ?? [] as $s) {
+          if ($s['first'] <= $w['t'] && $w['t'] <= $s['last']) {
+            $item['src'] = $s['bundle'];
+            break;
+          }
+        }
+        return $item;
+      }, $writes);
+      $d[$i]['total'] = (int)($features['tty']['paste_events'] ?? count($writes));
+    }
+    return $d;
+  }
+
+  /**
+   * @return array[] the items of an evidence line with identical texts as one row, in the order first seen:
+   * ['t' => ns, 'text', 'note', 'src' => string[], 'uids' => int[], 'uid_of', 'n' => how many times].
+   * Notes must be the same too, except the gaps of the pacing lines, which become a range.
+   */
+  public static function groupItems(array $items)
+  {
+    $rows = [];
+    foreach ($items as $it) {
+      $note = (string)($it['note'] ?? '');
+      $gap = preg_match('/^gap (\d+(?:\.\d+)?)s$/', $note, $g) ? (float)$g[1] : null;
+      $key = json_encode([$it['text'] ?? '', $it['uid_of'] ?? 'exec', $gap === null ? $note : '']);
+      if (!isset($rows[$key])) {
+        $rows[$key] = [
+          't' => $it['t'] ?? 0, 'text' => (string)($it['text'] ?? ''), 'note' => $note, 'src' => [], 'uids' => [],
+          'uid_of' => $it['uid_of'] ?? 'exec', 'n' => 0, 'gaps' => [],
+        ];
+      }
+      $rows[$key]['n'] += (int)($it['n'] ?? 1);
+      if ($gap !== null) {
+        $rows[$key]['gaps'][] = $gap;
+      }
+      if (!empty($it['src'])) {
+        $rows[$key]['src'][substr($it['src'], 0, 8)] = true;
+      }
+      foreach ((array)($it['uids'] ?? []) as $uid) {
+        $rows[$key]['uids'][$uid] = true;
+      }
+    }
+    foreach ($rows as &$row) {
+      if ($row['gaps']) {
+        $min = min($row['gaps']);
+        $max = max($row['gaps']);
+        $row['note'] = 'gap ' . $min . ($max > $min ? '-' . $max : '') . 's';
+      }
+      $row['src'] = array_map('strval', array_keys($row['src']));
+      $row['uids'] = array_keys($row['uids']);
+      unset($row['gaps']);
+    }
+    unset($row);
+    return array_values($rows);
   }
 
   /**
