@@ -165,6 +165,32 @@ if (!Yii::$app->user->isGuest) {
             </ul>
             </p>
           </div>
+          <?php if (Yii::$app->user->identity->isAdmin) : ?>
+            <?php
+            $auditBy = fn(string $table, string $column) => (new \yii\db\Query())->select('COUNT(*)')->from($table)->groupBy($column)->indexBy($column)->column();
+            // the total, then one number for each value of $names, in their order
+            $auditCounts = function (array $counts, array $names) {
+              $out = ['<abbr title="Total">' . array_sum($counts) . '</abbr>'];
+              foreach ($names as $value => $name) {
+                $out[] = '<abbr title="' . Html::encode($name) . '">' . (int) ($counts[$value] ?? 0) . '</abbr>';
+              }
+              return implode(' / ', $out);
+            };
+            $statuses = \app\modules\moderation\models\AuditSession::REVIEW_STATUSES;
+            ?>
+            <div class="col">
+              <h2>Audit</h2>
+              <p>
+              <ul>
+                <li><?= Html::a('Audit Review &raquo;', ['/moderation/audit-review/index']) ?>: <abbr title="Merged sessions waiting for a review"><?= \app\modules\moderation\models\AuditReviewSearch::waiting() ?></abbr>
+                <li><?= Html::a('Merged Sessions &raquo;', ['/moderation/audit/pairs']) ?>: <?= $auditCounts($auditBy('audit_pair', 'review_status'), $statuses) ?>
+                <li><?= Html::a('Sessions &raquo;', ['/moderation/audit/index']) ?>: <?= $auditCounts($auditBy('audit_session', 'review_status'), $statuses) ?>
+                <li><?= Html::a('Verdicts &raquo;', ['/moderation/audit/pairs']) ?>: <?= $auditCounts($auditBy('audit_pair', 'verdict'), \app\modules\moderation\models\AuditSession::VERDICTS) ?>
+                <li><?= Html::a('Purged Sessions &raquo;', ['/moderation/audit-deleted/index']) ?>: <?= (new \yii\db\Query())->from('audit_session_deleted')->count() ?>
+              </ul>
+              </p>
+            </div>
+          <?php endif; ?>
           <div class="col">
             <h2>Last entries</h2>
             <p>
