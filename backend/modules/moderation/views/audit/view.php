@@ -59,13 +59,6 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
       <?= Html::endForm() ?>
     </div>
-    <?php if ($model->review_status !== 'deleted') : ?>
-      <div class="col-auto">
-        <?= Html::beginForm(['set-deleted', 'id' => $model->id], 'post', ['class' => 'mb-3']) ?>
-        <?= Html::submitButton('Set deleted', ['class' => 'btn btn-outline-danger', 'data-confirm' => 'Set this session as deleted?']) ?>
-        <?= Html::endForm() ?>
-      </div>
-    <?php endif; ?>
     <div class="col-auto">
       <?= Html::beginForm(['delete', 'id' => $model->id], 'post', ['class' => 'mb-3']) ?>
       <?= Html::hiddenInput('back', 'index') ?>
