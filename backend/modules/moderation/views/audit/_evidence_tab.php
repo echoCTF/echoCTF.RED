@@ -26,22 +26,50 @@ $helpOf = function ($kind) use (&$help) {
 };
 // the kind of each evidence line, in the order of the lines
 $kinds = $model->featureData['evidence_kinds'] ?? [];
+// what the percentage of a line counts, shown when the mouse is over it
+$of = $model->evidenceOf;
 $modals = [];
+$order = array_keys($model->evidenceList);
+// strongest: by the points at the end of each line, the first line with samples is open
+$open = null;
+if (!empty($strongest)) {
+  $points = array_map(function ($line) {
+    return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
+  }, $model->evidenceList);
+  usort($order, function ($a, $b) use ($points) {
+    return [$points[$b], $a] <=> [$points[$a], $b];
+  });
+  foreach ($order as $i) {
+    if (!empty($model->evidenceDetails[$i]['items'])) {
+      $open = $i;
+      break;
+    }
+  }
+}
 ?>
 <div class="pt-3">
 <?php if ($model->evidenceList) : ?>
   <ul>
     <?php $details = $model->evidenceDetails; ?>
-    <?php foreach ($model->evidenceList as $i => $line) : ?>
+    <?php foreach ($order as $i) : $line = $model->evidenceList[$i]; ?>
       <li>
         <?php $h = $helpOf($kinds[$i] ?? ''); ?>
         <?php if ($h !== null) : $modals[$kinds[$i]] = $h; ?>
           <a href="#" class="text-muted me-1" data-bs-toggle="modal" data-bs-target="#evidence-help-<?= Html::encode($kinds[$i]) ?>" title="<?= Html::encode($h['tip']) ?>" aria-label="<?= Html::encode($h['title']) ?>"><i class="bi bi-question-circle"></i></a>
         <?php endif; ?>
-        <?= Html::encode($line) ?>
+        <?php
+        $text = Html::encode($line);
+        $o = $of[$i] ?? null;
+        if (is_array($o)) {
+          $text = preg_replace_callback('/\d+(?:\.\d+)?%/', function ($m) use ($o) {
+            return Html::tag('abbr', $m[0], ['title' => (int)$o['part'] . ' of ' . (int)$o['total'] . ' ' . $o['unit']]);
+          }, $text, 1);
+        }
+        ?>
+        <?= $text ?>
         <?php $d = $details[$i] ?? null; ?>
         <?php if (is_array($d) && !empty($d['items'])) : ?>
-          <details class="mb-2">
+          <details class="mb-2"<?= $i === $open ? ' open' : '' ?>>
             <summary class="text-muted">Show the <?= count($d['items']) ?><?= (int)($d['total'] ?? 0) > count($d['items']) ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
             <table class="table table-sm table-bordered w-auto">
               <?php foreach ($d['items'] as $it) : ?>
