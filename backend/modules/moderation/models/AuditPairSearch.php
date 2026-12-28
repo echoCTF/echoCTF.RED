@@ -16,11 +16,14 @@ class AuditPairSearch extends AuditPair
 
   public $username;
   public $target_name;
+  /** @var string|null text that a command of the story holds, from the box above the grid */
+  public $command;
 
   public function rules()
   {
     return [
       [['id', 'player_id', 'target_id'], 'integer'],
+      [['command'], 'string'],
       [['verdict', 'review_status', 'username', 'target_name', 'sessions', 'score', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'], 'safe'],
     ];
   }
@@ -94,6 +97,9 @@ class AuditPairSearch extends AuditPair
     $query->andFilterWhere(['like', 's.analyzed_at', $this->analyzed_at]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
+    if ((string)$this->command !== '') {
+      $query->andWhere(AuditSession::commandContains('s.story', $this->command));
+    }
     // a number, or an operator and a number: 5, =5, >5, >=5, <5, <=5, !=5
     $query->andFilterCompare('s.sessions', $this->sessions);
     $query->andFilterCompare('s.score', $this->score);

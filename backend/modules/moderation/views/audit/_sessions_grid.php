@@ -13,7 +13,7 @@ use app\modules\moderation\models\AuditSession;
 $header = null;
 if ($searchModel !== null) {
   $filters = [];
-  foreach (['id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'bundle_version', 'lifetime', 'casts', 'score'] as $f) {
+  foreach (['command', 'id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'bundle_version', 'lifetime', 'casts', 'score'] as $f) {
     $filters['AuditSessionSearch[' . $f . ']'] = (string)$searchModel->$f;
   }
   $total = (int)$dataProvider->getTotalCount();
@@ -48,9 +48,18 @@ if ($searchModel !== null) {
     ]);
 }
 ?>
+<?php if ($searchModel !== null) : ?>
+  <div class="input-group mb-2 w-auto">
+    <?= Html::activeTextInput($searchModel, 'command', ['id' => 'audit-command-search', 'class' => 'form-control flex-grow-0 w-auto', 'size' => 40, 'placeholder' => 'Command contains', 'aria-label' => 'Command contains']) ?>
+    <?= Html::button('<i class="bi bi-search"></i> Search', ['id' => 'audit-command-button', 'class' => 'btn btn-primary']) ?>
+  </div>
+  <?php $this->registerJs("jQuery('#audit-command-button').on('click', function () { jQuery('#audit-command-grid').yiiGridView('applyFilter'); });"); ?>
+<?php endif; ?>
 <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
+    'filterSelector' => $searchModel === null ? null : '#audit-command-search',
+    'options' => $searchModel === null ? ['class' => 'grid-view'] : ['class' => 'grid-view', 'id' => 'audit-command-grid'],
     'rowOptions' => function ($m) use ($searchModel) {
       if ($m->review_status === 'deleted') {
         // light red in the merged sessions page, which has no filters

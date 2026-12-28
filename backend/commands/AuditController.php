@@ -41,6 +41,29 @@ class AuditController extends Controller
   }
 
   /**
+   * Compare the merged sessions already imported with the writeups of their targets, without importing
+   * anything again. See AuditPair::checkWriteups().
+   */
+  public function actionWriteups()
+  {
+    $checked = $matched = 0;
+    foreach (AuditPair::find()->select('id')->where(['<>', 'review_status', 'deleted'])->column() as $id) {
+      $pair = AuditPair::findOne($id);
+      if ($pair === null) {
+        continue;
+      }
+      $n = $pair->checkWriteups();
+      $checked++;
+      if ($n) {
+        $matched++;
+        $this->stdout("pair {$pair->player_id}/{$pair->target_id}: $n commands in a writeup\n");
+      }
+    }
+    $this->stdout("checked=$checked matched=$matched\n");
+    return ExitCode::OK;
+  }
+
+  /**
    * Import, analyze and convert the bundles that have not been imported yet.
    * A bundle without meta.json is still being recorded and is left for the next run.
    * A new session sends its pair back to review only as in AuditPair::reopens().
@@ -218,6 +241,7 @@ class AuditController extends Controller
     if (array_diff($now, $ids)) {
       $pair->updateAttributes(['stale' => 1]);
     }
+    $pair->checkWriteups();
     $this->stdout(sprintf("%s: %d sessions, score %d %s (%ds)\n", $name, $pair->sessions, $pair->score, $pair->verdict, time() - $began));
     return true;
   }

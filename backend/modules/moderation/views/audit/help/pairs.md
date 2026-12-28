@@ -4,6 +4,8 @@ When a target is restarted it is destroyed and created again, so one attempt of 
 
 By default only the pairs with the review status `Unreviewed` are listed. Set the review status filter to see the others, deleted ones included. When `audit/import` imports a new session of a pair, the pair goes back to `Unreviewed`, if that session on its own has a verdict other than `OK` and at least the minimum number of commands (sysconfig `audit_review_min_commands`).
 
+`Command contains`, above the grid: type a text and press `Search` or Enter to list only the pairs with a command that holds it. It works together with the filters, and the buttons in the header of the action column apply to what is listed.
+
 Columns:
 1. `Id`: the id of the pair
 2. `Player` and `Target`

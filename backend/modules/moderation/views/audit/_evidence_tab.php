@@ -1,6 +1,8 @@
 <?php
 
 use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\models\AuditPair;
+use app\modules\frontend\models\Player;
 use yii\helpers\Html;
 use yii\helpers\Markdown;
 
@@ -30,7 +32,7 @@ $kinds = $model->featureData['evidence_kinds'] ?? [];
 // what the percentage of a line counts, shown when the mouse is over it
 $of = $model->evidenceOf;
 $details = $model->evidenceDetails;
-// a paste line says how many commands were pasted, when that is known, and never a percentage
+// a paste line says how many lines were pasted, when that is known, and never a percentage
 $pasted = AuditSession::commandsPasted($model->storyData, $model->featureData);
 $modals = [];
 $order = array_keys($model->evidenceList);
@@ -52,6 +54,22 @@ if (!empty($strongest)) {
 }
 ?>
 <div class="pt-3">
+<?php if ($model instanceof AuditPair && ($matches = $model->writeupMatchList)) : ?>
+  <?php $authors = Player::find()->select(['username', 'id'])->where(['id' => array_column($matches, 'writeup')])->indexBy('id')->column(); ?>
+  <div class="alert alert-warning">
+    <strong>Commands found in a writeup: <?= count(array_unique(array_column($matches, 'command'))) ?></strong>
+    <table class="table table-sm table-bordered w-auto mt-2 mb-0">
+      <tr><th>Time</th><th>Command</th><th>Writeup</th></tr>
+      <?php foreach ($matches as $m) : ?>
+        <tr>
+          <td class="text-nowrap">+<?= Html::encode(number_format((float)($m['t'] ?? 0), 1)) ?>s <span class="text-muted"><?= Html::encode(substr((string)($m['src'] ?? ''), 0, 8)) ?></span></td>
+          <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($m['command']) ?></code></td>
+          <td class="text-nowrap"><?= Html::a(Html::encode($authors[$m['writeup']] ?? $m['writeup']), ['/activity/writeup/view', 'player_id' => $m['writeup'], 'target_id' => $model->target_id], ['title' => $m['line'] ?? '']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </table>
+  </div>
+<?php endif; ?>
 <?php if ($model->evidenceList) : ?>
   <ul>
     <?php foreach ($order as $i) : $line = $model->evidenceList[$i]; ?>
@@ -64,7 +82,7 @@ if (!empty($strongest)) {
         $text = Html::encode($line);
         $o = $of[$i] ?? null;
         if (($kinds[$i] ?? '') === 'paste') {
-          $what = $pasted === null ? '' : ' (' . $pasted[0] . ' of ' . $pasted[1] . ' commands pasted)';
+          $what = $pasted === null ? '' : ' (' . $pasted[0] . ' of ' . $pasted[1] . ' lines pasted)';
           $text = Html::encode(preg_replace('/ \(.*\)/', $what, $line, 1));
         } elseif (is_array($o)) {
           $text = preg_replace_callback('/\d+(?:\.\d+)?%/', function ($m) use ($o) {
@@ -78,7 +96,7 @@ if (!empty($strongest)) {
           <details class="mb-2"<?= $i === $open ? ' open' : '' ?>>
             <?php $rows = AuditSession::groupItems($d['items']);
             $count = array_sum(array_column($rows, 'n')); ?>
-            <summary class="text-muted">Show the <?= $count ?><?= (int)($d['total'] ?? 0) > $count ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
+            <summary class="text-muted">Show the <?= $count ?><?= (int)($d['total'] ?? 0) > $count ? ' of ' . (int)$d['total'] : '' ?> behind it</summary>
             <table class="table table-sm table-bordered w-auto">
               <?php foreach ($rows as $it) : ?>
                 <tr>

@@ -4,6 +4,7 @@ namespace app\modules\moderation\models;
 
 use Yii;
 use yii\db\Query;
+use app\components\AuditWriteups;
 
 /**
  * The sessions of one player on one target merged and analyzed as one, by `backend audit/import`.
@@ -27,6 +28,7 @@ use yii\db\Query;
  * @property string $analyzed_at
  * @property string|null $evidence_types the kinds of evidence of the score, comma separated
  * @property int|null $commands the commands the player submitted
+ * @property string|null $writeup_matches the commands that are also in a writeup of the target, JSON; null when there are none
  * @property int|null $merged_session_id id of the newest session of the last merge
  * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
  */
@@ -164,6 +166,43 @@ class AuditPair extends \yii\db\ActiveRecord
       ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]])
       ->groupBy(['s.player_id', 's.target_id'])->all();
     return array_merge($stale, $missing);
+  }
+
+  /**
+   * Compare the commands of the pair with the approved writeups that other players wrote for the target, when
+   * the player has the headshot and did not activate the writeups. The result is saved on the pair, with
+   * `writeup` in its evidence types when there are matches.
+   * @return int how many commands matched
+   */
+  public function checkWriteups()
+  {
+    $key = ['player_id' => $this->player_id, 'target_id' => $this->target_id];
+    $matches = [];
+    if ((new Query())->from('headshot')->where($key)->exists() && !(new Query())->from('player_target_help')->where($key)->exists()) {
+      // the id of a writeup of a target is its author
+      $writeups = (new Query())->select(['id' => 'player_id', 'content'])->from('writeup')
+        ->where(['target_id' => $this->target_id, 'approved' => 1])->andWhere(['<>', 'player_id', $this->player_id])->all();
+      $story = json_decode((string)$this->story, true);
+      $matches = AuditWriteups::matches((array)($story['commands'] ?? []), $writeups);
+    }
+    $types = array_diff(array_filter(explode(', ', (string)$this->evidence_types)), ['writeup']);
+    if ($matches) {
+      array_unshift($types, 'writeup');
+    }
+    $this->updateAttributes([
+      'writeup_matches' => $matches ? json_encode($matches, JSON_INVALID_UTF8_SUBSTITUTE) : null,
+      'evidence_types' => $types ? substr(implode(', ', $types), 0, 255) : null,
+    ]);
+    return count(array_unique(array_column($matches, 'command')));
+  }
+
+  /**
+   * @return array[] the matches of checkWriteups(), {t, src, command, writeup, line} each
+   */
+  public function getWriteupMatchList()
+  {
+    $j = json_decode((string)$this->writeup_matches, true);
+    return is_array($j) ? $j : [];
   }
 
   /**

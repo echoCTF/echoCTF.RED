@@ -22,7 +22,7 @@ echo yii\helpers\Markdown::process($this->render('help/index.md'), 'gfm');
 yii\bootstrap5\Modal::end();
 
 $filters = [];
-foreach (['id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'evidence_types', 'headshot', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
+foreach (['command', 'id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'evidence_types', 'headshot', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
   $filters['AuditReviewSearch[' . $f . ']'] = (string)$searchModel->$f;
 }
 $total = (int)$dataProvider->getTotalCount();
@@ -31,9 +31,16 @@ $total = (int)$dataProvider->getTotalCount();
   <h1><?= Html::encode($this->title) ?></h1>
   <p><?= Html::a('<i class="bi bi-play-fill"></i> Start review', ['next'], ['class' => 'btn btn-primary']) ?></p>
 
+  <div class="input-group mb-2 w-auto">
+    <?= Html::activeTextInput($searchModel, 'command', ['id' => 'audit-command-search', 'class' => 'form-control flex-grow-0 w-auto', 'size' => 40, 'placeholder' => 'Command contains', 'aria-label' => 'Command contains']) ?>
+    <?= Html::button('<i class="bi bi-search"></i> Search', ['id' => 'audit-command-button', 'class' => 'btn btn-primary']) ?>
+  </div>
+  <?php $this->registerJs("jQuery('#audit-command-button').on('click', function () { jQuery('#audit-command-grid').yiiGridView('applyFilter'); });"); ?>
   <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
+    'filterSelector' => '#audit-command-search',
+    'options' => ['class' => 'grid-view', 'id' => 'audit-command-grid'],
     'columns' => [
       ['attribute' => 'id', 'headerOptions' => ['style' => 'width:70px']],
       [

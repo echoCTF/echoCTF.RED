@@ -22,7 +22,7 @@ yii\bootstrap5\Modal::end();
 
 // the header buttons of the action column: an operation on all the pairs matching the filters
 $filters = [];
-foreach (['id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
+foreach (['command', 'id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
   $filters['AuditPairSearch[' . $f . ']'] = (string)$searchModel->$f;
 }
 $total = (int)$dataProvider->getTotalCount();
@@ -63,9 +63,16 @@ $massDelete = function ($icon, $title, $op, $confirm) use ($filters, $total) {
   <h1><?= Html::encode($this->title) ?></h1>
   <p class="text-muted">The sessions of one player on one target, merged and analyzed as one by <code>audit/import</code>.</p>
 
+  <div class="input-group mb-2 w-auto">
+    <?= Html::activeTextInput($searchModel, 'command', ['id' => 'audit-command-search', 'class' => 'form-control flex-grow-0 w-auto', 'size' => 40, 'placeholder' => 'Command contains', 'aria-label' => 'Command contains']) ?>
+    <?= Html::button('<i class="bi bi-search"></i> Search', ['id' => 'audit-command-button', 'class' => 'btn btn-primary']) ?>
+  </div>
+  <?php $this->registerJs("jQuery('#audit-command-button').on('click', function () { jQuery('#audit-command-grid').yiiGridView('applyFilter'); });"); ?>
   <?= GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
+    'filterSelector' => '#audit-command-search',
+    'options' => ['class' => 'grid-view', 'id' => 'audit-command-grid'],
     'rowOptions' => function ($m) {
       if ($m->verdict === 'LIKELY-AGENT') {
         return ['class' => 'table-danger'];

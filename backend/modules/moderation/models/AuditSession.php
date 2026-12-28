@@ -135,6 +135,16 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
+   * The condition of the records with a command in their story that holds a text.
+   * @param string $column the story column
+   */
+  public static function commandContains($column, $text)
+  {
+    return new \yii\db\Expression('JSON_SEARCH(' . $column . ", 'one', :command, NULL, '$.commands[*].text') IS NOT NULL",
+      [':command' => '%' . addcslashes($text, '\\%_') . '%']);
+  }
+
+  /**
    * The stored details of the evidence lines. A paste line shows the texts between paste markers when
    * there are any: an analysis that stored the pasted writes there instead ('list' is 'writes') is put back.
    * @return array[] see getEvidenceDetails()
@@ -152,7 +162,8 @@ class AuditSession extends \yii\db\ActiveRecord
       }
       $d[$i]['items'] = array_map(function ($w) use ($features) {
         $item = [
-          't' => $w['t'], 'text' => $w['text'], 'note' => $w['len'] . ' chars',
+          't' => $w['t'], 'text' => $w['text'],
+          'note' => $w['len'] . ' chars' . (isset($w['lines']) ? ', ' . $w['lines'] . ((int)$w['lines'] === 1 ? ' line' : ' lines') : ''),
           'uids' => $w['uids'] ?? [], 'uid_of' => $w['uid_of'] ?? 'input',
         ];
         // a merged pair: the session the text is from
@@ -380,7 +391,7 @@ class AuditSession extends \yii\db\ActiveRecord
   /**
    * @param array $story of a session or a pair
    * @param array $features of the same
-   * @return int[]|null [pasted, all] of the commands entered on a terminal, null when the story marks none as pasted
+   * @return int[]|null [pasted, all] of the lines entered on a terminal, null when the story marks none as pasted
    */
   public static function commandsPasted(array $story, array $features)
   {

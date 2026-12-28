@@ -7,7 +7,7 @@ use yii\db\Expression;
 
 /**
  * Search model of the review queue: the pairs with the headshot of the player on the target.
- * By default the unreviewed pairs with a verdict other than OK, headshots first, then by score.
+ * By default the unreviewed pairs with a verdict other than OK or with commands of a writeup, headshots first, then by score.
  */
 class AuditReviewSearch extends AuditPairSearch
 {
@@ -59,7 +59,7 @@ class AuditReviewSearch extends AuditPairSearch
     $this->verdict = $verdict;
 
     if ($verdict === self::NOT_OK) {
-      $query->andWhere(['<>', 's.verdict', 'OK']);
+      $query->andWhere(self::flagged('s.'));
     } else {
       $query->andFilterWhere(['s.verdict' => $verdict]);
     }
@@ -70,6 +70,14 @@ class AuditReviewSearch extends AuditPairSearch
     } elseif ((string)$this->headshot === '0') {
       $query->andWhere(['h.player_id' => null]);
     }
+  }
+
+  /**
+   * @return array the condition of the pairs to look at: a verdict other than OK or commands of a writeup
+   */
+  private static function flagged($alias = '')
+  {
+    return ['or', ['<>', $alias . 'verdict', 'OK'], ['not', [$alias . 'writeup_matches' => null]]];
   }
 
   /**
@@ -99,6 +107,6 @@ class AuditReviewSearch extends AuditPairSearch
    */
   public static function waiting()
   {
-    return (int)self::leaveOutShort(AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(['<>', 'verdict', 'OK']))->count();
+    return (int)self::leaveOutShort(AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(self::flagged()))->count();
   }
 }

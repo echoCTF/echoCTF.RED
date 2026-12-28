@@ -4,6 +4,8 @@ The score is a risk indicator to shortlist sessions for a person to look at. It 
 
 By default only the sessions with the review status `Unreviewed` are listed. Set the review status filter to see the others, deleted ones included.
 
+`Command contains`, above the grid: type a text and press `Search` or Enter to list only the sessions with a command that holds it. It works together with the filters, and the buttons in the header of the action column apply to what is listed.
+
 Row colors:
 1. grey: the review status is Deleted
 2. green: the review status is Confirmed human

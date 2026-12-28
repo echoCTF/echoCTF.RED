@@ -12,6 +12,8 @@ class AuditSessionSearch extends AuditSession
 {
   public $username;
   public $target_name;
+  /** @var string|null text that a command of the story holds, from the box above the grid */
+  public $command;
   /** @var bool list the deleted sessions too when there is no status filter, not set from the request */
   public $with_deleted = false;
 
@@ -19,6 +21,7 @@ class AuditSessionSearch extends AuditSession
   {
     return [
       [['id', 'player_id', 'target_id'], 'integer'],
+      [['command'], 'string'],
       [['bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'score', 'casts', 'lifetime', 'bundle_version'], 'safe'],
     ];
   }
@@ -96,6 +99,9 @@ class AuditSessionSearch extends AuditSession
     $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
+    if ((string)$this->command !== '') {
+      $query->andWhere(AuditSession::commandContains('s.story', $this->command));
+    }
     // a number, or an operator and a number: 5, =5, >5, >=5, <5, <=5, !=5
     $query->andFilterCompare('s.bundle_version', $this->bundle_version);
     $query->andFilterCompare('s.lifetime', $this->lifetime);
