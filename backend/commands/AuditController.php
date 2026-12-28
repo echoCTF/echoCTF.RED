@@ -207,6 +207,8 @@ class AuditController extends Controller
     $pair->features = json_encode($result['features'] ?? new \stdClass());
     $pair->story = $story;
     $pair->summary = $summary;
+    $kinds = array_unique(array_diff((array)($result['features']['evidence_kinds'] ?? []), ['none']));
+    $pair->evidence_types = $kinds ? substr(str_replace('_', ' ', implode(', ', $kinds)), 0, 255) : null;
     $pair->analyzed_at = date('Y-m-d H:i:s');
     $pair->save(false);
     // sessions were added while the merge ran, merge again at the next run
