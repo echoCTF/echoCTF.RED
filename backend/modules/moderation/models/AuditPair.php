@@ -2,6 +2,7 @@
 
 namespace app\modules\moderation\models;
 
+use Yii;
 use yii\db\Query;
 
 /**
@@ -25,6 +26,7 @@ use yii\db\Query;
  * @property int $stale
  * @property string $analyzed_at
  * @property string|null $evidence_types the kinds of evidence of the score, comma separated
+ * @property int|null $commands the commands the player submitted
  * @property int|null $merged_session_id id of the newest session of the last merge
  * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
  */
@@ -87,6 +89,25 @@ class AuditPair extends \yii\db\ActiveRecord
   {
     AuditSession::updateAll(['review_status' => $status], ['id' => $this->keptSessionIds()]);
     $this->markReviewed($status);
+  }
+
+  /**
+   * @return int the sysconfig audit_review_min_commands, 0 when it is not set
+   */
+  public static function minCommands()
+  {
+    return (int)Yii::$app->sys->audit_review_min_commands;
+  }
+
+  /**
+   * Does a new session send its pair back to review: it is flagged on its own and has at least minCommands() commands
+   * @param string $verdict of the session
+   * @param int|null $commands of the session, null when the analysis does not have it
+   * @return bool
+   */
+  public static function reopens($verdict, $commands)
+  {
+    return $verdict !== 'OK' && ($commands === null || $commands >= static::minCommands());
   }
 
   /**

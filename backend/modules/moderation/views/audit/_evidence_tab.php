@@ -30,6 +30,8 @@ $kinds = $model->featureData['evidence_kinds'] ?? [];
 // what the percentage of a line counts, shown when the mouse is over it
 $of = $model->evidenceOf;
 $details = $model->evidenceDetails;
+// a paste line says how many commands were pasted, when that is known, and never a percentage
+$pasted = AuditSession::commandsPasted($model->storyData, $model->featureData);
 $modals = [];
 $order = array_keys($model->evidenceList);
 // strongest: by the points at the end of each line, the first line with samples is open
@@ -61,7 +63,10 @@ if (!empty($strongest)) {
         <?php
         $text = Html::encode($line);
         $o = $of[$i] ?? null;
-        if (is_array($o)) {
+        if (($kinds[$i] ?? '') === 'paste') {
+          $what = $pasted === null ? '' : ' (' . $pasted[0] . ' of ' . $pasted[1] . ' commands pasted)';
+          $text = Html::encode(preg_replace('/ \(.*\)/', $what, $line, 1));
+        } elseif (is_array($o)) {
           $text = preg_replace_callback('/\d+(?:\.\d+)?%/', function ($m) use ($o) {
             return Html::tag('abbr', $m[0], ['title' => (int)$o['part'] . ' of ' . (int)$o['total'] . ' ' . $o['unit']]);
           }, $text, 1);

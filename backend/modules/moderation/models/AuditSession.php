@@ -293,6 +293,36 @@ class AuditSession extends \yii\db\ActiveRecord
     return $out;
   }
 
+  /**
+   * @param array $story of a session or a pair
+   * @param array $features of the same
+   * @return int[]|null [pasted, all] of the commands entered on a terminal, null when the story marks none as pasted
+   */
+  public static function commandsPasted(array $story, array $features)
+  {
+    $pasted = $all = $pipelines = 0;
+    foreach ($story['commands'] ?? [] as $c) {
+      if (($c['chan'] ?? '') !== 'tty') {
+        continue;
+      }
+      // a run of the same line lists two, the second has the length of the run
+      $n = isset($c['repeats']) ? (int)$c['repeats'] - 1 : 1;
+      $all += $n;
+      // 'pasted' says it for every command, older stories only have the input
+      if ($c['pasted'] ?? (($c['input'] ?? '') === 'pasted')) {
+        $pasted += $n;
+      } elseif (!isset($c['pasted']) && ($c['input'] ?? '') === 'pipeline') {
+        $pipelines += $n;
+      }
+    }
+    // the story marks a long pipeline as such, pasted or not: the features tell which ones were pasted
+    $from = array_filter($features['pipeline']['items'] ?? [], function ($i) {
+      return ($i['where'] ?? '') === 'paste';
+    });
+    $pasted += min($pipelines, count($from));
+    return $pasted ? [$pasted, $all] : null;
+  }
+
   private static function isWhole($n)
   {
     return abs($n - round($n)) < 1e-6;

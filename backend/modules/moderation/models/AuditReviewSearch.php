@@ -64,11 +64,24 @@ class AuditReviewSearch extends AuditPairSearch
       $query->andFilterWhere(['s.verdict' => $verdict]);
     }
     $query->andFilterWhere(['like', 's.evidence_types', $this->evidence_types]);
+    self::leaveOutShort($query, 's.');
     if ((string)$this->headshot === '1') {
       $query->andWhere(['not', ['h.player_id' => null]]);
     } elseif ((string)$this->headshot === '0') {
       $query->andWhere(['h.player_id' => null]);
     }
+  }
+
+  /**
+   * The unreviewed pairs with fewer commands than AuditPair::minCommands() are not part of the queue
+   */
+  private static function leaveOutShort($query, $alias = '')
+  {
+    $min = AuditPair::minCommands();
+    if ($min > 0) {
+      $query->andWhere(['or', ['<>', $alias . 'review_status', 'unreviewed'], [$alias . 'commands' => null], ['>=', $alias . 'commands', $min]]);
+    }
+    return $query;
   }
 
   /**
@@ -86,6 +99,6 @@ class AuditReviewSearch extends AuditPairSearch
    */
   public static function waiting()
   {
-    return (int)AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(['<>', 'verdict', 'OK'])->count();
+    return (int)self::leaveOutShort(AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(['<>', 'verdict', 'OK']))->count();
   }
 }

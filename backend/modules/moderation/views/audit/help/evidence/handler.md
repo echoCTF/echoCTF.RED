@@ -9,4 +9,4 @@ Lines that a shell handler (a program that catches reverse shells) sends by itse
 3. an automatic terminal upgrade: TERM and SHELL exported and a pty started in one line
 4. the lines in a burst (each less than 0.5 s after the one before) that holds one of the above
 
-+15 when there is at least one. These lines are left out of the pacing and paste measures, so those describe what the player typed.
++15 when there is at least one.

@@ -43,6 +43,7 @@ class AuditController extends Controller
   /**
    * Import, analyze and convert the bundles that have not been imported yet.
    * A bundle without meta.json is still being recorded and is left for the next run.
+   * A new session sends its pair back to review only as in AuditPair::reopens().
    */
   public function actionImport()
   {
@@ -129,7 +130,7 @@ class AuditController extends Controller
       $session->casts = AuditBundle::castCount($name, false);
       $session->save(false);
       if ($result !== null) {
-        if ($new) {
+        if ($new && AuditPair::reopens($session->verdict, $result['features']['cmds']['n_cmds'] ?? null)) {
           AuditPair::unreview($playerId, $targetId);
         }
         $stats['imported']++;
@@ -209,6 +210,7 @@ class AuditController extends Controller
     $pair->summary = $summary;
     $kinds = array_unique(array_diff((array)($result['features']['evidence_kinds'] ?? []), ['none']));
     $pair->evidence_types = $kinds ? substr(str_replace('_', ' ', implode(', ', $kinds)), 0, 255) : null;
+    $pair->commands = $result['features']['cmds']['n_cmds'] ?? null;
     $pair->analyzed_at = date('Y-m-d H:i:s');
     $pair->save(false);
     // sessions were added while the merge ran, merge again at the next run
