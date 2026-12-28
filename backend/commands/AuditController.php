@@ -87,6 +87,8 @@ class AuditController extends Controller
         continue;
       }
 
+      // imported now: no row yet, or its analysis failed until now
+      $new = $session === null || $session->analyzed_at === null;
       if ($session === null) {
         $session = new AuditSession(['bundle' => $name]);
       }
@@ -127,6 +129,9 @@ class AuditController extends Controller
       $session->casts = AuditBundle::castCount($name, false);
       $session->save(false);
       if ($result !== null) {
+        if ($new) {
+          AuditPair::unreview($playerId, $targetId);
+        }
         $stats['imported']++;
         $this->stdout(sprintf("%s: score %d %s\n", $name, $session->score, $session->verdict));
       }
@@ -141,7 +146,7 @@ class AuditController extends Controller
 
   /**
    * Merge the sessions of a player on a target and analyze them as one (ctf-audit --merge).
-   * A pair with no session has no row. On a failure the row stays stale for the next run.
+   * A pair with only deleted sessions keeps its row as deleted, a pair with no session has no row. On a failure the row stays stale for the next run.
    * @return bool|null true when the pair was merged, false when it has no session, null on a failure
    */
   private function mergePair($playerId, $targetId)
@@ -150,9 +155,17 @@ class AuditController extends Controller
     $sessions = AuditPair::sessionsOf($playerId, $targetId)->orderBy(['started_at' => SORT_ASC, 'id' => SORT_ASC])->all();
     if (!$sessions) {
       if ($pair !== null) {
-        $pair->delete();
+        if (AuditSession::find()->where(['player_id' => $playerId, 'target_id' => $targetId, 'review_status' => 'deleted'])->exists()) {
+          $pair->updateAttributes(['stale' => 0, 'review_status' => 'deleted']);
+        } else {
+          $pair->delete();
+        }
       }
       return false;
+    }
+    // a deleted pair with a session again, one was restored
+    if ($pair !== null && $pair->review_status === 'deleted') {
+      $pair->updateAttributes(['review_status' => 'unreviewed']);
     }
     $bundles = array_map(function ($s) {
       return $s->bundle;
@@ -196,9 +209,9 @@ class AuditController extends Controller
     $pair->summary = $summary;
     $pair->analyzed_at = date('Y-m-d H:i:s');
     $pair->save(false);
-    // the sessions changed while the merge ran, merge again at the next run
+    // sessions were added while the merge ran, merge again at the next run
     $now = AuditPair::sessionsOf($playerId, $targetId)->select('id')->column();
-    if (array_diff($now, $ids) || array_diff($ids, $now)) {
+    if (array_diff($now, $ids)) {
       $pair->updateAttributes(['stale' => 1]);
     }
     $this->stdout(sprintf("%s: %d sessions, score %d %s (%ds)\n", $name, $pair->sessions, $pair->score, $pair->verdict, time() - $began));
