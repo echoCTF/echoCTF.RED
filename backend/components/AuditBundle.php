@@ -22,6 +22,8 @@ class AuditBundle
   const DEFAULT_PYTHON = 'python3';
   /** @var string directory next to the bundles that holds the converted replay files */
   const CACHE_DIR = '.cache';
+  /** @var string directory next to the bundles that holds the archived bundles, see audit/archive */
+  const ARCHIVE_DIR = '.archive';
   const NS = 1000000000;
   /** @var string[] artifact kinds a moderator can replay in the browser: the
    * interactive ttys and the network streams. The remaining kinds (pipe,
@@ -220,12 +222,42 @@ class AuditBundle
   }
 
   /**
+   * The directory of a bundle: in the bundles directory, else in the archive, else where a new one would be.
+   * @param bool $chroot the path as seen by the moderator interface, else by the console
+   */
+  public static function bundleDir($bundle, $chroot = false)
+  {
+    $root = $chroot ? self::chrootPath() : self::path();
+    foreach ([$root . '/' . $bundle, $root . '/' . self::ARCHIVE_DIR . '/' . $bundle] as $dir) {
+      if (is_dir($dir)) {
+        return $dir;
+      }
+    }
+    return $root . '/' . $bundle;
+  }
+
+  /**
    * @return string[] bundle directory names under the console path
    */
   public static function bundles()
   {
+    return self::bundlesIn(self::path());
+  }
+
+  /**
+   * @return string[] bundle directory names in the archive, see audit/archive
+   */
+  public static function archivedBundles()
+  {
+    return self::bundlesIn(self::path() . '/' . self::ARCHIVE_DIR);
+  }
+
+  /**
+   * @return string[] bundle directory names in a directory
+   */
+  private static function bundlesIn($root)
+  {
     $out = [];
-    $root = self::path();
     if (!is_dir($root)) {
       return $out;
     }
@@ -718,7 +750,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
@@ -828,7 +860,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     if ($rc !== 0 || !is_array(json_decode($out, true))) {
       $error = trim($err) !== '' ? trim($err) : 'story exited ' . $rc;
       return null;
@@ -860,7 +892,7 @@ class AuditBundle
       return false;
     }
     try {
-      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     } finally {
       @unlink($flags);
     }
@@ -896,7 +928,7 @@ class AuditBundle
     }
     $paths = [];
     foreach ($bundles as $bundle) {
-      $paths[] = self::path() . '/' . $bundle;
+      $paths[] = self::bundleDir($bundle);
     }
     $rc = self::runWithIgnore(array_merge([self::python(), self::tool($script), '--merge'], $options), $ignore, $startMs, $paths, $out, $err);
     if ($rc !== 0) {
@@ -986,7 +1018,7 @@ class AuditBundle
       $output = "cannot create $dir";
       return false;
     }
-    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
+    $rc = self::run([self::python(), self::tool('convert.py'), self::bundleDir($bundle), '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
     $output = trim($out . "\n" . $err);
     return $rc === 0;
   }

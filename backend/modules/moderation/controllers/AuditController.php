@@ -164,7 +164,7 @@ class AuditController extends \app\components\BaseController
     $sessions = $model->mergedSessions;
     $commands = [];
     foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::chrootPath() . '/' . $s->bundle) as $c) {
+      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
         $c['bundle'] = $s->bundle;
         // the ids of a pipeline or a healthcheck run are only unique inside a bundle
         foreach (['run', 'pipe', 'chain'] as $k) {
@@ -321,7 +321,7 @@ class AuditController extends \app\components\BaseController
   public function actionCommands($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    $dir = AuditBundle::bundleDir($model->bundle, true);
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
     $commands = AuditBundle::execList($dir);
     foreach ($commands as $i => $c) {
@@ -570,7 +570,7 @@ class AuditController extends \app\components\BaseController
   public function actionBundle($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    $dir = AuditBundle::bundleDir($model->bundle, true);
     if (!is_dir($dir)) {
       throw new NotFoundHttpException('The bundle directory does not exist.');
     }
@@ -712,7 +712,7 @@ class AuditController extends \app\components\BaseController
    */
   private function repeatedCommands($model, $min)
   {
-    $rows = AuditBundle::execList(AuditBundle::chrootPath() . '/' . $model->bundle);
+    $rows = AuditBundle::execList(AuditBundle::bundleDir($model->bundle, true));
     $ignored = array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
       return !$e['regex'];
     }), 'command');

@@ -28,6 +28,8 @@ class AuditController extends Controller
   public $force = 0;
   /** @var int also import bundles that have no player or no target */
   public $incomplete = 0;
+  /** @var int audit/archive: archive the bundles not changed for this many days */
+  public $days = 10;
 
   public function options($actionID)
   {
@@ -37,7 +39,54 @@ class AuditController extends Controller
       $options[] = 'force';
       $options[] = 'incomplete';
     }
+    if ($actionID === 'archive') {
+      $options[] = 'days';
+    }
     return $options;
+  }
+
+  /**
+   * Move the bundles not changed for --days days (default 10) into the archive, .archive next to the bundles.
+   * audit/import no longer looks at them, the moderator interface and the merges still read them there.
+   * Keep --days above the days the docker servers keep a bundle, or rsync copies it back.
+   */
+  public function actionArchive()
+  {
+    $days = (int)$this->days;
+    if ($days < 1) {
+      $this->stderr("--days must be at least 1\n");
+      return ExitCode::USAGE;
+    }
+    $root = AuditBundle::path();
+    $archive = $root . '/' . AuditBundle::ARCHIVE_DIR;
+    if (!is_dir($archive) && !mkdir($archive, 0755)) {
+      $this->stderr("cannot create $archive\n");
+      return ExitCode::CANTCREAT;
+    }
+    $before = time() - $days * 86400;
+    $stats = ['archived' => 0, 'kept' => 0, 'failed' => 0];
+    foreach (AuditBundle::bundles() as $name) {
+      $dir = $root . '/' . $name;
+      // the newest change of the folder or of a file in it
+      $changed = (int)filemtime($dir);
+      foreach (scandir($dir) as $f) {
+        if ($f !== '.' && $f !== '..') {
+          $changed = max($changed, (int)filemtime($dir . '/' . $f));
+        }
+      }
+      if ($changed >= $before) {
+        $stats['kept']++;
+        continue;
+      }
+      if (file_exists($archive . '/' . $name) || !rename($dir, $archive . '/' . $name)) {
+        $this->stderr("$name: cannot move it into " . AuditBundle::ARCHIVE_DIR . "\n");
+        $stats['failed']++;
+        continue;
+      }
+      $stats['archived']++;
+    }
+    $this->stdout(sprintf("archived=%d kept=%d failed=%d\n", $stats['archived'], $stats['kept'], $stats['failed']));
+    return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
   }
 
   /**
@@ -107,6 +156,7 @@ class AuditController extends Controller
   /**
    * Import, analyze and convert the bundles that have not been imported yet.
    * A bundle without meta.json is still being recorded and is left for the next run.
+   * The archived bundles (audit/archive) are imported again only with --force or --bundle.
    * A new session sends its pair back to review only as in AuditPair::reopens().
    */
   public function actionImport()
@@ -123,7 +173,11 @@ class AuditController extends Controller
     }
 
     $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0, 'merged' => 0];
-    foreach (AuditBundle::bundles() as $name) {
+    $names = AuditBundle::bundles();
+    if ($this->force || $this->bundle !== '') {
+      $names = array_values(array_unique(array_merge($names, AuditBundle::archivedBundles())));
+    }
+    foreach ($names as $name) {
       if ($this->bundle !== '' && $name !== $this->bundle) {
         continue;
       }
@@ -136,7 +190,7 @@ class AuditController extends Controller
         $stats['skipped']++;
         continue;
       }
-      $dir = AuditBundle::path() . '/' . $name;
+      $dir = AuditBundle::bundleDir($name);
       $meta = AuditBundle::meta($dir);
       if ($meta === null) {
         $this->stdout("$name: no meta.json yet, still recording\n");

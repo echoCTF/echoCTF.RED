@@ -1,6 +1,17 @@
 # Audit command
 Import the ctf-audit session bundles that were synced onto the moderator server, so they can be reviewed under Moderation, Audit Sessions.
 
+## archive
+Move the bundles that were not changed for some days into `.archive` next to the bundles, so `import` no longer goes through them. The moderator interface, the merges and `import --bundle` or `import --force` still read them there. Their `.cache/<bundle>` stays where it is. Runs daily from cron on the moderator server.
+
+Usage: `./backend/yii audit/archive [--days=10]`
+
+* `--days`: archive the bundles whose folder and files were not changed for this many days (default 10). Keep it above the days the docker servers keep a finished bundle, or the next rsync copies it back
+
+```
+archived=120 kept=35 failed=0
+```
+
 ## gzip-cache
 Gzip the replay files and the summary of the bundles that are already imported, without importing anything. Needed once for the bundles imported before `import` gzipped them.
 
@@ -38,8 +49,8 @@ Add the bundles that have no `audit_session` row yet.
 
 Usage: `./backend/yii audit/import [--bundle=NAME] [--force=1] [--incomplete=1]`
 
-* `--bundle`: only import this bundle
-* `--force`: analyze and convert bundles that are already imported again
+* `--bundle`: only import this bundle, also when it is archived
+* `--force`: analyze and convert bundles that are already imported again, the archived ones too
 * `--incomplete`: also import the bundles whose `meta.json` has no player or no target, or names one that does not exist. They are skipped without it
 
 For every new bundle it
