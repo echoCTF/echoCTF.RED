@@ -183,7 +183,7 @@ class AuditController extends \app\components\BaseController
     foreach (array_unique(array_column($commands, 'bundle')) as $b) {
       $bundleFilter[$b] = substr($b, 0, 8);
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
     return $this->tab('_commands_tab', [
       'model' => $sessions[0] ?? null,
       'merged' => true,
@@ -327,7 +327,7 @@ class AuditController extends \app\components\BaseController
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
     return $this->tab('_commands_tab', [
       'model' => $model,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
