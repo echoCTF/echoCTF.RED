@@ -27,23 +27,29 @@ $helpOf = function ($kind) use (&$help) {
   }
   return $help[$kind];
 };
-// the kind of each evidence line, in the order of the lines
-$kinds = $model->featureData['evidence_kinds'] ?? [];
-// what the percentage of a line counts, shown when the mouse is over it
-$of = $model->evidenceOf;
-$details = $model->evidenceDetails;
-// a paste line says how many lines were pasted, when that is known, and never a percentage
-$pasted = AuditSession::commandsPasted($model->storyData, $model->featureData);
+// the lines with their kind, what a percentage counts and their details, the paste line split in two
+$evidence = AuditSession::pasteSplit($model->evidenceList, $model->featureData, $model->storyData);
+$lines = $evidence['lines'];
+$kinds = $evidence['kinds'];
+$of = $evidence['of'];
+$details = $evidence['details'];
 $modals = [];
-$order = array_keys($model->evidenceList);
-// strongest: by the points at the end of each line, the first line with samples is open
+$order = array_keys($lines);
+// strongest: by the points at the end of each line, the first line with samples is open. The two paste
+// lines stay next to each other, where the one with more points goes, that one first.
 $open = null;
 if (!empty($strongest)) {
   $points = array_map(function ($line) {
     return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
-  }, $model->evidenceList);
-  usort($order, function ($a, $b) use ($points) {
-    return [$points[$b], $a] <=> [$points[$a], $b];
+  }, $lines);
+  $group = $groupPoints = [];
+  foreach ($order as $i) {
+    $first = ($kinds[$i] ?? '') === 'paste' ? array_search('paste', $kinds, true) : $i;
+    $group[$i] = $first;
+    $groupPoints[$first] = max($groupPoints[$first] ?? $points[$i], $points[$i]);
+  }
+  usort($order, function ($a, $b) use ($points, $group, $groupPoints) {
+    return [$groupPoints[$group[$b]], $group[$a], $points[$b], $a] <=> [$groupPoints[$group[$a]], $group[$b], $points[$a], $b];
   });
   foreach ($order as $i) {
     if (!empty($details[$i]['items'])) {
@@ -51,6 +57,22 @@ if (!empty($strongest)) {
       break;
     }
   }
+}
+// the paste lines are shown in one group, closed, under one line with their lines and points added up
+$paste = array_values(array_filter($order, function ($i) use ($kinds) {
+  return ($kinds[$i] ?? '') === 'paste';
+}));
+$pasteHead = '';
+if ($paste) {
+  $n = $all = $sum = 0;
+  foreach ($paste as $i) {
+    if (preg_match('/\((\d+) of (\d+) lines\)/', $lines[$i], $m)) {
+      $n += (int)$m[1];
+      $all = (int)$m[2];
+    }
+    $sum += preg_match('/([+-]\d+)\s*$/', $lines[$i], $m) ? (int)$m[1] : 0;
+  }
+  $pasteHead = 'pasting' . ($all ? ' (' . $n . ' of ' . $all . ' lines)' : '') . ' ' . sprintf('%+d', $sum);
 }
 ?>
 <div class="pt-3">
@@ -70,9 +92,12 @@ if (!empty($strongest)) {
     </table>
   </div>
 <?php endif; ?>
-<?php if ($model->evidenceList) : ?>
+<?php if ($lines) : ?>
   <ul>
-    <?php foreach ($order as $i) : $line = $model->evidenceList[$i]; ?>
+    <?php foreach ($order as $i) : $line = $lines[$i]; ?>
+      <?php if ($paste && $i === $paste[0]) : ?>
+        <li><details class="mb-2"><summary><?= Html::encode($pasteHead) ?></summary><ul>
+      <?php endif; ?>
       <li>
         <?php $h = $helpOf($kinds[$i] ?? ''); ?>
         <?php if ($h !== null) : $modals[$kinds[$i]] = $h; ?>
@@ -81,10 +106,7 @@ if (!empty($strongest)) {
         <?php
         $text = Html::encode($line);
         $o = $of[$i] ?? null;
-        if (($kinds[$i] ?? '') === 'paste') {
-          $what = $pasted === null ? '' : ' (' . $pasted[0] . ' of ' . $pasted[1] . ' lines pasted)';
-          $text = Html::encode(preg_replace('/ \(.*\)/', $what, $line, 1));
-        } elseif (is_array($o)) {
+        if (is_array($o)) {
           $text = preg_replace_callback('/\d+(?:\.\d+)?%/', function ($m) use ($o) {
             return Html::tag('abbr', $m[0], ['title' => (int)$o['part'] . ' of ' . (int)$o['total'] . ' ' . $o['unit']]);
           }, $text, 1);
@@ -110,6 +132,9 @@ if (!empty($strongest)) {
           </details>
         <?php endif; ?>
       </li>
+      <?php if ($paste && $i === $paste[count($paste) - 1]) : ?>
+        </ul></details></li>
+      <?php endif; ?>
     <?php endforeach; ?>
   </ul>
 <?php else : ?>

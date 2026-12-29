@@ -161,19 +161,7 @@ class AuditSession extends \yii\db\ActiveRecord
         continue;
       }
       $d[$i]['items'] = array_map(function ($w) use ($features) {
-        $item = [
-          't' => $w['t'], 'text' => $w['text'],
-          'note' => $w['len'] . ' chars' . (isset($w['lines']) ? ', ' . $w['lines'] . ((int)$w['lines'] === 1 ? ' line' : ' lines') : ''),
-          'uids' => $w['uids'] ?? [], 'uid_of' => $w['uid_of'] ?? 'input',
-        ];
-        // a merged pair: the session the text is from
-        foreach ($features['sessions'] ?? [] as $s) {
-          if ($s['first'] <= $w['t'] && $w['t'] <= $s['last']) {
-            $item['src'] = $s['bundle'];
-            break;
-          }
-        }
-        return $item;
+        return self::writeItem($w, $features);
       }, $marked);
       $d[$i]['total'] = (int)($features['tty']['marker_paste_events'] ?? count($marked));
     }
@@ -389,27 +377,305 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
-   * @param array $story of a session or a pair
-   * @param array $features of the same
-   * @return int[]|null [pasted, all] of the lines entered on a terminal, null when the story marks none as pasted
+   * The item of the evidence for a stored pasted write.
+   * @param array $w an entry of paste_list or marker_paste_list of the features
    */
-  public static function commandsPasted(array $story, array $features)
+  private static function writeItem(array $w, array $features)
   {
-    $pasted = $all = 0;
+    $item = [
+      't' => $w['t'], 'text' => $w['text'],
+      'note' => $w['len'] . ' chars' . (isset($w['lines']) ? ', ' . $w['lines'] . ((int)$w['lines'] === 1 ? ' line' : ' lines') : ''),
+      'uids' => $w['uids'] ?? [], 'uid_of' => $w['uid_of'] ?? 'input',
+    ];
+    return self::withSource($item, $features);
+  }
+
+  /** A merged pair: the session the item is from. */
+  private static function withSource(array $item, array $features)
+  {
+    foreach ($features['sessions'] ?? [] as $s) {
+      if ($s['first'] <= $item['t'] && $item['t'] <= $s['last']) {
+        $item['src'] = $s['bundle'];
+        break;
+      }
+    }
+    return $item;
+  }
+
+  /** The name of each kind of evidence, the same on its lines, in the evidence types and in the title of its help. */
+  const EVIDENCE_NAMES = [
+    'pacing_cmds' => 'command pacing',
+    'pacing_exec' => 'exec pacing',
+    'think' => 'reading time',
+    'cursor' => 'cursor position requests',
+    'pipeline' => 'long pipeline',
+    'odd_chars' => 'characters from no keyboard',
+    'web_timing' => 'steady web requests',
+    'handler' => 'shell handler automation',
+    'polish' => 'polished commands',
+    'sig_strong' => 'agent names in the output',
+    'sig_soft' => 'agent artifacts in the output',
+    'churn' => 'screen redraws',
+    'typo' => 'typing mistakes',
+    'keys' => 'interactive shell keys',
+    'blind' => 'blind session',
+    'gaps' => 'recording gaps',
+  ];
+
+  /**
+   * An evidence line as it is shown: the name of its kind, then what changes with the session in parentheses.
+   * A line in another wording is left as it is.
+   */
+  private static function evidenceLine($kind, $line)
+  {
+    if (!preg_match('/^(.*?)( [+-]\d+)?$/s', (string)$line, $m)) {
+      return $line;
+    }
+    $text = $m[1];
+    $points = $m[2] ?? '';
+    $lines = function ($n, $what) {
+      return $n . ' ' . $what . ((int)$n === 1 ? '' : 's');
+    };
+    $rules = [
+      'none' => ['/^pacing not judged: (\d+) command\(s\), need (\d+)$/', function ($m) use ($lines) {
+        return 'pacing not judged (' . $lines($m[1], 'command') . ', need ' . $m[2] . ')';
+      }],
+      'pacing_cmds' => ['/^(uniform|fast|quick) (.*?) ?command(?: (\(tty \+ non-tty\)))? pacing \((.*)\)$/', function ($m) {
+        $what = trim($m[2] . ' ' . trim($m[3], '()'));
+        return 'command pacing (' . $m[1] . ($what !== '' ? ', ' . $what : '') . ', ' . $m[4] . ')';
+      }],
+      'pacing_exec' => ['/^(uniform|fast|quick) exec pacing \((.*)\)$/', function ($m) {
+        return 'exec pacing (' . $m[1] . ', ' . $m[2] . ')';
+      }],
+      'think' => ['/^(?:(no) reading time|(reads longer after more output)) \((.*)\)$/', function ($m) {
+        return 'reading time (' . ($m[1] !== '' ? 'none' : 'longer after more output') . ', ' . $m[3] . ')';
+      }],
+      'cursor' => ['/^(?:a terminal emulator answered the cursor position requests \((.*)\)|no answer to (\d+) cursor position requests: no terminal emulator)$/', function ($m) {
+        return 'cursor position requests (' . (($m[2] ?? '') !== '' ? 'no answer to ' . $m[2] . ', no terminal emulator' : 'answered by a terminal emulator, ' . $m[1]) . ')';
+      }],
+      'polish' => ['/^(highly )?polished commands \((.*)\)$/', function ($m) {
+        return 'polished commands (' . ($m[1] !== '' ? 'high, ' : '') . $m[2] . ')';
+      }],
+      'sig_strong' => ['/^agent artifacts in output \((.*)\)$/', function ($m) {
+        return 'agent names in the output (' . $m[1] . ')';
+      }],
+      'sig_soft' => ['/^agent artifacts in output \((.*)\)$/', function ($m) {
+        return 'agent artifacts in the output (' . $m[1] . ')';
+      }],
+      'churn' => ['/^agent-TUI redraw churn \((.*)\)$/', function ($m) {
+        return 'screen redraws (agent-TUI redraw churn, ' . $m[1] . ')';
+      }],
+      'typo' => ['/^human typo rate \((.*)\)$/', function ($m) {
+        return 'typing mistakes (' . $m[1] . ')';
+      }],
+      'pipeline' => ['/^long pipeline in (\d+) command line\(s\) \((.*)\)$/', function ($m) use ($lines) {
+        return 'long pipeline (in ' . $lines($m[1], 'command line') . ', ' . $m[2] . ')';
+      }],
+      'odd_chars' => ['/^(U\+FFFC or private use characters .*)$/s', function ($m) {
+        return 'characters from no keyboard (' . $m[1] . ')';
+      }],
+      'blind' => ['/^blind session: (.*)$/s', function ($m) {
+        return 'blind session (' . $m[1] . ')';
+      }],
+      'gaps' => ['/^recording gaps: (.*)$/s', function ($m) {
+        return 'recording gaps (' . $m[1] . ')';
+      }],
+    ];
+    if (!isset($rules[$kind]) || !preg_match($rules[$kind][0], $text, $mm)) {
+      return $line;
+    }
+    return $rules[$kind][1]($mm) . $points;
+  }
+
+  /**
+   * The evidence as it is shown, with the paste line split in two: what was pasted between paste
+   * markers, and what was judged a paste by the timing of its write alone. The points stay on one of them.
+   * Every line starts with the name of its kind, see EVIDENCE_NAMES.
+   * @param array $lines the evidence lines, as getEvidenceList()
+   * @param array $features of a session or a pair
+   * @param array $story of the same
+   * @return array ['lines' => string[], 'kinds' => string[], 'of' => array, 'details' => array, in the
+   *   same order, 'types' => string[] the kinds of evidence by name, each once]
+   */
+  public static function pasteSplit(array $lines, array $features, array $story)
+  {
+    $kinds = $features['evidence_kinds'] ?? [];
+    $details = self::evidenceDetailsOf($features);
+    $of = self::evidenceOf($lines, $features);
+    $out = ['lines' => [], 'kinds' => [], 'of' => [], 'details' => [], 'types' => []];
+    $add = function ($line, $kind, $of, $detail, $type) use (&$out) {
+      $out['lines'][] = $line;
+      $out['kinds'][] = $kind;
+      $out['of'][] = $of;
+      $out['details'][] = $detail;
+      if ($type !== null && !in_array($type, $out['types'], true)) {
+        $out['types'][] = $type;
+      }
+    };
+    foreach (array_values($lines) as $i => $line) {
+      $kind = $kinds[$i] ?? '';
+      if ($kind === 'paste') {
+        foreach (self::pasteLines((string)$line, $details[$i] ?? null, $features, $story) as $p) {
+          $add($p[0], 'paste', null, $p[1], $p[2]);
+        }
+      } else {
+        $type = $kind === '' || $kind === 'none' ? null : (self::EVIDENCE_NAMES[$kind] ?? str_replace('_', ' ', $kind));
+        $add(self::evidenceLine($kind, $line), $kind, $of[$i] ?? null, $details[$i] ?? null, $type);
+      }
+    }
+    return $out;
+  }
+
+  /**
+   * The writes judged a paste by their timing in a session that also has paste markers. An analysis
+   * without paste_times has the first ones only, and does not say on which kind of terminal they were.
+   * @param array[] $marked marker_paste_list
+   * @return array[] in time order, ['t' => ns] and, when the write was stored, the rest of an item
+   */
+  private static function timedPastes(array $features, array $marked)
+  {
+    $tty = $features['tty'] ?? [];
+    $stored = array_column($tty['paste_list'] ?? [], null, 't');
+    if (isset($tty['paste_times'])) {
+      $times = $tty['paste_times'];
+    } else {
+      $times = in_array('line', (array)($tty['input_modes'] ?? []), true) ? [] : array_keys($stored);
+    }
+    $isMarked = array_column($marked, 't', 't');
+    sort($times);
+    $items = [];
+    foreach ($times as $t) {
+      if (!isset($isMarked[$t])) {
+        $items[] = isset($stored[$t]) ? self::writeItem($stored[$t], $features) : ['t' => $t];
+      }
+    }
+    return $items;
+  }
+
+  /**
+   * The lines that take the place of a paste line, see pasteSplit().
+   * @return array[] of [string line, array|null detail, string type]
+   */
+  private static function pasteLines($line, $detail, array $features, array $story)
+  {
+    // long lines of a line-mode terminal are not counted as pasted, typed ones look the same there
+    $long = strpos($line, 'long lines on a line-mode terminal') === 0;
+    $points = preg_match('/([+-]\d+)\s*$/', $line, $m) ? $m[1] : '+0';
+    $marked = $features['tty']['marker_paste_list'] ?? [];
+    $items = is_array($detail) ? $detail['items'] ?? [] : [];
+    $markItems = $marked ? $items : [];
+    $timed = [];
+    if (!$long) {
+      $timed = $marked ? self::timedPastes($features, $marked) : $items;
+    }
+    usort($timed, function ($a, $b) {
+      return $a['t'] <=> $b['t'];
+    });
+    $markTimes = array_column($markItems, 't');
+    sort($markTimes);
+
+    $count = ['marked' => 0, 'timed' => 0];
+    $all = 0;
+    $rows = [];
+    $m = $p = 0;
+    // a row for each write of $here, a write that was not stored shows the text of its line
+    $addRows = function (array $here, $text) use (&$rows, $features) {
+      foreach ($here as $item) {
+        if (isset($item['text'])) {
+          $rows[] = $item;
+        } elseif ($text !== null) {
+          $rows[] = self::withSource($item + ['text' => $text, 'note' => '1 line', 'uids' => [], 'uid_of' => 'input'], $features);
+        }
+      }
+    };
+    // the writes up to a time, not yet given to a line
+    $take = function ($until) use (&$m, &$p, $markTimes, $timed) {
+      $mark = false;
+      while ($m < count($markTimes) && $markTimes[$m] <= $until) {
+        $mark = true;
+        $m++;
+      }
+      $here = [];
+      while ($p < count($timed) && $timed[$p]['t'] <= $until) {
+        $here[] = $timed[$p++];
+      }
+      return [$mark, $here];
+    };
+    $base = (int)($story['base_ns'] ?? 0);
     $inputs = self::inputsOf($story, $features);
+    $last = null;
+    $mark = false;
+    $here = [];
     foreach ($story['commands'] ?? [] as $i => $c) {
+      // the story rounds to a millisecond
+      $t = $base + (int)round((float)($c['t'] ?? 0) * 1e9) + 1000000;
+      if (($c['chan'] ?? '') === 'restart') {
+        // a write of the session before the restart is not of a line after it
+        $addRows($take($t)[1], null);
+      }
       if (($c['chan'] ?? '') !== 'tty') {
         continue;
       }
-      // a run of the same line lists two, the second has the length of the run
-      $n = isset($c['repeats']) ? (int)$c['repeats'] - 1 : 1;
+      // the lines of one write have the same time
+      $new = $t !== $last;
+      if ($new) {
+        list($mark, $here) = $take($t);
+        $last = $t;
+      }
+      // the first of a run of one line and then the run, which has its length
+      $n = isset($c['repeats']) ? $c['repeats'] - 1 : 1;
       $all += $n;
-      // 'pasted' says it for every command, older stories only have the input
-      if ($c['pasted'] ?? in_array('pasted', $inputs[$i], true)) {
-        $pasted += $n;
+      $type = null;
+      if ($mark || ($c['pasted'] ?? in_array('pasted', $inputs[$i], true))) {
+        $type = 'marked';
+      } elseif ($here && ($c['input'] ?? '') !== 'shell handler') {
+        $type = 'timed';
+      }
+      if ($type !== null) {
+        $count[$type] += $n;
+      }
+      if ($new && $type !== 'marked') {
+        $addRows($here, $c['text'] ?? '');
+      }
+      // the writes of the repeats that are not listed are not of the next line
+      if (isset($c['repeats_until'])) {
+        $hidden = $take($base + (int)round((float)$c['repeats_until'] * 1e9) + 1000000)[1];
+        if ($type !== 'marked') {
+          $addRows($hidden, $c['text'] ?? '');
+        }
       }
     }
-    return $pasted ? [$pasted, $all] : null;
+    $addRows(array_slice($timed, $p), null);
+
+    // without paste markers every pasted write is a timed one, as stored
+    $timedDetail = $detail;
+    if ($marked) {
+      $timedDetail = $rows ? ['kind' => 'paste', 'total' => count($rows), 'items' => $rows] : null;
+    }
+    $markDetail = $markItems ? $detail : null;
+    $of = function ($type) use (&$count, &$all) {
+      return $all ? ' (' . $count[$type] . ' of ' . $all . ' lines)' : '';
+    };
+    $hasMarked = $count['marked'] > 0 || $markItems;
+    $hasTimed = $count['timed'] > 0 || ($marked ? $rows : $items);
+
+    $out = [];
+    if ($long) {
+      if ($hasMarked) {
+        $out[] = ['pasted with markers' . $of('marked') . ' +0', $markDetail, 'pasted with markers'];
+      }
+      $out[] = [preg_replace('/^long lines on a line-mode terminal \((.*)\)/', 'pasted by timing (long lines on a line-mode terminal, $1)', $line, 1), $marked ? null : $detail, 'pasted by timing'];
+      return $out;
+    }
+    // the points go to the markers when the analyzer scored the share between them, or nothing else was pasted
+    $onMarkers = strpos($line, 'in paste markers') !== false || ($hasMarked && !$hasTimed);
+    if ($hasMarked || $onMarkers) {
+      $out[] = ['pasted with markers' . $of('marked') . ' ' . ($onMarkers ? $points : '+0'), $markDetail, 'pasted with markers'];
+    }
+    if ($hasTimed || !$onMarkers) {
+      $out[] = ['pasted by timing' . $of('timed') . ' ' . ($onMarkers ? '+0' : $points), $timedDetail, 'pasted by timing'];
+    }
+    return $out;
   }
 
   private static function isWhole($n)

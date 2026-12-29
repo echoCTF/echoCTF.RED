@@ -169,6 +169,19 @@ class AuditPair extends \yii\db\ActiveRecord
   }
 
   /**
+   * Save the kinds of evidence of the score in evidence_types, as the evidence lines are shown.
+   * checkWriteups() adds `writeup` again, so it is kept here.
+   */
+  public function saveEvidenceTypes()
+  {
+    $types = AuditSession::pasteSplit($this->evidenceList, $this->featureData, $this->storyData)['types'];
+    if (in_array('writeup', explode(', ', (string)$this->evidence_types), true)) {
+      array_unshift($types, 'writeup');
+    }
+    $this->updateAttributes(['evidence_types' => $types ? substr(implode(', ', $types), 0, 255) : null]);
+  }
+
+  /**
    * Compare the commands of the pair with the approved writeups that other players wrote for the target, when
    * the player has the headshot and did not activate the writeups. The result is saved on the pair, with
    * `writeup` in its evidence types when there are matches.

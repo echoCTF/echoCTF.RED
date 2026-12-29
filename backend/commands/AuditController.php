@@ -41,6 +41,22 @@ class AuditController extends Controller
   }
 
   /**
+   * Write the evidence types of the merged sessions already imported again, without importing anything.
+   */
+  public function actionEvidenceTypes()
+  {
+    $updated = 0;
+    foreach (AuditPair::find()->select('id')->column() as $id) {
+      $pair = AuditPair::findOne($id);
+      if ($pair !== null) {
+        $pair->saveEvidenceTypes();
+        $updated++;
+      }
+    }
+    $this->stdout("updated=$updated\n");
+  }
+
+  /**
    * Compare the merged sessions already imported with the writeups of their targets, without importing
    * anything again. See AuditPair::checkWriteups().
    */
@@ -231,8 +247,6 @@ class AuditController extends Controller
     $pair->features = json_encode($result['features'] ?? new \stdClass());
     $pair->story = $story;
     $pair->summary = $summary;
-    $kinds = array_unique(array_diff((array)($result['features']['evidence_kinds'] ?? []), ['none']));
-    $pair->evidence_types = $kinds ? substr(str_replace('_', ' ', implode(', ', $kinds)), 0, 255) : null;
     $pair->commands = $result['features']['cmds']['n_cmds'] ?? null;
     $pair->analyzed_at = date('Y-m-d H:i:s');
     $pair->save(false);
@@ -241,6 +255,7 @@ class AuditController extends Controller
     if (array_diff($now, $ids)) {
       $pair->updateAttributes(['stale' => 1]);
     }
+    $pair->saveEvidenceTypes();
     $pair->checkWriteups();
     $this->stdout(sprintf("%s: %d sessions, score %d %s (%ds)\n", $name, $pair->sessions, $pair->score, $pair->verdict, time() - $began));
     return true;

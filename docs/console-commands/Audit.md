@@ -1,6 +1,15 @@
 # Audit command
 Import the ctf-audit session bundles that were synced onto the moderator server, so they can be reviewed under Moderation, Audit Sessions.
 
+## evidence-types
+Write the evidence types of the merged sessions that are already imported again, without importing anything. Needed once for the sessions that were imported before every kind of evidence got a single name, the same as on its evidence lines, for example `command pacing`, `pasted with markers` and `pasted by timing`.
+
+Usage: `./backend/yii audit/evidence-types`
+
+```
+updated=40
+```
+
 ## writeups
 Compare the merged sessions that are already imported with the writeups of their targets, without importing anything again.
 
