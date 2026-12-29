@@ -20,10 +20,10 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string the bundle of a pair, its commands are listed one bundle after the other */
   public $bundle;
-  /** @var string '1' leaves the healthcheck rows out of the list */
-  public $hide_healthcheck;
-  /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis */
-  public $hide_ignored;
+  /** @var string '1' leaves the healthcheck rows out of the list, the default */
+  public $hide_healthcheck = '1';
+  /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis, the default */
+  public $hide_ignored = '1';
   /** @var array[] the entries of AuditTargetIgnore::forTarget(), for hide_ignored */
   public $ignoreEntries = [];
   /** @var int AuditTargetIgnore::startMs(), for hide_ignored */
