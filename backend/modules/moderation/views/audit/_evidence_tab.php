@@ -35,7 +35,8 @@ $of = $evidence['of'];
 $details = $evidence['details'];
 $modals = [];
 // the lines of a group are shown together, in one closed group
-$groupOf = ['paste' => 'pasting', 'polish' => 'polishing', 'polish_typed' => 'polishing'];
+$groupOf = ['pacing_cmds' => 'pacing', 'pacing_exec' => 'pacing', 'none' => 'pacing',
+  'paste' => 'pasting', 'polish' => 'polishing', 'polish_typed' => 'polishing'];
 $points = array_map(function ($line) {
   return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
 }, $lines);

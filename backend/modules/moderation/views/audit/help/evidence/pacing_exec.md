@@ -1,14 +1,7 @@
 # Exec pacing
 
-The median time between the programs started in the container, used when too few typed commands were captured.
+The longest run of programs started in the container, in a row, with almost the same time between them.
 
-Used when fewer than 10 commands were captured on any input channel. The gaps are then measured between the programs started in the container.
+Programs started less than 0.5 s apart are one command (a pipeline, a script or `sh -c` start several), so the gap is measured between such groups. The container boot is left out: the first 30 s, or when there is player input, everything more than 2 s before the first input.
 
-Programs started less than 0.5 s apart are one command (a pipeline, a script or `sh -c` start several), so the gap is measured between such groups. The container boot is left out: the first 30 s, or when there is player input, everything more than 2 s before the first input. The gaps over a restart of the target are left out. The levels are the same as for the command pacing:
-
-1. median under 2.5 s: uniform pacing, +25
-2. median from 2.5 s to under 5 s: fast pacing, +15
-3. median from 5 s to under 9 s: quick pacing, +5
-4. median of 9 s or more: nothing
-
-The output of the commands is not looked at.
+The run has at least 3 groups, and its largest gap is at most 10% more than its smallest. A gap over a restart of the target ends a run. The line shows the number of groups of the run and its smallest and largest gap, and the list shows the run. It adds +0 until its points are set.
