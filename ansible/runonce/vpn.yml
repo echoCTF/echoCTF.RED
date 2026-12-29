@@ -33,7 +33,7 @@
     ansible_python_interpreter: /usr/local/bin/python3
     ansible_user: root
     users:
-      - { name: _findingsd, comment: "findingsd user", password: '*' }
+      - { name: _findingsd, comment: "findingsd user", password: '*', shell: "/sbin/nologin" }
     post_inst: |
       Things to do:
         - Update /etc/administrators.conf with your IP's
@@ -329,6 +329,7 @@
       comment: "{{item.comment}}"
       uid: "{{item.uid|default(omit)}}"
       password: '{{item.password}}'
+      shell: "{{item.shell|default(omit)}}"
     with_items: "{{users}}"
 
   - name: "Create backend/config/db.php"

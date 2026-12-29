@@ -23,7 +23,7 @@
       ip: "{{registry_bind_ip}}"
       port: "{{registry_bind_port}}"
     users:
-      - { name: "{{registry_user}}", comment: "Docker Registry User", uid: 3750, password: '*', home: "{{registry_home}}" }
+      - { name: "{{registry_user}}", comment: "Docker Registry User", uid: 3750, password: '*', home: "{{registry_home}}", shell: "/sbin/nologin" }
     rcctl:
       - { name: 'supervisord', state: "enable" }
     versions:
@@ -112,6 +112,7 @@
       uid: "{{item.uid}}"
       home: "{{item.home}}"
       password: '{{item.password}}'
+      shell: "{{item.shell|default(omit)}}"
     with_items: "{{users}}"
     tags: create_users
 
