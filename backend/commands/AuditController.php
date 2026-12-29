@@ -41,6 +41,31 @@ class AuditController extends Controller
   }
 
   /**
+   * Gzip the cache files of the bundles already imported, without importing anything: each file of
+   * .cache/<bundle> becomes <name>.gz. audit/import does the same for the bundles it imports.
+   */
+  public function actionGzipCache()
+  {
+    $bundles = $files = $failed = 0;
+    $root = AuditBundle::path() . '/' . AuditBundle::CACHE_DIR;
+    foreach (is_dir($root) ? scandir($root) : [] as $name) {
+      if (!AuditBundle::validBundleName($name) || !is_dir($root . '/' . $name)) {
+        continue;
+      }
+      $n = AuditBundle::gzipCache($name, $error);
+      if ($n === false) {
+        $this->stderr("$name: $error\n");
+        $failed++;
+        continue;
+      }
+      $bundles++;
+      $files += $n;
+    }
+    $this->stdout("bundles=$bundles files=$files failed=$failed\n");
+    return $failed ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
+  }
+
+  /**
    * Write the evidence types of the merged sessions already imported again, without importing anything.
    */
   public function actionEvidenceTypes()
@@ -165,6 +190,9 @@ class AuditController extends Controller
       }
       if (!AuditBundle::summarize($name, $this->flagCodes($targetId, $playerId), $output, AuditTargetIgnore::forTarget($targetId), AuditTargetIgnore::startMs($targetId))) {
         $this->stderr("$name: summary failed: " . strtok($output, "\n") . "\n");
+      }
+      if (AuditBundle::gzipCache($name, $error) === false) {
+        $this->stderr("$name: $error\n");
       }
       $session->casts = AuditBundle::castCount($name, false);
       $session->save(false);

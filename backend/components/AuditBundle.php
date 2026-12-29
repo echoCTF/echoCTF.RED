@@ -12,6 +12,7 @@ use Yii;
  * runs the external tools; the web interface only reads files.
  *
  * Bundle files are exec.jsonl(.gz), io.jsonl(.gz), chain.log and meta.json.
+ * The files of the cache directory are gzipped by the import: <name>.gz.
  * Record timestamps are nanoseconds since the epoch.
  */
 class AuditBundle
@@ -74,6 +75,94 @@ class AuditBundle
   }
 
   /**
+   * @return string|null the path of a file of a cache directory: name, or name.gz when there is no plain
+   *   name, null when there is neither
+   */
+  public static function cacheFile($dir, $name)
+  {
+    foreach ([$name, $name . '.gz'] as $n) {
+      if (is_file($dir . '/' . $n)) {
+        return $dir . '/' . $n;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @return string|null the content of a file of a cache directory, unpacked, null when there is none
+   */
+  public static function cacheContent($dir, $name)
+  {
+    $f = self::cacheFile($dir, $name);
+    $s = $f === null ? false : file_get_contents($f);
+    if ($s !== false && substr($f, -3) === '.gz') {
+      $s = gzdecode($s);
+    }
+    return $s === false ? null : $s;
+  }
+
+  /**
+   * @return string[] the names of the files of a cache directory, without .gz
+   */
+  public static function cacheNames($dir)
+  {
+    $names = [];
+    foreach (is_dir($dir) ? scandir($dir) : [] as $n) {
+      if (is_file($dir . '/' . $n)) {
+        $names[preg_replace('/\.gz$/D', '', $n)] = true;
+      }
+    }
+    return array_keys($names);
+  }
+
+  /**
+   * Gzip the files of a cache directory: each name becomes name.gz, replacing an older one, and the plain
+   * file is removed.
+   * @return int|false how many files were gzipped, false on an error (message in $error)
+   */
+  public static function gzipDir($dir, &$error = null)
+  {
+    $count = 0;
+    foreach (is_dir($dir) ? scandir($dir) : [] as $n) {
+      $file = $dir . '/' . $n;
+      if (preg_match('/\.gz(\.tmp)?$/D', $n) || !is_file($file)) {
+        continue;
+      }
+      // written aside and renamed, so a .gz is never half written
+      $tmp = $file . '.gz.tmp';
+      $in = fopen($file, 'rb');
+      $out = gzopen($tmp, 'wb6');
+      $ok = $in !== false && $out !== false;
+      while ($ok && !feof($in)) {
+        $chunk = fread($in, 1048576);
+        $ok = $chunk !== false && ($chunk === '' || gzwrite($out, $chunk) !== false);
+      }
+      if ($in !== false) {
+        fclose($in);
+      }
+      if ($out !== false) {
+        $ok = gzclose($out) && $ok;
+      }
+      if (!$ok || !rename($tmp, $file . '.gz') || !unlink($file)) {
+        @unlink($tmp);
+        $error = "cannot gzip $file";
+        return false;
+      }
+      $count++;
+    }
+    return $count;
+  }
+
+  /**
+   * gzipDir() of the cache directory of a bundle, as seen by the console.
+   * @return int|false
+   */
+  public static function gzipCache($bundle, &$error = null)
+  {
+    return self::gzipDir(self::cacheDir($bundle), $error);
+  }
+
+  /**
    * Bundle directory names are single path components made of safe characters.
    */
   public static function validBundleName($name)
@@ -121,11 +210,8 @@ class AuditBundle
   public static function castCount($bundle, $chroot = true)
   {
     $cache = $chroot ? self::chrootCacheDir($bundle) : self::cacheDir($bundle);
-    if (!is_dir($cache)) {
-      return 0;
-    }
     $count = 0;
-    foreach (scandir($cache) as $n) {
+    foreach (self::cacheNames($cache) as $n) {
       if (self::validArtifactName($n) && substr($n, -5) === '.cast' && self::playableArtifact($n)) {
         $count++;
       }
@@ -237,11 +323,13 @@ class AuditBundle
    */
   public static function timelineList($file)
   {
-    if (!is_file($file) || ($fh = fopen($file, 'rb')) === false) {
+    // plain or gzipped, gzopen() reads both
+    $file = self::cacheFile(dirname($file), basename($file));
+    if ($file === null || ($fh = gzopen($file, 'rb')) === false) {
       return null;
     }
     $rows = [];
-    while (($line = fgets($fh)) !== false) {
+    while (($line = gzgets($fh)) !== false) {
       $j = json_decode(trim($line), true);
       if (!is_array($j) || !isset($j['t'])) {
         continue;
@@ -258,7 +346,7 @@ class AuditBundle
         'text' => (string)($j['text'] ?? ''),
       ];
     }
-    fclose($fh);
+    gzclose($fh);
     return $rows;
   }
 
@@ -875,11 +963,11 @@ class AuditBundle
    */
   public static function summaryData($bundle)
   {
-    $f = self::chrootCacheDir($bundle) . '/summary.json';
-    if (!is_file($f)) {
+    $s = self::cacheContent(self::chrootCacheDir($bundle), 'summary.json');
+    if ($s === null) {
       return null;
     }
-    $j = json_decode((string)file_get_contents($f), true);
+    $j = json_decode($s, true);
     return is_array($j) ? $j : null;
   }
 

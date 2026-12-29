@@ -1,6 +1,17 @@
 # Audit command
 Import the ctf-audit session bundles that were synced onto the moderator server, so they can be reviewed under Moderation, Audit Sessions.
 
+## gzip-cache
+Gzip the replay files and the summary of the bundles that are already imported, without importing anything. Needed once for the bundles imported before `import` gzipped them.
+
+Usage: `./backend/yii audit/gzip-cache`
+
+Each file of `.cache/<bundle>` becomes `<name>.gz` and the plain file is removed. The moderator interface reads and serves the gzipped files.
+
+```
+bundles=500 files=4120 failed=0
+```
+
 ## evidence-types
 Write the evidence types of the merged sessions that are already imported again, without importing anything. Needed once for the sessions that were imported before every kind of evidence got a single name, the same as on its evidence lines, for example `command pacing`, `pasted with markers` and `pasted by timing`.
 
@@ -37,6 +48,7 @@ For every new bundle it
 * runs `story.py` and saves the story of the session: the commands the player submitted with the first lines of their output, and the web requests the target received. It is shown first on the audit session page
 * converts the session into the replay files, saved in `.cache/<bundle>` next to the bundle
 * runs `summary.py` and saves `summary.json` next to the replay files: the player addresses, the web requests by sender, every command left after the healthcheck, docker exec, runc and the ignore list of the target, the lines typed on a terminal or sent to a shell over a socket, the ssh connections and logins, and where the flag codes of the target (plain, and encrypted for the player) were first seen. The replay lists only the captures of the processes the summary lists
+* gzips the files of `.cache/<bundle>`: each one becomes `<name>.gz`
 * for every player and target with a session, runs the analyzer, `story.py` and `summary.py` once more with `--merge` over all the sessions of the pair and saves the result in `audit_pair`, one row per player and target, with the kinds of evidence of the score in `evidence_types` for the list of Moderation, Audit Review. A target restart destroys and creates the target again, so one attempt is cut into several bundles. The merged result is shown on the merged sessions page, linked from each of the sessions. A pair is merged again by the next import when one of its sessions was added, analyzed again, restored or attached to another player or target. Deleting a session does not merge the pair again, its next merge leaves the session out. A pair whose sessions are all deleted keeps its row with the review status `deleted`, and goes back to `unreviewed` when one is restored
 * compares each merged session with the writeups, as `audit/writeups` does
 * sets the pair of a newly imported session back to `unreviewed`, when that session on its own has a verdict other than `OK` and at least `audit_review_min_commands` commands

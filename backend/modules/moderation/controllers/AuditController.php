@@ -281,7 +281,8 @@ class AuditController extends \app\components\BaseController
     $others = [];
     $hidden = [];
     if (is_dir($cache)) {
-      foreach (scandir($cache) as $n) {
+      // the names without .gz, the files are gzipped by the import
+      foreach (AuditBundle::cacheNames($cache) as $n) {
         if (!AuditBundle::validArtifactName($n)) {
           continue;
         }
@@ -351,7 +352,7 @@ class AuditController extends \app\components\BaseController
     $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
     $timelineSearch = new AuditTimelineSearch();
     return $this->tab('_timeline_tab', [
-      'timeline' => is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null,
+      'timeline' => AuditBundle::cacheContent($cache, 'timeline.txt'),
       'timelineRows' => $timelineRows,
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams),
@@ -544,14 +545,20 @@ class AuditController extends \app\components\BaseController
     if (!AuditBundle::validArtifactName($name)) {
       throw new NotFoundHttpException('File not found.');
     }
-    $file = AuditBundle::chrootCacheDir($model->bundle) . '/' . $name;
-    if (!is_file($file)) {
+    $file = AuditBundle::cacheFile(AuditBundle::chrootCacheDir($model->bundle), $name);
+    if ($file === null) {
       throw new NotFoundHttpException('File not found.');
     }
     if (substr($name, -5) === '.cast') {
-      return Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
+      $response = Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
+    } else {
+      $response = Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
     }
-    return Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
+    // a gzipped file is sent as it is, the browser unpacks it
+    if (substr($file, -3) === '.gz') {
+      $response->headers->set('Content-Encoding', 'gzip');
+    }
+    return $response;
   }
 
   /**
