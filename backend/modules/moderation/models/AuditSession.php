@@ -412,7 +412,8 @@ class AuditSession extends \yii\db\ActiveRecord
     'odd_chars' => 'characters from no keyboard',
     'web_timing' => 'steady web requests',
     'handler' => 'shell handler automation',
-    'polish' => 'polished commands',
+    'polish' => 'polished executed commands',
+    'polish_typed' => 'polished typed commands',
     'sig_strong' => 'agent names in the output',
     'sig_soft' => 'agent artifacts in the output',
     'churn' => 'screen redraws',
@@ -454,7 +455,7 @@ class AuditSession extends \yii\db\ActiveRecord
         return 'cursor position requests (' . (($m[2] ?? '') !== '' ? 'no answer to ' . $m[2] . ', no terminal emulator' : 'answered by a terminal emulator, ' . $m[1]) . ')';
       }],
       'polish' => ['/^(highly )?polished commands \((.*)\)$/', function ($m) {
-        return 'polished commands (' . ($m[1] !== '' ? 'high, ' : '') . $m[2] . ')';
+        return 'polished executed commands (' . ($m[1] !== '' ? 'high, ' : '') . $m[2] . ')';
       }],
       'sig_strong' => ['/^agent artifacts in output \((.*)\)$/', function ($m) {
         return 'agent names in the output (' . $m[1] . ')';

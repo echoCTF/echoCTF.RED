@@ -34,19 +34,43 @@ $kinds = $evidence['kinds'];
 $of = $evidence['of'];
 $details = $evidence['details'];
 $modals = [];
-$order = array_keys($lines);
-// strongest: by the points at the end of each line, the first line with samples is open. The two paste
-// lines stay next to each other, where the one with more points goes, that one first.
+// the lines of a group are shown together, in one closed group
+$groupOf = ['paste' => 'pasting', 'polish' => 'polishing', 'polish_typed' => 'polishing'];
+$points = array_map(function ($line) {
+  return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
+}, $lines);
+// each line with the first line of its group, a line without a group is its own
+$group = [];
+foreach (array_keys($lines) as $i) {
+  $g = $groupOf[$kinds[$i] ?? ''] ?? null;
+  $group[$i] = $i;
+  if ($g !== null) {
+    foreach (array_keys($lines) as $j) {
+      if (($groupOf[$kinds[$j] ?? ''] ?? null) === $g) {
+        $group[$i] = $j;
+        break;
+      }
+    }
+  }
+}
+// the lines of a group where its first line is
+$order = [];
+foreach (array_keys($lines) as $i) {
+  if ($group[$i] === $i) {
+    foreach (array_keys($lines) as $j) {
+      if ($group[$j] === $i) {
+        $order[] = $j;
+      }
+    }
+  }
+}
+// strongest: by the points at the end of each line, the first line with samples is open. The lines of a
+// group stay next to each other, where the one with more points goes, that one first.
 $open = null;
 if (!empty($strongest)) {
-  $points = array_map(function ($line) {
-    return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
-  }, $lines);
-  $group = $groupPoints = [];
+  $groupPoints = [];
   foreach ($order as $i) {
-    $first = ($kinds[$i] ?? '') === 'paste' ? array_search('paste', $kinds, true) : $i;
-    $group[$i] = $first;
-    $groupPoints[$first] = max($groupPoints[$first] ?? $points[$i], $points[$i]);
+    $groupPoints[$group[$i]] = max($groupPoints[$group[$i]] ?? $points[$i], $points[$i]);
   }
   usort($order, function ($a, $b) use ($points, $group, $groupPoints) {
     return [$groupPoints[$group[$b]], $group[$a], $points[$b], $a] <=> [$groupPoints[$group[$a]], $group[$b], $points[$a], $b];
@@ -58,21 +82,23 @@ if (!empty($strongest)) {
     }
   }
 }
-// the paste lines are shown in one group, closed, under one line with their lines and points added up
-$paste = array_values(array_filter($order, function ($i) use ($kinds) {
-  return ($kinds[$i] ?? '') === 'paste';
-}));
-$pasteHead = '';
-if ($paste) {
-  $n = $all = $sum = 0;
-  foreach ($paste as $i) {
-    if (preg_match('/\((\d+) of (\d+) lines\)/', $lines[$i], $m)) {
-      $n += (int)$m[1];
-      $all = (int)$m[2];
-    }
-    $sum += preg_match('/([+-]\d+)\s*$/', $lines[$i], $m) ? (int)$m[1] : 0;
+// the line of each group: its name and the points of its lines added up, and for pasting the lines pasted
+$heads = $first = $last = [];
+foreach ($order as $i) {
+  $g = $groupOf[$kinds[$i] ?? ''] ?? null;
+  if ($g === null) {
+    continue;
   }
-  $pasteHead = 'pasting' . ($all ? ' (' . $n . ' of ' . $all . ' lines)' : '') . ' ' . sprintf('%+d', $sum);
+  $first[$g] = $first[$g] ?? $i;
+  $last[$g] = $i;
+  $heads[$g]['sum'] = ($heads[$g]['sum'] ?? 0) + $points[$i];
+  if ($g === 'pasting' && preg_match('/\((\d+) of (\d+) lines\)/', $lines[$i], $m)) {
+    $heads[$g]['n'] = ($heads[$g]['n'] ?? 0) + (int)$m[1];
+    $heads[$g]['all'] = (int)$m[2];
+  }
+}
+foreach ($heads as $g => $h) {
+  $heads[$g] = $g . (isset($h['all']) ? ' (' . $h['n'] . ' of ' . $h['all'] . ' lines)' : '') . ' ' . sprintf('%+d', $h['sum']);
 }
 ?>
 <div class="pt-3">
@@ -95,8 +121,9 @@ if ($paste) {
 <?php if ($lines) : ?>
   <ul>
     <?php foreach ($order as $i) : $line = $lines[$i]; ?>
-      <?php if ($paste && $i === $paste[0]) : ?>
-        <li><details class="mb-2"><summary><?= Html::encode($pasteHead) ?></summary><ul>
+      <?php $g = $groupOf[$kinds[$i] ?? ''] ?? null; ?>
+      <?php if ($g !== null && $i === $first[$g]) : ?>
+        <li><details class="mb-2"><summary><?= Html::encode($heads[$g]) ?></summary><ul>
       <?php endif; ?>
       <li>
         <?php $h = $helpOf($kinds[$i] ?? ''); ?>
@@ -132,7 +159,7 @@ if ($paste) {
           </details>
         <?php endif; ?>
       </li>
-      <?php if ($paste && $i === $paste[count($paste) - 1]) : ?>
+      <?php if ($g !== null && $i === $last[$g]) : ?>
         </ul></details></li>
       <?php endif; ?>
     <?php endforeach; ?>
