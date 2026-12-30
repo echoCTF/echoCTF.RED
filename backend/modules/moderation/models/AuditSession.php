@@ -99,6 +99,40 @@ class AuditSession extends \yii\db\ActiveRecord
   }
 
   /**
+   * @return \yii\db\Query the ids of the players whose account is suspended or deleted, their sessions are not looked at
+   */
+  private static function suspendedPlayers()
+  {
+    return (new \yii\db\Query())->select('id')->from('player')
+      ->where(['status' => [\app\modules\frontend\models\Player::STATUS_SUSPENDED, \app\modules\frontend\models\Player::STATUS_DELETED]]);
+  }
+
+  /**
+   * Leave out of a query the players whose account is suspended or deleted, a row without a player is kept.
+   * @param \yii\db\Query $query
+   * @param string $column the player of a row
+   * @param string|null $story the story of a session: it still has the player when the account is removed from the
+   *   database, which sets the player of its sessions to null
+   */
+  public static function leaveOutSuspended($query, $column = 'player_id', $story = null)
+  {
+    $none = [$column => null];
+    if ($story !== null) {
+      $none = ['and', $none, new \yii\db\Expression("JSON_VALUE($story, '$.player_id') IS NULL")];
+    }
+    // NULL NOT IN () is true when no player is suspended
+    return $query->andWhere(['or', $none, ['and', ['not', [$column => null]], ['not in', $column, self::suspendedPlayers()]]]);
+  }
+
+  /**
+   * @return bool true when the account of the player is suspended or deleted
+   */
+  public static function isSuspended($playerId)
+  {
+    return $playerId !== null && self::suspendedPlayers()->andWhere(['id' => $playerId])->exists(static::getDb());
+  }
+
+  /**
    * @return bool true when the bundle was deleted by a moderator
    */
   public static function isPurged($bundle)

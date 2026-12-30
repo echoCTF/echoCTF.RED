@@ -1,6 +1,6 @@
 The queue of merged sessions (one player on one target) that wait for a review.
 
-The list shows by default the `Unreviewed` entries with a verdict other than `OK`, the ones with a headshot first, then by score. Set the verdict and review status filters to see the others. Unreviewed entries with fewer commands than the sysconfig `audit_review_min_commands` are never listed here, they are on the merged sessions page. `Start review` opens the first entry. The eye of a row opens that entry.
+The list shows by default the `Unreviewed` entries with a verdict other than `OK`, the ones with a headshot first, then by score. Set the verdict and review status filters to see the others. Unreviewed entries with fewer commands than the sysconfig `audit_review_min_commands` are never listed here, they are on the merged sessions page. The entries of players whose account is suspended or deleted are not listed at all. `Start review` opens the first entry. The eye of a row opens that entry.
 
 `Command contains`, above the grid: type a text and press `Search` or Enter to list only the entries with a command that holds it. It searches within the filters, so by default only the queue. The delete button in the header applies to what is listed. `Start review` does not use it.
 

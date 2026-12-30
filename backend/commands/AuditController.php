@@ -117,7 +117,8 @@ class AuditController extends Controller
   }
 
   /**
-   * Compare the imported sessions of all players and keep the matches in audit_match, see AuditMatch::sync().
+   * Compare the imported sessions of all players that are not suspended or deleted and keep the matches in audit_match,
+   * see AuditMatch::sync().
    */
   public function actionCompare()
   {
@@ -125,6 +126,7 @@ class AuditController extends Controller
     $query = AuditSession::find()->select(['bundle', 'player_id', 'target_id'])
       ->where(['not', ['player_id' => null]])->andWhere(['not', ['target_id' => null]])->andWhere(['not', ['analyzed_at' => null]])
       ->andWhere(['<>', 'review_status', 'deleted'])->orderBy(['id' => SORT_ASC])->asArray();
+    AuditSession::leaveOutSuspended($query);
     foreach ($query->all() as $s) {
       $targetId = (int)$s['target_id'];
       $ignore[$targetId] = $ignore[$targetId] ?? [AuditTargetIgnore::forTarget($targetId), AuditTargetIgnore::startMs($targetId)];
@@ -167,12 +169,12 @@ class AuditController extends Controller
 
   /**
    * Compare the merged sessions already imported with the writeups of their targets, without importing
-   * anything again. See AuditPair::checkWriteups().
+   * anything again. The ones of suspended and deleted players are left out. See AuditPair::checkWriteups().
    */
   public function actionWriteups()
   {
     $checked = $matched = 0;
-    foreach (AuditPair::find()->select('id')->where(['<>', 'review_status', 'deleted'])->column() as $id) {
+    foreach (AuditSession::leaveOutSuspended(AuditPair::find()->select('id')->where(['<>', 'review_status', 'deleted']))->column() as $id) {
       $pair = AuditPair::findOne($id);
       if ($pair === null) {
         continue;
@@ -192,6 +194,7 @@ class AuditController extends Controller
    * Import, analyze and convert the bundles that have not been imported yet.
    * A bundle without meta.json is still being recorded and is left for the next run.
    * The archived bundles (audit/archive) are imported again only with --force or --bundle.
+   * The bundles of suspended and deleted players are not imported.
    * A new session sends its pair back to review only as in AuditPair::reopens().
    */
   public function actionImport()
@@ -207,7 +210,7 @@ class AuditController extends Controller
       return ExitCode::USAGE;
     }
 
-    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0, 'merged' => 0];
+    $stats = ['imported' => 0, 'skipped' => 0, 'purged' => 0, 'suspended' => 0, 'incomplete' => 0, 'live' => 0, 'failed' => 0, 'merged' => 0];
     $names = AuditBundle::bundles();
     if ($this->force || $this->bundle !== '') {
       $names = array_values(array_unique(array_merge($names, AuditBundle::archivedBundles())));
@@ -249,6 +252,11 @@ class AuditController extends Controller
       if ($again) {
         $playerId = $session->player_id ?? $playerId;
         $targetId = $session->target_id ?? $targetId;
+      }
+      // the player of the session too, a moderator may have attached another one; a player that does not exist was removed
+      if (($playerId === null && (string)($meta['player_id'] ?? '') !== '') || AuditSession::isSuspended($playerId) || ($session !== null && AuditSession::isSuspended($session->player_id))) {
+        $stats['suspended']++;
+        continue;
       }
       if (!$this->incomplete && !$again && ($playerId === null || $targetId === null)) {
         $this->stdout("$name: no player or no target, not imported (use --incomplete=1)\n");
@@ -315,7 +323,7 @@ class AuditController extends Controller
       $merged = $this->mergePair($pair['player_id'], $pair['target_id']);
       $merged === null ? $stats['failed']++ : ($merged && $stats['merged']++);
     }
-    $this->stdout(sprintf("imported=%d skipped=%d purged=%d incomplete=%d live=%d failed=%d merged=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['incomplete'], $stats['live'], $stats['failed'], $stats['merged']));
+    $this->stdout(sprintf("imported=%d skipped=%d purged=%d suspended=%d incomplete=%d live=%d failed=%d merged=%d\n", $stats['imported'], $stats['skipped'], $stats['purged'], $stats['suspended'], $stats['incomplete'], $stats['live'], $stats['failed'], $stats['merged']));
     return $stats['failed'] ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
   }
 

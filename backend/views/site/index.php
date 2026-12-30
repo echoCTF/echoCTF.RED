@@ -167,7 +167,7 @@ if (!Yii::$app->user->isGuest) {
           </div>
           <?php if (Yii::$app->user->identity->isAdmin) : ?>
             <?php
-            $auditBy = fn(string $table, string $column) => (new \yii\db\Query())->select('COUNT(*)')->from($table)->groupBy($column)->indexBy($column)->column();
+            $auditBy = fn(string $table, string $column) => \app\modules\moderation\models\AuditSession::leaveOutSuspended((new \yii\db\Query())->select('COUNT(*)')->from($table), 'player_id', $table === 'audit_session' ? 'story' : null)->groupBy($column)->indexBy($column)->column();
             // the total, then one number for each value of $names, in their order
             $auditCounts = function (array $counts, array $names) {
               $out = ['<abbr title="Total">' . array_sum($counts) . '</abbr>'];

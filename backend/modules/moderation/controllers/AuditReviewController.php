@@ -13,6 +13,7 @@ use app\modules\frontend\models\Player;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditReviewSearch;
+use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
 
 /**
@@ -74,7 +75,7 @@ class AuditReviewController extends \app\components\BaseController
     $this->claim($model->id);
     $key = ['player_id' => $model->player_id, 'target_id' => $model->target_id];
     // the bundles of the pair in the grid of the merged page, oldest first
-    $provider = (new AuditSessionSearch(['with_deleted' => true]))->search(['AuditSessionSearch' => $key + ['review_status' => '']]);
+    $provider = (new AuditSessionSearch(['with_deleted' => true, 'with_suspended' => true]))->search(['AuditSessionSearch' => $key + ['review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
     return $this->render('view', [
       'model' => $model,
@@ -190,7 +191,7 @@ class AuditReviewController extends \app\components\BaseController
     $filters = is_array($filters) ? $filters : [];
     $back = ['index', 'AuditReviewSearch' => $filters];
     $pairs = (new AuditReviewSearch())->matching(['AuditReviewSearch' => $filters])->all();
-    if (count($pairs) === (int)AuditPair::find()->count()) {
+    if (count($pairs) === (int)AuditSession::leaveOutSuspended(AuditPair::find())->count()) {
       Yii::$app->session->setFlash('error', 'The filters match all the merged sessions, they cannot all be deleted.');
       return $this->redirect($back);
     }

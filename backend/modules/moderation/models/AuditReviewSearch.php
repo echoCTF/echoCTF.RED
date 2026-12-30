@@ -107,6 +107,7 @@ class AuditReviewSearch extends AuditPairSearch
    */
   public static function waiting()
   {
-    return (int)self::leaveOutShort(AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(self::flagged()))->count();
+    $query = AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(self::flagged());
+    return (int)self::leaveOutShort(AuditSession::leaveOutSuspended($query))->count();
   }
 }

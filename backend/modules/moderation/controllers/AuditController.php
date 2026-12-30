@@ -119,7 +119,7 @@ class AuditController extends \app\components\BaseController
   {
     $model = $this->findPair($id);
     // the bundles of the pair in the grid of the index, oldest first
-    $provider = (new AuditSessionSearch(['with_deleted' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
+    $provider = (new AuditSessionSearch(['with_deleted' => true, 'with_suspended' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
     return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
   }
@@ -839,9 +839,9 @@ class AuditController extends \app\components\BaseController
       return $this->redirect($back);
     }
 
-    $search = new AuditSessionSearch();
+    $search = new AuditSessionSearch(['with_suspended' => $pair !== null]);
     $ids = $search->matching(['AuditSessionSearch' => $filters])->select('s.id')->column();
-    if ($pair === null && $name === 'delete' && count($ids) === (int)AuditSession::find()->count()) {
+    if ($pair === null && $name === 'delete' && count($ids) === (int)AuditSession::leaveOutSuspended(AuditSession::find(), 'player_id', 'story')->count()) {
       Yii::$app->session->setFlash('error', 'The filters match all the sessions, they cannot all be deleted.');
       return $this->redirect($back);
     }
@@ -911,7 +911,7 @@ class AuditController extends \app\components\BaseController
     }
 
     $pairs = (new AuditPairSearch())->matching(['AuditPairSearch' => $filters])->all();
-    if ($delete && count($pairs) === (int)AuditPair::find()->count()) {
+    if ($delete && count($pairs) === (int)AuditSession::leaveOutSuspended(AuditPair::find())->count()) {
       Yii::$app->session->setFlash('error', 'The filters match all the merged sessions, they cannot all be deleted.');
       return $this->redirect($back);
     }

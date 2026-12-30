@@ -92,6 +92,7 @@ class AuditPairSearch extends AuditPair
       's.verdict' => $this->verdict,
       's.review_status' => $this->review_status,
     ]);
+    AuditSession::leaveOutSuspended($query, 's.player_id');
     $query->andFilterWhere(['like', 's.started_at', $this->started_at]);
     $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 's.analyzed_at', $this->analyzed_at]);

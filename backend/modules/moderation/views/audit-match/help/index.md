@@ -1,6 +1,6 @@
 The queue of matches: what the sessions of more than one bundle show together. `audit/compare` (a daily cron job) finds them. A match has its own review status, apart from the one of its sessions, so a match found after you reviewed a player is still new.
 
-The list shows the `Unreviewed` matches by default, the last changed first. Set the review status filter to see the others. The eye of a row opens the match.
+The list shows the `Unreviewed` matches by default, the last changed first. Set the review status filter to see the others. A match with a player whose account is suspended or deleted is not listed. The eye of a row opens the match.
 
 1. `Similar players`: two players on one target whose sessions look alike
 2. `Parallel work`: one player working in several sessions at once

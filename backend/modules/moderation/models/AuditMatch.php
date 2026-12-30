@@ -119,12 +119,21 @@ class AuditMatch extends \yii\db\ActiveRecord
   }
 
   /**
+   * @param string $alias of the table, with its dot
+   * @return \yii\db\ActiveQuery the matches without a suspended or deleted player
+   */
+  public static function ofPlayers($alias = '')
+  {
+    return AuditSession::leaveOutSuspended(AuditSession::leaveOutSuspended(static::find(), $alias . 'player_id'), $alias . 'player_b_id');
+  }
+
+  /**
    * @param int[] $skip ids of matches to leave out
    * @return static|null the next unreviewed match, the last changed first
    */
   public static function nextInQueue(array $skip = [])
   {
-    return static::find()->where(['review_status' => 'unreviewed'])->andFilterWhere(['not in', 'id', $skip])
+    return static::ofPlayers()->andWhere(['review_status' => 'unreviewed'])->andFilterWhere(['not in', 'id', $skip])
       ->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_ASC])->limit(1)->one();
   }
 }

@@ -16,6 +16,8 @@ class AuditSessionSearch extends AuditSession
   public $command;
   /** @var bool list the deleted sessions too when there is no status filter, not set from the request */
   public $with_deleted = false;
+  /** @var bool list the sessions of suspended and deleted players too, not set from the request */
+  public $with_suspended = false;
 
   public function rules()
   {
@@ -93,6 +95,9 @@ class AuditSessionSearch extends AuditSession
     if (!$this->with_deleted && ($this->review_status === null || $this->review_status === '')) {
       // deleted sessions are only listed when the status filter asks for them
       $query->andWhere(['<>', 's.review_status', 'deleted']);
+    }
+    if (!$this->with_suspended) {
+      AuditSession::leaveOutSuspended($query, 's.player_id', 's.story');
     }
     $query->andFilterWhere(['like', 's.bundle', $this->bundle]);
     $query->andFilterWhere(['like', 's.started_at', $this->started_at]);

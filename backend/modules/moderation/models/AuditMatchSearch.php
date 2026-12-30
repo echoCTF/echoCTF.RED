@@ -29,7 +29,7 @@ class AuditMatchSearch extends AuditMatch
 
   protected function baseQuery()
   {
-    return AuditMatch::find()->alias('m')->joinWith(['player p', 'playerB b', 'target t']);
+    return AuditMatch::ofPlayers('m.')->alias('m')->joinWith(['player p', 'playerB b', 'target t']);
   }
 
   public function search($params)

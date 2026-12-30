@@ -144,7 +144,7 @@ class AuditMatchController extends \app\components\BaseController
     $filters = is_array($filters) ? $filters : [];
     $back = ['index', 'AuditMatchSearch' => $filters];
     $ids = (new AuditMatchSearch())->matching(['AuditMatchSearch' => $filters])->select('m.id')->column();
-    if (count($ids) === (int)AuditMatch::find()->count()) {
+    if (count($ids) === (int)AuditMatch::ofPlayers()->count()) {
       Yii::$app->session->setFlash('error', 'The filters match all the matches, they cannot all be deleted.');
       return $this->redirect($back);
     }

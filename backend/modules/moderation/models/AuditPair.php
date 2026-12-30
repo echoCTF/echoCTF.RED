@@ -155,15 +155,16 @@ class AuditPair extends \yii\db\ActiveRecord
   }
 
   /**
-   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with a session and no row yet
+   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with a session and no row yet,
+   * without the suspended and deleted players
    */
   public static function toMerge()
   {
-    $stale = (new Query())->select(['player_id', 'target_id'])->from('audit_pair')->where(['stale' => 1])->all();
-    $missing = (new Query())->select(['s.player_id', 's.target_id'])->from(['s' => 'audit_session'])
+    $stale = AuditSession::leaveOutSuspended((new Query())->select(['player_id', 'target_id'])->from('audit_pair')->where(['stale' => 1]))->all();
+    $missing = AuditSession::leaveOutSuspended((new Query())->select(['s.player_id', 's.target_id'])->from(['s' => 'audit_session'])
       ->leftJoin(['p' => 'audit_pair'], 'p.player_id = s.player_id AND p.target_id = s.target_id')
       ->where(['p.id' => null])->andWhere(['not', ['s.player_id' => null]])->andWhere(['not', ['s.target_id' => null]])
-      ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]])
+      ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]]), 's.player_id')
       ->groupBy(['s.player_id', 's.target_id'])->all();
     return array_merge($stale, $missing);
   }

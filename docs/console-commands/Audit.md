@@ -24,7 +24,7 @@ bundles=500 files=4120 failed=0
 ```
 
 ## compare
-Compare the imported sessions of all players, and keep the matches for Moderation, Audit Matches. Runs daily from cron on the moderator server.
+Compare the imported sessions of all players that are not suspended or deleted, and keep the matches for Moderation, Audit Matches. Runs daily from cron on the moderator server.
 
 Usage: `./backend/yii audit/compare`
 
@@ -48,7 +48,7 @@ Compare the merged sessions that are already imported with the writeups of their
 
 Usage: `./backend/yii audit/writeups`
 
-For each merged session whose player has the headshot of the target and did not activate its writeups, the commands of the session are compared with the approved writeups that other players wrote for the target. The matches are saved on the merged session, `writeup` is added to its evidence types and the entry is listed in Audit Review even with the verdict `OK`.
+For each merged session whose player has the headshot of the target, did not activate its writeups and is not suspended or deleted, the commands of the session are compared with the approved writeups that other players wrote for the target. The matches are saved on the merged session, `writeup` is added to its evidence types and the entry is listed in Audit Review even with the verdict `OK`.
 
 ```
 pair 12/3: 2 commands in a writeup
@@ -62,7 +62,7 @@ Usage: `./backend/yii audit/import [--bundle=NAME] [--force=1] [--incomplete=1]`
 
 * `--bundle`: only import this bundle, also when it is archived
 * `--force`: analyze and convert bundles that are already imported again, the archived ones too
-* `--incomplete`: also import the bundles whose `meta.json` has no player or no target, or names one that does not exist. They are skipped without it
+* `--incomplete`: also import the bundles whose `meta.json` has no player or no target, or names a target that does not exist. They are skipped without it
 
 For every new bundle it
 * reads `meta.json` for the player and the target, and the first and last record for the start and end time
@@ -77,12 +77,12 @@ For every new bundle it
 
 The sessions queued with re-analyze on Moderation, Audit Sessions are analyzed again too, the archived ones included. They keep their player, target and review status.
 
-A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
+A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. The bundles of players whose account is suspended, deleted or no longer in the database are not imported, analyzed again or merged, and `--force` and `--bundle` do not change that. They are counted as `suspended`. When the account is active again the next `import` takes them, the ones that `archive` moved meanwhile need `--bundle` or `--force`. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
 
 The command needs `audit_tools_path` set on the configure page and runs from cron on the moderator server. It runs outside the chroot and reads the bundles from `audit_path`. The moderator interface runs chrooted and reads the same files from `audit_chroot_path`, see [Sysconfig Keys](../Sysconfig-Keys.md).
 
 ```
 bundle1: score 55 LIKELY-AGENT
 bundle2: no meta.json yet, still recording
-imported=1 skipped=12 purged=2 incomplete=3 live=1 failed=0 merged=2
+imported=1 skipped=12 purged=2 suspended=4 incomplete=3 live=1 failed=0 merged=2
 ```
