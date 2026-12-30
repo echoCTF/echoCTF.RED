@@ -474,9 +474,6 @@ class AuditSession extends \yii\db\ActiveRecord
       return $n . ' ' . $what . ((int)$n === 1 ? '' : 's');
     };
     $rules = [
-      'none' => ['/^pacing not judged: (\d+) command\(s\), need (\d+)$/', function ($m) use ($lines) {
-        return 'pacing not judged (' . $lines($m[1], 'command') . ', need ' . $m[2] . ')';
-      }],
       'pacing_cmds' => ['/^(uniform|fast|quick) (.*?) ?command(?: (\(tty \+ non-tty\)))? pacing \((.*)\)$/', function ($m) {
         $what = trim($m[2] . ' ' . trim($m[3], '()'));
         return 'command pacing (' . $m[1] . ($what !== '' ? ', ' . $what : '') . ', ' . $m[4] . ')';
@@ -552,12 +549,16 @@ class AuditSession extends \yii\db\ActiveRecord
     };
     foreach (array_values($lines) as $i => $line) {
       $kind = $kinds[$i] ?? '';
+      if (strpos((string)$line, 'pacing not judged') === 0) {
+        // older analyses have a line for what was not judged
+        continue;
+      }
       if ($kind === 'paste') {
         foreach (self::pasteLines((string)$line, $details[$i] ?? null, $features, $story) as $p) {
           $add($p[0], 'paste', null, $p[1], $p[2]);
         }
       } else {
-        $type = $kind === '' || $kind === 'none' ? null : (self::EVIDENCE_NAMES[$kind] ?? str_replace('_', ' ', $kind));
+        $type = $kind === '' ? null : (self::EVIDENCE_NAMES[$kind] ?? str_replace('_', ' ', $kind));
         $add(self::evidenceLine($kind, $line), $kind, $of[$i] ?? null, $details[$i] ?? null, $type);
       }
     }
