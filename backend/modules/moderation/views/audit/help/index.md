@@ -17,7 +17,7 @@ Columns:
 1. `Id`: the id of the session in the database
 2. `Bundle`: the first 8 characters of the bundle name, the full name on hover. It opens the session
 3. `ver`: the bundle version
-4. `Player` and `Target`: who played what. A session with no player or no target can be attached from its page
+4. `Player` and `Target`: who played what. A session with no player or no target can be attached from its page by an admin
 5. `Lifetime`: the seconds from the start to the end of the session, the duration on hover
 6. `Casts`: the number of terminal captures that can be played in the Replay tab
 7. `Score`: the analyzer score from 0 to 100. Hover it to see how many different types of evidence make it
@@ -25,14 +25,14 @@ Columns:
 9. `Review Status`: what a moderator decided: Unreviewed, Reviewed, Confirmed agent, Confirmed human, Inconclusive or Deleted
 10. `Started At` and `Ended At`: the first and the last record of the bundle
 
-Row buttons:
+Row buttons, 2, 4 and 5 for admins only:
 1. view the session
 2. the repeated commands of the session, to add them to the ignore list of its target
 3. the traffic of the player and the target
 4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out the next time its pair is merged, which the deletion itself does not start
 5. delete the session from the database: the row is removed and the bundle is added to the Purged Audit Sessions, so `audit/import` does not import it again. The bundle files are kept
 
-The buttons in the header of the action column apply to all the sessions matching the filters, not only to the page you see, and ask for a confirmation with the number of sessions:
+The buttons in the header of the action column are for admins only. They apply to all the sessions matching the filters, not only to the page you see, and ask for a confirmation with the number of sessions:
 1. set the review status, `Deleted` sets the sessions as deleted
 2. set the verdict
 3. re-analyze: the sessions are queued and the next `audit/import` analyzes them again, with the current points and ignore list. They keep their player, target and review status, a verdict set by hand is replaced

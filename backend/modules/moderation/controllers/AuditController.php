@@ -37,8 +37,8 @@ class AuditController extends \app\components\BaseController
     return ArrayHelper::merge(parent::behaviors(), [
       'access' => [
         'rules' => [
-          // BaseController lets any logged in user reach index and view, the audit data is admin only
-          'authActions' => ['allow' => false],
+          // any logged in user can look at a session, added to index and view of BaseController, the rest is admin only
+          'authActions' => ['actions' => ['evidence', 'features', 'story', 'summary', 'output', 'commands', 'timeline', 'traffic', 'replay', 'artifact', 'bundle']],
         ],
       ],
       'verbs' => [

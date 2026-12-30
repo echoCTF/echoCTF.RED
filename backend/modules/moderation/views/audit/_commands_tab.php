@@ -19,6 +19,8 @@ use yii\widgets\Pjax;
 <?php
 $merged = $merged ?? false;
 $bundleFilter = $bundleFilter ?? [];
+// the ignore list of the target is only for admins
+$isAdmin = Yii::$app->user->identity->isAdmin;
 ?>
 <div class="pt-3">
 <?php if (!$commands) : ?>
@@ -26,7 +28,7 @@ $bundleFilter = $bundleFilter ?? [];
   <p class="text-muted">No exec records readable for this session.</p>
 <?php else : ?>
   <h5>Commands (<?= count($commands) ?>)</h5>
-    <?php if (!$merged && $model->target_id !== null) : ?>
+    <?php if ($isAdmin && !$merged && $model->target_id !== null) : ?>
       <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
         <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
     <?php endif; ?>
@@ -114,6 +116,7 @@ $bundleFilter = $bundleFilter ?? [];
         ],
         [
           'class' => 'yii\grid\ActionColumn',
+          'visible' => $isAdmin,
           'headerOptions' => ['style' => 'width:50px'],
           'template' => '{ignore}',
           'buttons' => [
