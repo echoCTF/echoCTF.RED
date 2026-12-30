@@ -38,3 +38,26 @@ document.addEventListener('DOMContentLoaded', function () {
 
   modalEl.addEventListener('hidden.bs.modal', dispose);
 });
+
+// The dots after the first lines of an output, in the Session story and Session summary tabs: a click
+// loads all of it from the bundle, the next one shows the first lines again.
+$(document).on('click', '.audit-output', function () {
+  var btn = $(this);
+  var pre = btn.prev('pre');
+  function swap(text) {
+    var all = btn.text() === '...';
+    btn.data('other', pre.text());
+    pre.text(text);
+    btn.removeClass('text-danger').text(all ? 'show less' : '...').attr('title', all ? 'Show the first lines' : 'Show all the output');
+  }
+  if (btn.data('other') !== undefined) {
+    swap(btn.data('other'));
+    return;
+  }
+  btn.prop('disabled', true);
+  $.post(btn.attr('data-url'), { first: pre.text() }, null, 'json').done(swap).fail(function () {
+    btn.addClass('text-danger').attr('title', 'The output could not be loaded');
+  }).always(function () {
+    btn.prop('disabled', false);
+  });
+});

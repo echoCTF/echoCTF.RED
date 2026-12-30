@@ -43,6 +43,7 @@ class AuditController extends \app\components\BaseController
       ],
       'verbs' => [
         'actions' => [
+          'output' => ['POST'],
           'review' => ['POST'],
           'set-deleted' => ['POST'],
           'delete' => ['POST'],
@@ -406,6 +407,7 @@ class AuditController extends \app\components\BaseController
     $search = new AuditRowSearch('story');
     return $this->tab('_story_tab', [
       'story' => $story,
+      'outputSessions' => $this->outputSessions($model),
       'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $search,
       'commandProvider' => $search->search($rows, Yii::$app->request->queryParams),
@@ -413,6 +415,18 @@ class AuditController extends \app\components\BaseController
       'commandUid' => AuditRowSearch::uidOptions($rows),
       'commandInput' => AuditRowSearch::inputOptions($rows),
     ]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return int[] bundle => session id, the sessions of the model that still have their bundle
+   */
+  private function outputSessions($model)
+  {
+    $sessions = $model instanceof AuditPair ? $model->mergedSessions : [$model];
+    return ArrayHelper::map(array_filter($sessions, function ($s) {
+      return AuditBundle::cacheFile(AuditBundle::bundleDir($s->bundle, true), 'io.jsonl') !== null;
+    }), 'bundle', 'id');
   }
 
   /**
@@ -481,6 +495,7 @@ class AuditController extends \app\components\BaseController
     $search = new AuditRowSearch('summary');
     return $this->tab('_summary_tab', [
       'summary' => $summary,
+      'outputSessions' => $this->outputSessions($model),
       'evidenceRows' => new AuditEvidenceRows($model),
       'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
       'actionSearch' => $search,
@@ -543,6 +558,33 @@ class AuditController extends \app\components\BaseController
   public function actionAbuser($id)
   {
     return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $this->findModel($id)])));
+  }
+
+  /**
+   * All the output of a line of the story or the summary, for the dots after its first lines.
+   * @param int $id the session of the line
+   * @param string $chan its channel
+   * @param int $t its time in ns
+   */
+  public function actionOutput($id, $chan, $t)
+  {
+    Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    $model = $this->findModel($id);
+    // the lines of the session, one that repeats many times has all its times only in the summary
+    $lines = [(int)$t];
+    $summary = AuditBundle::summaryData($model->bundle);
+    foreach ([[$model->storyData['commands'] ?? [], $model->storyData['base_ns'] ?? 0], [$summary['actions'] ?? [], $summary['t0_ns'] ?? 0]] as list($rows, $start)) {
+      foreach ($rows as $row) {
+        if (($row['chan'] ?? '') === $chan) {
+          $lines[] = $start + (int)round((float)$row['t'] * AuditBundle::NS);
+        }
+      }
+    }
+    $output = AuditBundle::lineOutput(AuditBundle::bundleDir($model->bundle, true), $chan, (int)$t, (string)Yii::$app->request->post('first'), $lines);
+    if ($output === null) {
+      throw new NotFoundHttpException('The line is not in the bundle.');
+    }
+    return $output;
   }
 
   /**

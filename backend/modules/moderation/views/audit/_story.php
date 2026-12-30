@@ -6,6 +6,7 @@ use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $story array the JSON of ctf-audit tools/story.py, decoded */
+/* @var $outputSessions int[] bundle => session id, the sessions whose output can be read */
 /* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $commandSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider the commands, filtered */
@@ -84,8 +85,8 @@ $bundle = empty($story['sessions']) ? [] : [[
         'label' => 'Command and output',
         'format' => 'raw',
         'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
-        'value' => function ($r) use ($fmt) {
-          return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt]);
+        'value' => function ($r) use ($fmt, $story, $outputSessions) {
+          return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt, 'start' => (int)($story['base_ns'] ?? 0), 'outputSessions' => $outputSessions]);
         },
       ],
     ]),

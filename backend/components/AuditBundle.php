@@ -323,6 +323,181 @@ class AuditBundle
     }
   }
 
+  /** @var int the most bytes of output lineOutput() reads */
+  const OUTPUT_MAX = 1048576;
+  /** channel of a line => the kinds of its input and of its output, tcp was named sock before bundle version 3 */
+  const LINE_KINDS = [
+    'tty' => [['tty_in'], ['tty_out']],
+    'tcp_in' => [['tcp_in', 'sock_in'], ['tcp_out', 'sock_out']],
+    'unix_in' => [['unix_in'], ['unix_out']],
+    'udp_in' => [['udp_in'], ['udp_out']],
+    'pipe_in' => [['pipe_in'], ['pipe_out']],
+  ];
+
+  /**
+   * All the output of a line of the story or the summary, they keep only its first lines: what its stream
+   * printed until the next line was entered on it. The prompt of the next line is left out when it is the
+   * same as the one of this line.
+   * @param string $dir the bundle directory
+   * @param string $chan the channel of the line
+   * @param int $t the time of the line in ns, exact to a millisecond like the ones of $lines
+   * @param string $first the first lines of its output, more than one line can have that time
+   * @param int[] $lines the times of all the lines of the channel
+   * @return string|null null when no line of that time has an output with those first lines
+   */
+  public static function lineOutput($dir, $chan, $t, $first, array $lines)
+  {
+    if (!isset(self::LINE_KINDS[$chan])) {
+      return null;
+    }
+    list($inKinds, $outKinds) = self::LINE_KINDS[$chan];
+    // the streams where something was entered at that time, a web request is not a line
+    $streams = [];
+    foreach (self::records($dir, 'io.jsonl') as $r) {
+      if (isset($r['t']) && abs($r['t'] - $t) <= 1000000 && in_array($r['kind'] ?? '', $inKinds, true)) {
+        $data = base64_decode($r['data'] ?? '');
+        if (strpbrk($data, "\r\n") !== false && !preg_match('#^[A-Z]+ \S+ HTTP/#', $data)) {
+          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'keys' => '', 'entered' => [], 'end' => null];
+        }
+      }
+    }
+    // what they printed, and what was entered on them until the first line after that time
+    foreach ($streams ? self::records($dir, 'io.jsonl') : [] as $r) {
+      $aux = $r['aux'] ?? 0;
+      if (!isset($r['t'], $streams[$aux]) || ($streams[$aux]['end'] !== null && $r['t'] > $streams[$aux]['end'])) {
+        continue;
+      }
+      $s = &$streams[$aux];
+      if (in_array($r['kind'] ?? '', $outKinds, true)) {
+        $data = base64_decode($r['data'] ?? '');
+        if ($r['t'] < $t - 1000000) {
+          $s['before'] = substr($s['before'] . $data, -4096);
+        } elseif ($s['size'] <= self::OUTPUT_MAX) {
+          $s['size'] += strlen($data);
+          $s['out'][] = ['t' => $r['t'], 'data' => $data];
+        }
+      } elseif (in_array($r['kind'] ?? '', $inKinds, true)) {
+        $entered = explode("\n", $s['keys'] . str_replace(["\r\n", "\r"], "\n", base64_decode($r['data'] ?? '')));
+        // what comes after the last Enter, more than this is not a line
+        $s['keys'] = substr(array_pop($entered), -65536);
+        // the last line that is not empty
+        $entered = array_filter($entered, function ($e) {
+          return trim($e) !== '';
+        });
+        $keys = (string)end($entered);
+        if (trim($keys) !== '' && $r['t'] >= $t - 1000000 && self::isLine($r['t'], $lines)) {
+          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys];
+          $s['end'] = $r['t'] > $t + 1000000 ? $r['t'] : null;
+        }
+      }
+      unset($s);
+    }
+    foreach ($streams as $s) {
+      foreach ($s['entered'] as $i => $line) {
+        if (abs($line['t'] - $t) <= 1000000) {
+          $text = self::outputBetween($s, $line, $s['entered'][$i + 1] ?? null);
+          if (self::hasLines($text, $first)) {
+            return $text;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param int $t
+   * @param int[] $lines
+   * @return bool true when a line has that time, the times of the lines are exact to a millisecond
+   */
+  private static function isLine($t, array $lines)
+  {
+    foreach ($lines as $line) {
+      if (abs($line - $t) <= 1000000) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * @param array $stream a stream of lineOutput()
+   * @param array $line the t and the keys of a line entered on it
+   * @param array|null $next the same of the next line, null for the last one
+   * @return string
+   */
+  private static function outputBetween(array $stream, array $line, $next)
+  {
+    $before = $stream['before'];
+    $out = [];
+    foreach ($stream['out'] as $r) {
+      if ($r['t'] <= $line['t']) {
+        $before .= $r['data'];
+      } elseif ($next === null || $r['t'] <= $next['t']) {
+        $out[] = $r;
+      }
+    }
+    usort($out, function ($a, $b) {
+      return $a['t'] <=> $b['t'];
+    });
+    $out = implode('', array_column($out, 'data'));
+    $cut = strlen($out) > self::OUTPUT_MAX;
+    $text = self::plainText(substr($out, 0, self::OUTPUT_MAX));
+    $keys = self::plainText($line['keys']);
+
+    // the last keys of the line can be echoed after its Enter
+    $prompt = substr(strrchr("\n" . self::plainText(substr($before, -4096)), "\n"), 1);
+    $echo = (string)strstr($text, "\n", true);
+    if ($echo !== '' && substr($keys, -strlen($echo)) === $echo) {
+      $rest = substr($keys, 0, -strlen($echo));
+      if ($rest === '' || substr($prompt, -strlen($rest)) === $rest) {
+        $text = substr($text, strlen($echo));
+        $keys = $rest;
+      }
+    }
+    // the prompt of the next line, with what is typed after it
+    if ($keys !== '' && substr($prompt, -strlen($keys)) === $keys) {
+      $prompt = substr($prompt, 0, -strlen($keys));
+    }
+    $start = (int)strrpos("\n" . $text, "\n");
+    $at = $next === null || $cut || trim($prompt) === '' ? false : strrpos(substr($text, $start), $prompt);
+    if ($at !== false && ($at === 0 || strpos(self::plainText($next['keys']), substr($text, $start + $at + strlen($prompt))) === 0)) {
+      $text = substr($text, 0, $start + $at);
+    }
+    // without the empty lines around it, the first line keeps its indent
+    $text = rtrim(substr($text, (int)strrpos("\n" . substr($text, 0, strspn($text, " \t\n")), "\n")));
+    return $cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text;
+  }
+
+  /**
+   * @param string $first lines of the story or the summary, without their spaces around, a long one is cut
+   * @return bool true when the text has the lines in that order
+   */
+  private static function hasLines($text, $first)
+  {
+    // only the printable ASCII is compared, bytes that are not text are not written the same way in both
+    $lines = explode("\n", preg_replace('/[^\x21-\x7e\n]/', '', $text));
+    $at = 0;
+    foreach (explode("\n", preg_replace('/[^\x21-\x7e\n]/', '', $first)) as $want) {
+      while ($at < count($lines) && strncmp($lines[$at], $want, strlen($want)) !== 0) {
+        $at++;
+      }
+      if ($at++ >= count($lines)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * @return string terminal output as text: no escape sequences and no control characters
+   */
+  private static function plainText($s)
+  {
+    $s = preg_replace('/\x1b(?:\[[0-?]*[ -\/]*[@-~]|\][^\x07\x1b]*+(?:\x07|\x1b\\\\)|[()][A-Za-z0-9]|O.|[^\n])/', '', $s);
+    return preg_replace('/[\x00-\x08\x0b-\x1f\x7f]/', '', mb_scrub($s, 'UTF-8'));
+  }
+
   /**
    * @return array [first, last] record time as unix seconds, [null, null] without records
    */

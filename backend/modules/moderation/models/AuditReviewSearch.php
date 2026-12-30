@@ -73,14 +73,6 @@ class AuditReviewSearch extends AuditPairSearch
   }
 
   /**
-   * @return array the condition of the pairs to look at: a verdict other than OK or commands of a writeup
-   */
-  private static function flagged($alias = '')
-  {
-    return ['or', ['<>', $alias . 'verdict', 'OK'], ['not', [$alias . 'writeup_matches' => null]]];
-  }
-
-  /**
    * The unreviewed pairs with fewer commands than AuditPair::minCommands() are not part of the queue
    */
   private static function leaveOutShort($query, $alias = '')
@@ -103,11 +95,10 @@ class AuditReviewSearch extends AuditPairSearch
   }
 
   /**
-   * @return int how many pairs wait for a review
+   * @return int how many pairs wait for a review, the ones the list shows by default
    */
   public static function waiting()
   {
-    $query = AuditPair::find()->where(['review_status' => 'unreviewed'])->andWhere(self::flagged());
-    return (int)self::leaveOutShort(AuditSession::leaveOutSuspended($query))->count();
+    return (int)(new static())->matching([])->count();
   }
 }

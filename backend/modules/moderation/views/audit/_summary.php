@@ -7,6 +7,7 @@ use yii\widgets\Pjax;
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
 /* @var $checks array[] the checks of the flags, by code (AuditController::flagChecks()) */
+/* @var $outputSessions int[] bundle => session id, the sessions whose output can be read */
 /* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $actionSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $actionProvider yii\data\ArrayDataProvider the actions, filtered */
@@ -128,8 +129,8 @@ foreach ($bySender as $who => $n) {
         'label' => 'Detail',
         'format' => 'raw',
         'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
-        'value' => function ($r) {
-          return $this->render('_summary_detail', ['a' => $r['a']]);
+        'value' => function ($r) use ($summary, $outputSessions) {
+          return $this->render('_summary_detail', ['a' => $r['a'], 'start' => (int)($summary['t0_ns'] ?? 0), 'outputSessions' => $outputSessions]);
         },
       ],
     ]),
