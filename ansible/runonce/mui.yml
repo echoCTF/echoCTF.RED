@@ -615,6 +615,7 @@
       - { name: "Update admin IP's", minute: "*/5", job: "-ns nstables {{admins_domain}}" }
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
       - { name: "Import ctf-audit sessions", minute: "*/5", job: "-ns /usr/local/bin/backend audit/import >> /var/log/cron/audit.log" }
+      - { name: "Judge queued ctf-audit sessions", minute: "*", job: "-ns /usr/local/bin/backend audit/judge >> /var/log/cron/audit.log" }
       - { name: "Archive old ctf-audit bundles", special_time: "daily", job: "-ns /usr/local/bin/backend audit/archive --days=10 >> /var/log/cron/audit.log" }
       - { name: "Compare ctf-audit sessions", special_time: "daily", job: "-ns /usr/local/bin/backend audit/compare >> /var/log/cron/audit.log" }
       - { name: "Generate queued promo codes", minute: "*/5", job: "-ns /usr/local/bin/backend sales/generate-pending-promo >> /var/log/cron/promo.log 2>&1" }
