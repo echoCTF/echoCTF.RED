@@ -497,7 +497,7 @@ class AuditSession extends \yii\db\ActiveRecord
    * @param array $lines the evidence lines, as getEvidenceList()
    * @param array $features of a session or a pair
    * @param array $story of the same
-   * @return array ['lines' => string[], 'kinds' => string[], 'of' => array, 'details' => array, in the
+   * @return array ['lines' => string[], 'kinds' => string[], 'of' => array, 'details' => array, 'names' => array, in the
    *   same order, 'types' => string[] the kinds of evidence by name, each once]
    */
   public static function pasteSplit(array $lines, array $features, array $story)
@@ -505,12 +505,13 @@ class AuditSession extends \yii\db\ActiveRecord
     $kinds = $features['evidence_kinds'] ?? [];
     $details = self::evidenceDetailsOf($features);
     $of = self::evidenceOf($lines, $features);
-    $out = ['lines' => [], 'kinds' => [], 'of' => [], 'details' => [], 'types' => []];
+    $out = ['lines' => [], 'kinds' => [], 'of' => [], 'details' => [], 'names' => [], 'types' => []];
     $add = function ($line, $kind, $of, $detail, $type) use (&$out) {
       $out['lines'][] = $line;
       $out['kinds'][] = $kind;
       $out['of'][] = $of;
       $out['details'][] = $detail;
+      $out['names'][] = $type;
       if ($type !== null && !in_array($type, $out['types'], true)) {
         $out['types'][] = $type;
       }
@@ -551,7 +552,7 @@ class AuditSession extends \yii\db\ActiveRecord
     foreach ($times as $t) {
       if (!isset($isMarked[$t])) {
         $items[] = (isset($stored[$t]) ? self::writeItem($stored[$t], $features) : ['t' => $t])
-          + ['pid' => $places[$t][0] ?? null, 'offset' => $places[$t][1] ?? null];
+          + ['pid' => $places[$t][0] ?? null, 'offset' => $places[$t][1] ?? null, 'line' => $places[$t][2] ?? null, 'more' => $places[$t][3] ?? []];
       }
     }
     return $items;

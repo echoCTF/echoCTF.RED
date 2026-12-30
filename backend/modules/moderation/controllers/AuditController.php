@@ -7,6 +7,7 @@ use yii\helpers\ArrayHelper;
 use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
+use app\components\AuditEvidenceRows;
 use app\modules\activity\models\Headshot;
 use app\modules\activity\models\PlayerTargetHelp;
 use app\modules\activity\models\PlayerTargetTraffic;
@@ -135,7 +136,7 @@ class AuditController extends \app\components\BaseController
       case 'features':
         return $this->tab('_features_tab', ['model' => $model]);
       case 'story':
-        return $this->storyTab($model->storyData, $model->featureData);
+        return $this->storyTab($model);
       case 'summary':
         return $this->summaryTab($model->summaryData, $model);
       case 'traffic':
@@ -194,6 +195,7 @@ class AuditController extends \app\components\BaseController
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
@@ -228,6 +230,7 @@ class AuditController extends \app\components\BaseController
       'bundleFilter' => $bundleFilter,
       'timeline' => null,
       'timelineRows' => $rows,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $rows === null ? null : $timelineSearch->search($rows, Yii::$app->request->queryParams),
     ]);
@@ -337,6 +340,7 @@ class AuditController extends \app\components\BaseController
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
@@ -354,6 +358,7 @@ class AuditController extends \app\components\BaseController
     return $this->tab('_timeline_tab', [
       'timeline' => AuditBundle::cacheContent($cache, 'timeline.txt'),
       'timelineRows' => $timelineRows,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams),
     ]);
@@ -381,14 +386,17 @@ class AuditController extends \app\components\BaseController
   public function actionStory($id)
   {
     $model = $this->findModel($id);
-    return $this->storyTab($model->storyData, $model->featureData);
+    return $this->storyTab($model);
   }
 
   /**
    * The Session story tab, of a session or of a pair.
+   * @param AuditSession|AuditPair $model
    */
-  private function storyTab(array $story, array $features)
+  private function storyTab($model)
   {
+    $story = $model->storyData;
+    $features = $model->featureData;
     $rows = [];
     $inputs = AuditSession::inputsOf($story, $features);
     foreach ((array)($story['commands'] ?? []) as $i => $c) {
@@ -398,6 +406,7 @@ class AuditController extends \app\components\BaseController
     $search = new AuditRowSearch('story');
     return $this->tab('_story_tab', [
       'story' => $story,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $search,
       'commandProvider' => $search->search($rows, Yii::$app->request->queryParams),
       'commandWhat' => AuditRowSearch::whatOptions($rows),
@@ -472,6 +481,7 @@ class AuditController extends \app\components\BaseController
     $search = new AuditRowSearch('summary');
     return $this->tab('_summary_tab', [
       'summary' => $summary,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
       'actionSearch' => $search,
       'actionProvider' => $search->search($rows, Yii::$app->request->queryParams),

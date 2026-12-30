@@ -6,6 +6,7 @@ use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $story array the JSON of ctf-audit tools/story.py, decoded */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $commandSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider the commands, filtered */
 /* @var $commandWhat string[] the channels the commands have */
@@ -45,6 +46,9 @@ $bundle = empty($story['sessions']) ? [] : [[
     'dataProvider' => $commandProvider,
     'filterModel' => $commandSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'rowOptions' => function ($r) use ($evidenceRows, $story) {
+      return $evidenceRows::options($evidenceRows->storyCommand($r['c'], (int)($story['base_ns'] ?? 0)));
+    },
     'columns' => array_merge($bundle, [
       [
         'attribute' => 't',

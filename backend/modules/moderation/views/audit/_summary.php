@@ -7,6 +7,7 @@ use yii\widgets\Pjax;
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
 /* @var $checks array[] the checks of the flags, by code (AuditController::flagChecks()) */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $actionSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $actionProvider yii\data\ArrayDataProvider the actions, filtered */
 /* @var $actionWhat string[] the values of What the actions have */
@@ -90,6 +91,9 @@ foreach ($bySender as $who => $n) {
     'dataProvider' => $actionProvider,
     'filterModel' => $actionSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'rowOptions' => function ($r) use ($evidenceRows, $summary) {
+      return $evidenceRows::options($evidenceRows->action($r['a'], (int)($summary['t0_ns'] ?? 0)));
+    },
     'columns' => array_merge($bundle, [
       [
         'attribute' => 't',

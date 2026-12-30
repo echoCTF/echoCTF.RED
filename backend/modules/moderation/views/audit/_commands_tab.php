@@ -12,6 +12,7 @@ use yii\widgets\Pjax;
 /* @var $tab array action, id and url the tab was loaded from, for the ignore buttons */
 /* @var $commands array */
 /* @var $ignored string[] exact command lines of the ignore list of the target */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
 ?>
@@ -39,7 +40,10 @@ $bundleFilter = $bundleFilter ?? [];
       'filterModel' => $commandSearch,
       // fixed widths for the short columns, the command takes the rest and wraps
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
-      'rowOptions' => function ($c) {
+      'rowOptions' => function ($c) use ($evidenceRows) {
+        if ($options = $evidenceRows::options($evidenceRows->command($c))) {
+          return $options;
+        }
         $g = $c['group'] ?? '';
         if ($g === 'PIPELINE?') {
           // a guess (no pipe data in the bundle): pink

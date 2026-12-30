@@ -7,6 +7,7 @@ use yii\widgets\Pjax;
 /* @var $this yii\web\View */
 /* @var $timeline string|null timeline.txt */
 /* @var $timelineRows array|null the rows of timeline.jsonl */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $timelineSearch app\modules\moderation\models\AuditTimelineSearch */
 /* @var $timelineProvider yii\data\ArrayDataProvider|null */
 /* @var $bundleFilter string[]|null bundle => its short name, the bundles of a pair that have timeline events */
@@ -27,6 +28,9 @@ $bundleFilter = $bundleFilter ?? [];
       'dataProvider' => $timelineProvider,
       'filterModel' => $timelineSearch,
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace'],
+      'rowOptions' => function ($e) use ($evidenceRows) {
+        return $evidenceRows::options($evidenceRows->event($e));
+      },
       'columns' => [
         ['attribute' => 'n', 'label' => '#'],
         [
