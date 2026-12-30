@@ -170,7 +170,8 @@ class AuditSession extends \yii\db\ActiveRecord
 
   /**
    * @return array[] the items of an evidence line with identical texts as one row, in the order first seen:
-   * ['t' => ns, 'text', 'note', 'src' => string[], 'uids' => int[], 'uid_of', 'n' => how many times].
+   * ['t' => ns, 'text', 'note', 'src' => string[], 'uids' => int[], 'uid_of', 'n' => how many times,
+   * 'places' => array[] of ['src' => string, 'pid' => int|null, 'offset' => float|null], one per item].
    * Notes must be the same too, except the gaps of the pacing lines, which become a range.
    */
   public static function groupItems(array $items)
@@ -183,13 +184,14 @@ class AuditSession extends \yii\db\ActiveRecord
       if (!isset($rows[$key])) {
         $rows[$key] = [
           't' => $it['t'] ?? 0, 'text' => (string)($it['text'] ?? ''), 'note' => $note, 'src' => [], 'uids' => [],
-          'uid_of' => $it['uid_of'] ?? 'exec', 'n' => 0, 'gaps' => [],
+          'uid_of' => $it['uid_of'] ?? 'exec', 'n' => 0, 'gaps' => [], 'places' => [],
         ];
       }
       $rows[$key]['n'] += (int)($it['n'] ?? 1);
       if ($gap !== null) {
         $rows[$key]['gaps'][] = $gap;
       }
+      $rows[$key]['places'][] = ['src' => substr((string)($it['src'] ?? ''), 0, 8), 'pid' => $it['pid'] ?? null, 'offset' => $it['offset'] ?? null];
       if (!empty($it['src'])) {
         $rows[$key]['src'][substr($it['src'], 0, 8)] = true;
       }
@@ -543,11 +545,13 @@ class AuditSession extends \yii\db\ActiveRecord
       $times = in_array('line', (array)($tty['input_modes'] ?? []), true) ? [] : array_keys($stored);
     }
     $isMarked = array_column($marked, 't', 't');
+    $places = $tty['paste_places'] ?? [];
     sort($times);
     $items = [];
     foreach ($times as $t) {
       if (!isset($isMarked[$t])) {
-        $items[] = isset($stored[$t]) ? self::writeItem($stored[$t], $features) : ['t' => $t];
+        $items[] = (isset($stored[$t]) ? self::writeItem($stored[$t], $features) : ['t' => $t])
+          + ['pid' => $places[$t][0] ?? null, 'offset' => $places[$t][1] ?? null];
       }
     }
     return $items;

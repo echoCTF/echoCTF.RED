@@ -8,7 +8,9 @@ use app\modules\moderation\models\AuditSession;
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $searchModel app\modules\moderation\models\AuditSessionSearch|null the filters of the grid, none for the sessions of a pair */
+/* @var $newTab bool the links open in a new tab, the review page stays open */
 
+$newTab = empty($newTab) ? [] : ['target' => '_blank'];
 // the header buttons of the action column: an operation on all the sessions matching the filters
 $header = null;
 if ($searchModel !== null) {
@@ -92,8 +94,8 @@ if ($searchModel !== null) {
         'attribute' => 'bundle',
         'headerOptions' => ['style' => 'width:7em'],
         'format' => 'raw',
-        'value' => function ($m) {
-          return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace']);
+        'value' => function ($m) use ($newTab) {
+          return Html::a(Html::encode(substr($m->bundle, 0, 8)), ['audit/view', 'id' => $m->id], ['title' => $m->bundle, 'class' => 'font-monospace'] + $newTab);
         },
       ],
       ['attribute' => 'bundle_version', 'label' => 'ver', 'headerOptions' => ['title' => 'Bundle Version', 'style' => 'width:4em']],
@@ -106,7 +108,12 @@ if ($searchModel !== null) {
           return $m->player_id === null ? '' : ProfileLink::widget(['player_id' => $m->player_id, 'username' => $m->player->username ?? '', 'actions' => false]);
         },
       ],
-      ['class' => 'app\components\columns\TargetColumn'],
+      [
+        'class' => 'app\components\columns\TargetColumn',
+        'content' => $newTab === [] ? null : function ($m) use ($newTab) {
+          return $m->target === null ? '' : Html::a(Html::encode($m->target->name), ['/infrastructure/target/full-view', 'id' => $m->target_id], $newTab);
+        },
+      ],
       [
         'attribute' => 'lifetime',
         'headerOptions' => ['style' => 'width:7em'],
@@ -141,26 +148,28 @@ if ($searchModel !== null) {
 
       [
         'class' => 'yii\grid\ActionColumn',
+        'controller' => 'audit',
+        'buttonOptions' => $newTab,
         'header' => $header,
         'template' => '{view} {repeated} {traffic} {set-deleted} {delete}',
         'buttons' => [
-          'repeated' => function ($url, $m) {
+          'repeated' => function ($url, $m) use ($newTab) {
             if ($m->target_id === null) {
               return '';
             }
-            return Html::a('<i class="bi bi-arrow-repeat"></i>', ['repeated', 'id' => $m->id], [
+            return Html::a('<i class="bi bi-arrow-repeat"></i>', ['audit/repeated', 'id' => $m->id], [
               'title' => 'Repeated commands',
               'aria-label' => 'Repeated commands',
-            ]);
+            ] + $newTab);
           },
-          'traffic' => function ($url, $m) {
+          'traffic' => function ($url, $m) use ($newTab) {
             if ($m->player_id === null || $m->target_id === null) {
               return '';
             }
             return Html::a('<i class="bi bi-bar-chart-fill"></i>', ['/activity/player-target-traffic/index', 'PlayerTargetTrafficSearch' => ['player_id' => $m->player_id, 'target_id' => $m->target_id]], [
               'title' => 'Traffic of the player and the target',
               'aria-label' => 'Traffic of the player and the target',
-            ]);
+            ] + $newTab);
           },
           'set-deleted' => function ($url, $m) {
             if ($m->review_status === 'deleted') {

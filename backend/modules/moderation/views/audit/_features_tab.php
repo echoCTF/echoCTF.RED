@@ -7,8 +7,8 @@ use yii\helpers\Html;
 ?>
 <?php
 $features = $model->featureData;
-// a time per pasted write, only used to count the pasted lines
-unset($features['tty']['paste_times']);
+// a time and a place per pasted write, only used on the Evidence tab
+unset($features['tty']['paste_times'], $features['tty']['paste_places']);
 ?>
 <div class="pt-3">
 <?php if ($features) : ?>

@@ -102,6 +102,10 @@ foreach ($order as $i) {
 foreach ($heads as $g => $h) {
   $heads[$g] = $g . (isset($h['all']) ? ' (' . $h['n'] . ' of ' . $h['all'] . ' lines)' : '') . ' ' . sprintf('%+d', $h['sum']);
 }
+// the offset and the pid of a command, as on the Commands tab
+$place = function (array $p, $withSrc) {
+  return trim(($withSrc ? $p['src'] : '') . ' +' . number_format($p['offset'], 3) . ($p['pid'] === null ? '' : ' pid ' . $p['pid']));
+};
 ?>
 <div class="pt-3">
 <?php if ($model instanceof AuditPair && ($matches = $model->writeupMatchList)) : ?>
@@ -153,6 +157,15 @@ foreach ($heads as $g => $h) {
               <?php foreach ($rows as $it) : ?>
                 <tr>
                   <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)$it['t'], 1000000000))) ?></td>
+                  <td class="text-nowrap"><?php
+                    $places = [];
+                    foreach ($it['places'] as $p) {
+                      if ($p['offset'] !== null) {
+                        $places[] = Html::encode($place($p, count($it['src']) > 1));
+                      }
+                    }
+                    echo count($places) > 1 ? '<details><summary>' . $places[0] . '</summary>' . implode('<br>', array_slice($places, 1)) . '</details>' : ($places[0] ?? '-');
+                  ?></td>
                   <td class="text-nowrap text-muted"><?= Html::encode(trim(implode(' ', $it['src']) . ' ' . $it['note'])) ?></td>
                   <td class="text-nowrap"><?= Html::encode(implode(',', $it['uids']) ?: '-') ?><?= in_array($it['uid_of'], ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
                   <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($it['text']) ?></code><?= $it['n'] > 1 ? ' <span class="text-muted text-nowrap">(repeated ' . $it['n'] . ' times)</span>' : '' ?></td>

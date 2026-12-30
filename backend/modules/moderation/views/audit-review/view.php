@@ -8,6 +8,7 @@ use app\modules\moderation\controllers\AuditReviewController;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditPair */
+/* @var $sessionProvider yii\data\ActiveDataProvider the sessions of the entry */
 /* @var $abuser bool the Agent decision was made, show the abuser entry */
 /* @var $waiting int entries that wait for a review */
 /* @var $headshot app\modules\activity\models\Headshot|null */
@@ -91,6 +92,8 @@ JS);
       <?= Html::a('Skip <kbd>s</kbd>', ['skip', 'id' => $model->id], ['class' => 'btn btn-lg btn-outline-secondary', 'data-review-key' => 's']) ?>
     </div>
   <?php endif; ?>
+
+  <?= $this->render('@app/modules/moderation/views/audit/_sessions_grid', ['dataProvider' => $sessionProvider, 'searchModel' => null, 'newTab' => true]) ?>
 
   <?= $this->render('@app/modules/moderation/views/audit/_evidence_tab', ['model' => $model, 'strongest' => true]) ?>
 

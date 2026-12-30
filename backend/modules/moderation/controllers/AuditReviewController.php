@@ -13,6 +13,7 @@ use app\modules\frontend\models\Player;
 use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditReviewSearch;
+use app\modules\moderation\models\AuditSessionSearch;
 
 /**
  * The review queue of the audit: one merged session (AuditPair) after the other, decided with one click.
@@ -66,11 +67,18 @@ class AuditReviewController extends \app\components\BaseController
    */
   public function actionView($id, $abuser = 0)
   {
-    $model = $this->findPair($id);
+    if (($model = AuditPair::findOne((int)$id)) === null) {
+      // the last session of the entry was deleted from its grid
+      return $this->redirect(['next']);
+    }
     $this->claim($model->id);
     $key = ['player_id' => $model->player_id, 'target_id' => $model->target_id];
+    // the bundles of the pair in the grid of the merged page, oldest first
+    $provider = (new AuditSessionSearch(['with_deleted' => true]))->search(['AuditSessionSearch' => $key + ['review_status' => '']]);
+    $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
     return $this->render('view', [
       'model' => $model,
+      'sessionProvider' => $provider,
       'abuser' => (bool)$abuser,
       'waiting' => AuditReviewSearch::waiting(),
       'headshot' => Headshot::findOne($key),
