@@ -357,7 +357,8 @@ class AuditBundle
       if (isset($r['t']) && abs($r['t'] - $t) <= 1000000 && in_array($r['kind'] ?? '', $inKinds, true)) {
         $data = base64_decode($r['data'] ?? '');
         if (strpbrk($data, "\r\n") !== false && !preg_match('#^[A-Z]+ \S+ HTTP/#', $data)) {
-          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'keys' => '', 'entered' => [], 'end' => null];
+          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'line' => '', 'left' => '', 'prompt' => null,
+            'keys' => '', 'entered' => [], 'end' => null, 'tty' => $chan === 'tty'];
         }
       }
     }
@@ -370,13 +371,22 @@ class AuditBundle
       $s = &$streams[$aux];
       if (in_array($r['kind'] ?? '', $outKinds, true)) {
         $data = base64_decode($r['data'] ?? '');
+        $s['line'] = substr(strrchr("\n" . $s['line'] . $data, "\n"), 1, 4096);
         if ($r['t'] < $t - 1000000) {
-          $s['before'] = substr($s['before'] . $data, -4096);
+          $s['before'] = substr($s['before'] . $data, -16384);
         } elseif ($s['size'] <= self::OUTPUT_MAX) {
           $s['size'] += strlen($data);
           $s['out'][] = ['t' => $r['t'], 'data' => $data];
         }
       } elseif (in_array($r['kind'] ?? '', $inKinds, true)) {
+        if ($s['keys'] === '') {
+          // the first key of a line, what is shown on its left ends with the prompt. The first one of the
+          // stream is only the prompt, a later one can have the end of an output before it
+          $s['left'] = self::plainText($s['line']);
+          if ($s['prompt'] === null && preg_match('/[#$%] $/D', $s['left'])) {
+            $s['prompt'] = $s['left'];
+          }
+        }
         $entered = explode("\n", $s['keys'] . str_replace(["\r\n", "\r"], "\n", base64_decode($r['data'] ?? '')));
         // what comes after the last Enter, more than this is not a line
         $s['keys'] = substr(array_pop($entered), -65536);
@@ -386,7 +396,7 @@ class AuditBundle
         });
         $keys = (string)end($entered);
         if (trim($keys) !== '' && $r['t'] >= $t - 1000000 && self::isLine($r['t'], $lines)) {
-          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys];
+          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left']];
           $s['end'] = $r['t'] > $t + 1000000 ? $r['t'] : null;
         }
       }
@@ -395,8 +405,8 @@ class AuditBundle
     foreach ($streams as $s) {
       foreach ($s['entered'] as $i => $line) {
         if (abs($line['t'] - $t) <= 1000000) {
-          $text = self::outputBetween($s, $line, $s['entered'][$i + 1] ?? null);
-          if (self::hasLines($text, $first)) {
+          list($text, $all) = self::outputBetween($s, $line, $s['entered'][$i + 1] ?? null);
+          if (self::hasLines($all, $first)) {
             return $text;
           }
         }
@@ -424,7 +434,7 @@ class AuditBundle
    * @param array $stream a stream of lineOutput()
    * @param array $line the t and the keys of a line entered on it
    * @param array|null $next the same of the next line, null for the last one
-   * @return string
+   * @return string[] the output, and all that was printed: with the echo of the line and the next prompt
    */
   private static function outputBetween(array $stream, array $line, $next)
   {
@@ -442,31 +452,89 @@ class AuditBundle
     });
     $out = implode('', array_column($out, 'data'));
     $cut = strlen($out) > self::OUTPUT_MAX;
-    $text = self::plainText(substr($out, 0, self::OUTPUT_MAX));
+    // bash marks where its prompt starts, what comes after it in the last line is the prompt and the next line
+    $marked = $next === null || $cut ? false : strrpos($out, "\x1b[?2004h");
+    $marked = $marked !== false && strpos($out, "\n", $marked) === false;
+    $all = self::plainText(substr($out, 0, self::OUTPUT_MAX));
     $keys = self::plainText($line['keys']);
+    // a paste waits for Enter with its lines highlighted, the shell sends this mark when it takes them
+    if ($stream['tty'] && preg_match('/\A(?:(?:[\r\n ]|\x1b\[\d*[CK])*\x1b\[7m[^\x1b]*\x1b\[27m)+/', $out, $m)
+      && strpos(self::bare(self::plainText($m[0])), self::bare($keys)) !== false) {
+      $out = (string)strstr($out, "\x1b[?2004l");
+    }
+    $text = self::plainText(substr($out, 0, self::OUTPUT_MAX));
 
-    // the last keys of the line can be echoed after its Enter
-    $prompt = substr(strrchr("\n" . self::plainText(substr($before, -4096)), "\n"), 1);
-    $echo = (string)strstr($text, "\n", true);
+    $shown = explode("\n", self::plainText(substr($before, -16384)));
+
+    // a shell can draw a pasted text again after its Enter, it moves the cursor back first
+    $redrawn = $stream['tty'] && preg_match('/\A(?:\x08|\r?\x1b\[\d*[ACD])/', $out) ? self::redrawn($shown, $text) : 0;
+    $text = substr($text, $redrawn);
+    // the last keys of the line can be echoed after it
+    $echo = $redrawn ? '' : (string)strstr($text, "\n", true);
     if ($echo !== '' && substr($keys, -strlen($echo)) === $echo) {
       $rest = substr($keys, 0, -strlen($echo));
-      if ($rest === '' || substr($prompt, -strlen($rest)) === $rest) {
+      if ($rest === '' || substr(end($shown), -strlen($rest)) === $rest) {
         $text = substr($text, strlen($echo));
-        $keys = $rest;
       }
     }
-    // the prompt of the next line, with what is typed after it
-    if ($keys !== '' && substr($prompt, -strlen($keys)) === $keys) {
-      $prompt = substr($prompt, 0, -strlen($keys));
-    }
-    $start = (int)strrpos("\n" . $text, "\n");
-    $at = $next === null || $cut || trim($prompt) === '' ? false : strrpos(substr($text, $start), $prompt);
-    if ($at !== false && ($at === 0 || strpos(self::plainText($next['keys']), substr($text, $start + $at + strlen($prompt))) === 0)) {
-      $text = substr($text, 0, $start + $at);
+    if ($marked) {
+      $text = substr($text, 0, strlen($text) - strlen(self::plainText(substr($out, strrpos($out, "\x1b[?2004h")))));
+    } elseif ($next !== null && !$cut) {
+      $start = (int)strrpos("\n" . $text, "\n");
+      $text = substr($text, 0, $start + self::promptAt(substr($text, $start), $next['left'], (string)$stream['prompt'], self::plainText($next['keys'])));
     }
     // without the empty lines around it, the first line keeps its indent
     $text = rtrim(substr($text, (int)strrpos("\n" . substr($text, 0, strspn($text, " \t\n")), "\n")));
-    return $cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text;
+    return [$cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text, $all];
+  }
+
+  /**
+   * @param string[] $shown the last lines of the terminal before the Enter of a line
+   * @param string $text what it printed after it
+   * @return int how much of the start of the text is the end of what was shown, drawn again
+   */
+  private static function redrawn(array $shown, $text)
+  {
+    $shown = self::bare(implode('', $shown));
+    $drawn = '';
+    for ($end = 0; ($n = strpos($text, "\n", $end)) !== false && strlen($drawn) <= strlen($shown); $end = $n + 1) {
+      $drawn .= self::bare(substr($text, $end, $n - $end));
+      if ($drawn !== '' && substr($shown, -strlen($drawn)) === $drawn) {
+        return $n;
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * @param string $last the last line of an output
+   * @param string $left what was shown on the left of the first key of the next line: the prompt, after the
+   *   end of the output when that has no new line
+   * @param string $prompt the first prompt of the stream
+   * @param string $keys the next line
+   * @return int where the prompt starts in $last, its length when that is not certain
+   */
+  private static function promptAt($last, $left, $prompt, $keys)
+  {
+    if ($prompt === '' || $left === '' || strncmp($last, $left, strlen($left)) !== 0) {
+      return $prompt !== '' && strncmp($last, $prompt, strlen($prompt)) === 0 && strpos($keys, substr($last, strlen($prompt))) === 0 ? 0 : strlen($last);
+    }
+    // the same user and host, also in another directory
+    if (preg_match('/^\S+@\S+?:/', $prompt, $m)) {
+      $at = strrpos($left, $m[0]);
+      return $at === false ? strlen($last) : $at;
+    }
+    $at = strlen($left) - strlen($prompt);
+    // "$ " is also the end of longer prompts
+    return $at >= 0 && substr($left, $at) === $prompt && !preg_match('/@\S+:\S*$/', substr($left, 0, $at)) ? $at : strlen($last);
+  }
+
+  /**
+   * @return string the text without its spaces
+   */
+  private static function bare($s)
+  {
+    return preg_replace('/\s+/', '', $s);
   }
 
   /**
