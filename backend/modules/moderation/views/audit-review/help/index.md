@@ -9,7 +9,7 @@ On an entry:
 2. `Agent` opens the abuser entry, filled in. Saving it opens the next entry, `Next without an abuser entry` (`s`) goes on without one
 3. `Skip` (`s`) opens the next entry and saves nothing. Skipped entries come back when you open the list
 4. The evidence is ordered by its points, the samples of the strongest are open, identical ones once with `(repeated X times)`. A paste line shows how many lines were pasted, when that is known. The paste lines are in one group, `pasting`, closed until it is clicked, with their lines and points added up. The two polish lines, `polished executed commands` and `polished typed commands`, are in one group, `polishing`, the same way, with their points added up. The pacing lines, `command pacing`, `exec pacing` and `pacing not judged`, are in one group, `pacing`, the same way, with their points added up. On this page a group goes where its line with the most points goes. Hover a percentage to see the numbers it comes from, older records do not always have them. The other tabs are the ones of the merged page
-5. `Commands found in a writeup`, at the top, lists the commands that are also in an approved writeup of the target by another player, for a player with the headshot who did not activate the writeups
+5. `Commands found in a writeup`, at the top, lists the commands that are also in an approved writeup of the target by another player, for a player with the headshot who did not activate the writeups. The author links to the profile and `View writeup` to the writeup
 
 Nothing is saved when the sessions of the entry changed while you were looking at it.
 

@@ -3,6 +3,7 @@
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditPair;
 use app\modules\frontend\models\Player;
+use app\widgets\ProfileLink;
 use yii\helpers\Html;
 use yii\helpers\Markdown;
 
@@ -108,12 +109,13 @@ foreach ($heads as $g => $h) {
   <div class="alert alert-warning">
     <strong>Commands found in a writeup: <?= count(array_unique(array_column($matches, 'command'))) ?></strong>
     <table class="table table-sm table-bordered w-auto mt-2 mb-0">
-      <tr><th>Time</th><th>Command</th><th>Writeup</th></tr>
+      <tr><th>Time</th><th>Command</th><th>Author</th><th>Writeup</th></tr>
       <?php foreach ($matches as $m) : ?>
         <tr>
           <td class="text-nowrap">+<?= Html::encode(number_format((float)($m['t'] ?? 0), 1)) ?>s <span class="text-muted"><?= Html::encode(substr((string)($m['src'] ?? ''), 0, 8)) ?></span></td>
           <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($m['command']) ?></code></td>
-          <td class="text-nowrap"><?= Html::a(Html::encode($authors[$m['writeup']] ?? $m['writeup']), ['/activity/writeup/view', 'player_id' => $m['writeup'], 'target_id' => $model->target_id], ['title' => $m['line'] ?? '']) ?></td>
+          <td class="text-nowrap"><?= isset($authors[$m['writeup']]) ? ProfileLink::widget(['player_id' => $m['writeup'], 'username' => $authors[$m['writeup']], 'actions' => false]) : '-' ?></td>
+          <td class="text-nowrap"><?= Html::a('View writeup', ['/activity/writeup/view', 'player_id' => $m['writeup'], 'target_id' => $model->target_id], ['title' => $m['line'] ?? '']) ?></td>
         </tr>
       <?php endforeach; ?>
     </table>
