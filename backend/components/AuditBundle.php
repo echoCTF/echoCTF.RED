@@ -803,6 +803,41 @@ class AuditBundle
   }
 
   /**
+   * Score stored features again with the points of now, without the bundles.
+   * @param string[] $features id => the JSON of the features of a session or a pair
+   * @return array[]|null id => ['score', 'verdict', 'evidence', 'features' => what goes with the evidence lines], or
+   *   null for features the analyzer cannot score again; null on failure (message in $error)
+   */
+  public static function rescore(array $features, &$error = null)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $rows = [];
+    foreach ($features as $id => $json) {
+      $rows[] = '{"id":' . (int)$id . ',"features":' . $json . '}';
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-rescore-');
+    if ($file === false || file_put_contents($file, '[' . implode(',', $rows) . ']') === false) {
+      $error = 'cannot write the input file';
+      return null;
+    }
+    try {
+      chmod($file, 0600);
+      $rc = self::run([self::python(), self::tool('analyze.py'), '--rescore', $file], $out, $err);
+    } finally {
+      @unlink($file);
+    }
+    $j = json_decode($out, true);
+    if ($rc !== 0 || !is_array($j)) {
+      $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
+      return null;
+    }
+    return array_column($j, 'result', 'id');
+  }
+
+  /**
    * @param array $entry an entry of the ignore list of a target
    * @return array the entry as the ctf-audit tools read it
    */

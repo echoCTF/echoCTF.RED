@@ -24,6 +24,9 @@ use app\modules\moderation\models\AuditTargetIgnore;
  */
 class AuditController extends Controller
 {
+  /** how many sessions audit/rescore scores at once */
+  const RESCORE = 25;
+
   /** @var string only import this bundle */
   public $bundle = '';
   /** @var int redo the analysis and the conversion of bundles that are already imported */
@@ -148,6 +151,54 @@ class AuditController extends Controller
     }
     $this->stdout(sprintf("sessions=%d matches=%d new=%d changed=%d reopened=%d removed=%d\n",
       count($sessions), count($matches), $stats['new'], $stats['changed'], $stats['reopened'], $stats['removed']));
+    return ExitCode::OK;
+  }
+
+  /**
+   * Calculate the scores, the evidence and the verdicts of the sessions and merged sessions already imported again with
+   * the points of now, from what is stored. No bundle is read. A verdict that a moderator changed is replaced, as when
+   * the session is analyzed again, the review status is kept.
+   */
+  public function actionRescore()
+  {
+    foreach (['sessions' => AuditSession::class, 'merged' => AuditPair::class] as $name => $class) {
+      $stats = ['changed' => 0, 'old' => 0];
+      $ids = $class::find()->select('id')->where(['not', ['analyzed_at' => null]])->andWhere(['not', ['features' => null]])->column();
+      foreach (array_chunk($ids, self::RESCORE) as $chunk) {
+        $rows = $class::find()->select(['id', 'score', 'verdict', 'evidence', 'features', 'analyzed_at'])->where(['id' => $chunk])->indexBy('id')->asArray()->all();
+        $results = AuditBundle::rescore(array_column($rows, 'features', 'id'), $error);
+        if ($results === null) {
+          $this->stderr("rescore failed: $error\n");
+          return ExitCode::UNSPECIFIED_ERROR;
+        }
+        foreach ($results as $id => $result) {
+          if ($result === null) {
+            $stats['old']++;
+            continue;
+          }
+          $row = $rows[$id];
+          $evidence = json_encode($result['evidence']);
+          if ((int)$row['score'] === (int)$result['score'] && $row['verdict'] === $result['verdict'] && $row['evidence'] === $evidence) {
+            continue;
+          }
+          $features = json_encode($result['features'] + json_decode($row['features'], true));
+          $trans = $class::getDb()->beginTransaction();
+          try {
+            // not a row that an import analyzed again meanwhile
+            $stats['changed'] += $class::updateAll(['score' => (int)$result['score'], 'verdict' => (string)$result['verdict'], 'evidence' => $evidence, 'features' => $features],
+              ['id' => $id, 'analyzed_at' => $row['analyzed_at']]);
+            if ($class === AuditPair::class && ($pair = AuditPair::findOne($id)) !== null) {
+              $pair->saveEvidenceTypes();
+            }
+            $trans->commit();
+          } catch (\Throwable $e) {
+            $trans->rollBack();
+            throw $e;
+          }
+        }
+      }
+      $this->stdout(sprintf("%s=%d changed=%d old=%d\n", $name, count($ids), $stats['changed'], $stats['old']));
+    }
     return ExitCode::OK;
   }
 

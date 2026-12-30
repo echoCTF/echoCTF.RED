@@ -34,6 +34,18 @@ The sessions that have a player and a target, are analyzed and are not deleted t
 sessions=500 matches=4 new=1 changed=0 reopened=0 removed=0
 ```
 
+## rescore
+Calculate the scores, the evidence and the verdicts of the sessions and merged sessions that are already imported again, with the points the analyzer has now. For a change of the points, it reads what is stored and no bundle.
+
+Usage: `./backend/yii audit/rescore`
+
+A verdict that a moderator changed is replaced, as when the session is analyzed again. The review status is kept. `old` counts the ones that were analyzed before their score could be calculated again, they need a re-analyze first.
+
+```
+sessions=500 changed=320 old=0
+merged=210 changed=140 old=0
+```
+
 ## evidence-types
 Write the evidence types of the merged sessions that are already imported again, without importing anything. Needed once for the sessions that were imported before every kind of evidence got a single name, the same as on its evidence lines, for example `command pacing`, `pasted with markers` and `pasted by timing`.
 
