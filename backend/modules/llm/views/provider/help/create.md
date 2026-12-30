@@ -1,0 +1,15 @@
+Manage the LLM providers that moderators can ask from the backend.
+One entry is one model of one provider. Add an entry for each model you want to choose from.
+
+These pages work only while `Enable LLM module` is on, in Settings, Configure. The `LLM Providers` menu item is hidden until you enable it in Settings, MUI Menu. Disable it there when you turn the module off.
+
+The fields include:
+1. `Name`: The name shown in the lists where a provider is chosen. It must be unique
+2. `Type`: The API the provider speaks: OpenAI, Anthropic, or another service or local server that is compatible with one of them
+3. `Base URL`: Address of the API. Empty uses the address of OpenAI or Anthropic. It is required for the compatible types. `/chat/completions` is added to it for OpenAI compatible, `/v1/messages` for Anthropic compatible
+4. `API key`: The key of your account at the provider. It is shown only on this form. It can be empty for the compatible types
+5. `Model`: The model name as the provider expects it
+6. `Context tokens`: Context size of the model. What does not fit is left out of the question
+7. `Max output tokens`: Longest answer. For a model that thinks first, the thinking counts too
+8. `Timeout`: Seconds to wait for an answer, at most 170
+9. `Enabled`: Only enabled providers can be chosen
