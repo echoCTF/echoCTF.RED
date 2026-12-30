@@ -213,6 +213,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="row form-group">
       <div class="col-sm-3"><?= $form->field($model, 'module_smartcity_disabled')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'module_speedprogramming_enabled')->checkbox()->hint(false) ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'module_llm_enabled')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_graph_visible')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_news_total_pages')->textInput(['maxlength' => true])->hint('Total pages to return for dashboard news') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_news_records_per_page')->textInput(['maxlength' => true])->hint('Records per page for dashboard news') ?></div>

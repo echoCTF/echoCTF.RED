@@ -26,6 +26,7 @@ $config = [
     'frontend' => ['class' => 'app\modules\frontend\Module',],
     'gameplay' => ['class' => 'app\modules\gameplay\Module',],
     'activity' => ['class' => 'app\modules\activity\Module',],
+    'llm' => ['class' => 'app\modules\llm\Module',],
   ],
   'components' => [
     'i18n' => [
