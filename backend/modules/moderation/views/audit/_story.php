@@ -3,14 +3,17 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
 /* @var $story array the JSON of ctf-audit tools/story.py, decoded */
+/* @var $outputSessions int[] bundle => session id, the sessions whose output can be read */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $commandSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider the commands, filtered */
 /* @var $commandWhat string[] the channels the commands have */
 /* @var $commandUid string[] the uids the commands have */
-/* @var $commandInput string[] the input values (typed, pasted, unknown) the commands have */
+/* @var $commandInput string[] the input types the commands have */
 
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
@@ -45,6 +48,9 @@ $bundle = empty($story['sessions']) ? [] : [[
     'dataProvider' => $commandProvider,
     'filterModel' => $commandSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'rowOptions' => function ($r) use ($evidenceRows, $story) {
+      return $evidenceRows::options($evidenceRows->storyCommand($r['c'], (int)($story['base_ns'] ?? 0)));
+    },
     'columns' => array_merge($bundle, [
       [
         'attribute' => 't',
@@ -65,6 +71,10 @@ $bundle = empty($story['sessions']) ? [] : [[
         'label' => 'Input',
         'headerOptions' => ['style' => 'width:100px'],
         'filter' => $commandInput,
+        'format' => 'raw',
+        'value' => function ($r) {
+          return AuditSession::inputHtml($r['input'], $r['handler']);
+        },
       ],
       [
         'attribute' => 'uid',
@@ -80,8 +90,8 @@ $bundle = empty($story['sessions']) ? [] : [[
         'label' => 'Command and output',
         'format' => 'raw',
         'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
-        'value' => function ($r) use ($fmt) {
-          return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt]);
+        'value' => function ($r) use ($fmt, $story, $outputSessions) {
+          return $this->render('_story_detail', ['c' => $r['c'], 'fmt' => $fmt, 'start' => (int)($story['base_ns'] ?? 0), 'outputSessions' => $outputSessions]);
         },
       ],
     ]),

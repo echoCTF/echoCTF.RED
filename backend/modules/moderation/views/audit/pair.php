@@ -51,11 +51,11 @@ $tab = function ($name) use ($model) {
   <p>
     <?= $this->render('_player_target', ['model' => $model, 'headshot' => $headshot, 'writeups' => $writeups, 'activated' => $activated]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
-    &middot; merged <?= Html::encode($model->analyzed_at ?? 'not yet') ?><?= $model->stale ? ' (a session changed, it is merged again by the next audit/import)' : '' ?>
+    &middot; merged <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
   </p>
 
   <?php
-  // review status, verdict, set deleted and delete are for all the bundles of the pair, by the bulk action of the index
+  // review status, verdict and delete are for all the bundles of the pair, by the bulk action of the index
   $filters = function () use ($model) {
     return Html::hiddenInput('pair', $model->id)
       . Html::hiddenInput('AuditSessionSearch[player_id]', $model->player_id)
@@ -80,13 +80,6 @@ $tab = function ($name) use ($model) {
                               return 'verdict:' . $k;
                             }, array_keys(AuditSession::VERDICTS)), array_values(AuditSession::VERDICTS)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
       <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
-      <?= Html::endForm() ?>
-    </div>
-    <div class="col-auto">
-      <?= Html::beginForm(['bulk'], 'post', ['class' => 'mb-3']) ?>
-      <?= $filters() ?>
-      <?= Html::hiddenInput('op', 'set-deleted') ?>
-      <?= Html::submitButton('Set deleted', ['class' => 'btn btn-outline-danger', 'data-confirm' => 'Set all the sessions of the pair as deleted?']) ?>
       <?= Html::endForm() ?>
     </div>
     <div class="col-auto">

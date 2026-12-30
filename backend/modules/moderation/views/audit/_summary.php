@@ -3,10 +3,13 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
 /* @var $checks array[] the checks of the flags, by code (AuditController::flagChecks()) */
+/* @var $outputSessions int[] bundle => session id, the sessions whose output can be read */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $actionSearch app\modules\moderation\models\AuditRowSearch */
 /* @var $actionProvider yii\data\ArrayDataProvider the actions, filtered */
 /* @var $actionWhat string[] the values of What the actions have */
@@ -90,6 +93,9 @@ foreach ($bySender as $who => $n) {
     'dataProvider' => $actionProvider,
     'filterModel' => $actionSearch,
     'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
+    'rowOptions' => function ($r) use ($evidenceRows, $summary) {
+      return $evidenceRows::options($evidenceRows->action($r['a'], (int)($summary['t0_ns'] ?? 0)));
+    },
     'columns' => array_merge($bundle, [
       [
         'attribute' => 't',
@@ -107,7 +113,7 @@ foreach ($bySender as $who => $n) {
         'filter' => $actionWhat,
         'format' => 'raw',
         'value' => function ($r) {
-          return $r['what'] === 'command (terminal)' ? 'command <span class="badge bg-secondary">terminal</span>' : Html::encode($r['what']);
+          return $r['what'] === 'command (terminal)' ? 'command <span class="badge bg-secondary">terminal</span>' : AuditSession::inputHtml($r['what'], $r['handler']);
         },
       ],
       [
@@ -124,8 +130,8 @@ foreach ($bySender as $who => $n) {
         'label' => 'Detail',
         'format' => 'raw',
         'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
-        'value' => function ($r) {
-          return $this->render('_summary_detail', ['a' => $r['a']]);
+        'value' => function ($r) use ($summary, $outputSessions) {
+          return $this->render('_summary_detail', ['a' => $r['a'], 'start' => (int)($summary['t0_ns'] ?? 0), 'outputSessions' => $outputSessions]);
         },
       ],
     ]),

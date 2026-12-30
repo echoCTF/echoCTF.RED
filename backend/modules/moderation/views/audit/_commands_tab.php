@@ -12,6 +12,7 @@ use yii\widgets\Pjax;
 /* @var $tab array action, id and url the tab was loaded from, for the ignore buttons */
 /* @var $commands array */
 /* @var $ignored string[] exact command lines of the ignore list of the target */
+/* @var $evidenceRows app\components\AuditEvidenceRows */
 /* @var $commandSearch app\modules\moderation\models\AuditCommandSearch */
 /* @var $commandProvider yii\data\ArrayDataProvider */
 ?>
@@ -25,7 +26,7 @@ $bundleFilter = $bundleFilter ?? [];
   <p class="text-muted">No exec records readable for this session.</p>
 <?php else : ?>
   <h5>Commands (<?= count($commands) ?>)</h5>
-    <?php if ($model->target_id !== null && !$merged) : ?>
+    <?php if (!$merged && $model->target_id !== null) : ?>
       <p class="mt-2"><?= Html::a('Repeated commands', ['repeated', 'id' => $model->id], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
         <span class="text-muted small">commands that run many times, to add to the ignore list of the target</span></p>
     <?php endif; ?>
@@ -39,7 +40,10 @@ $bundleFilter = $bundleFilter ?? [];
       'filterModel' => $commandSearch,
       // fixed widths for the short columns, the command takes the rest and wraps
       'tableOptions' => ['class' => 'table table-sm table-striped font-monospace', 'style' => 'table-layout:fixed;width:100%'],
-      'rowOptions' => function ($c) {
+      'rowOptions' => function ($c) use ($evidenceRows) {
+        if ($options = $evidenceRows::options($evidenceRows->command($c))) {
+          return $options;
+        }
         $g = $c['group'] ?? '';
         if ($g === 'PIPELINE?') {
           // a guess (no pipe data in the bundle): pink
@@ -95,6 +99,7 @@ $bundleFilter = $bundleFilter ?? [];
           'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
             . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'hide_ignored', ['label' => 'Hide ignored', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+            . Html::activeCheckbox($commandSearch, 'hide_not_analyzed', ['label' => 'Hide not analyzed', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'guess_pipelines', ['label' => 'Guess pipelines', 'uncheck' => '0', 'value' => '1']),
           'value' => function ($c) {
             if (($c['group'] ?? '') === '') {

@@ -45,8 +45,8 @@
 #    sshkeys:
 #     - octoprint
     users:
-      - { name: sysadmin, comment: "Echothrust Admin", uid: 375, password: '*' }
-      - { name: moderatorUI, comment: "echoctf.red Moderator UI", uid: 3750, password: '*' }
+      - { name: sysadmin, comment: "Echothrust Admin", uid: 375, password: '*************' }
+      - { name: moderatorUI, comment: "echoctf.red Moderator UI", uid: 3750, password: '*', shell: "/sbin/nologin" }
     rcctl:
       - { name: check_quotas, state: "disable" }
       - { name: cron, state: "enable" }
@@ -187,7 +187,28 @@
       comment: "{{item.comment}}"
       uid: "{{item.uid}}"
       password: '{{item.password}}'
+      shell: "{{item.shell|default(omit)}}"
     with_items: "{{users}}"
+
+  - name: Allow sysadmin to execute 'doas'
+    lineinfile:
+      path: /etc/doas.conf
+      owner: root
+      group: wheel
+      mode: '0640'
+      regexp: '^permit nopass keepenv sysadmin as root'
+      line: 'permit nopass keepenv sysadmin as root'
+      create: yes
+
+  - name: Allow root to execute 'doas'
+    lineinfile:
+      path: /etc/doas.conf
+      owner: root
+      group: wheel
+      mode: '0640'
+      regexp: '^permit nopass keepenv root'
+      line: 'permit nopass keepenv root'
+      create: yes
 
   - name: Set authorized keys for root
     when: sshkeys is defined
@@ -594,6 +615,8 @@
       - { name: "Update admin IP's", minute: "*/5", job: "-ns nstables {{admins_domain}}" }
       - { name: "Update admin IP's at boot", special_time: "reboot", job: "-ns nstables {{admins_domain}}" }
       - { name: "Import ctf-audit sessions", minute: "*/5", job: "-ns /usr/local/bin/backend audit/import >> /var/log/cron/audit.log" }
+      - { name: "Archive old ctf-audit bundles", special_time: "daily", job: "-ns /usr/local/bin/backend audit/archive --days=10 >> /var/log/cron/audit.log" }
+      - { name: "Compare ctf-audit sessions", special_time: "daily", job: "-ns /usr/local/bin/backend audit/compare >> /var/log/cron/audit.log" }
       - { name: "Generate queued promo codes", minute: "*/5", job: "-ns /usr/local/bin/backend sales/generate-pending-promo >> /var/log/cron/promo.log 2>&1" }
       - { name: "Suspend inactive players", special_time: "daily", job: "-ns /usr/local/bin/backend player/suspend-inactive >> /var/log/cron/suspend-inactive.log 2>&1" }
 
@@ -603,7 +626,7 @@
       name: "Fetch ctf-audit sessions from {{item}}"
       user: "root"
       minute: "*/5"
-      job: "-ns rsync -a --delay-updates --timeout=120 -i --exclude=/.cache --chown=moderatorUI:moderatorUI rsync://{{item}}/ctf-audit/ /home/moderatorUI/ctf-audit/{{item}} >> /var/log/rsync-ctf-audit-{{item}}.log 2>&1"
+      job: "-ns rsync -a --delay-updates --timeout=120 -i --exclude=/.cache --chown=moderatorUI:moderatorUI rsync://{{item}}/ctf-audit/completed/ /home/moderatorUI/ctf-audit/ >> /var/log/rsync-ctf-audit-{{item}}.log 2>&1"
     with_items: "{{ groups['docker'] }}"
 
   - name: Execute syspatch

@@ -2,7 +2,9 @@ The sessions of the players on the targets that the ctf-audit sensor recorded. O
 
 The score is a risk indicator to shortlist sessions for a person to look at. It is not a proof.
 
-By default only the sessions with the review status `Unreviewed` are listed. Set the review status filter to see the others, deleted ones included.
+By default only the sessions with the review status `Unreviewed` are listed. Set the review status filter to see the others, deleted ones included. The sessions of players whose account is suspended or deleted are not listed, whatever the filters, until the account is active again.
+
+`Command contains`, above the grid: type a text and press `Search` or Enter to list only the sessions with a command that holds it. It works together with the filters, and the buttons in the header of the action column apply to what is listed.
 
 Row colors:
 1. grey: the review status is Deleted
@@ -27,7 +29,11 @@ Row buttons:
 1. view the session
 2. the repeated commands of the session, to add them to the ignore list of its target
 3. the traffic of the player and the target
-4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out of the merged sessions
+4. set the session as deleted: it keeps its row with the review status Deleted, it is hidden from the default list and it is left out the next time its pair is merged, which the deletion itself does not start
 5. delete the session from the database: the row is removed and the bundle is added to the Purged Audit Sessions, so `audit/import` does not import it again. The bundle files are kept
 
-The operation above the grid applies to all the sessions matching the filters, not only to the page you see: set deleted, delete from the database, set the verdict, or set the review status. It asks for a confirmation with the number of sessions.
+The buttons in the header of the action column apply to all the sessions matching the filters, not only to the page you see, and ask for a confirmation with the number of sessions:
+1. set the review status, `Deleted` sets the sessions as deleted
+2. set the verdict
+3. re-analyze: the sessions are queued and the next `audit/import` analyzes them again, with the current points and ignore list. They keep their player, target and review status, a verdict set by hand is replaced
+4. delete from the database. It is refused when the filters match all the sessions

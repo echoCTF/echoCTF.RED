@@ -2,11 +2,14 @@
 
 namespace app\modules\moderation\models;
 
+use Yii;
 use yii\db\Query;
+use app\components\AuditWriteups;
 
 /**
  * The sessions of one player on one target merged and analyzed as one, by `backend audit/import`.
- * There is a row for every pair with a session that is not set as deleted.
+ * There is a row for every pair with a session. A pair whose sessions are all set as deleted keeps its row,
+ * with the review status deleted.
  *
  * @property int $id
  * @property int $player_id
@@ -23,9 +26,11 @@ use yii\db\Query;
  * @property string $summary
  * @property int $stale
  * @property string $analyzed_at
+ * @property string|null $evidence_types the kinds of evidence of the score, comma separated
+ * @property int|null $commands the commands the player submitted
+ * @property string|null $writeup_matches the commands that are also in a writeup of the target, JSON; null when there are none
  * @property int|null $merged_session_id id of the newest session of the last merge
  * @property int|null $reviewed_session_id id of the newest session merged when the review status was set, null while unreviewed
- * @property int|null $new_bundles number of sessions added after the review status was set, only filled by the pairs grid
  */
 class AuditPair extends \yii\db\ActiveRecord
 {
@@ -34,8 +39,11 @@ class AuditPair extends \yii\db\ActiveRecord
     return 'audit_pair';
   }
 
-  /** @var int|null filled by AuditPairSearch */
-  public $new_bundles;
+  /** @var int|null total seconds of the sessions of the pair, filled by AuditPairSearch */
+  public $lifetime;
+
+  /** @var int|null 1 when the player got the headshot of the target, filled by AuditReviewSearch */
+  public $headshot;
 
   public function getPlayer()
   {
@@ -65,6 +73,54 @@ class AuditPair extends \yii\db\ActiveRecord
       'review_status' => $status,
       'reviewed_session_id' => $status === 'unreviewed' ? null : $this->merged_session_id,
     ]);
+  }
+
+  /**
+   * @return int[] the ids of the sessions of the pair that are not deleted
+   */
+  public function keptSessionIds()
+  {
+    return AuditSession::find()->select('id')->where(['player_id' => $this->player_id, 'target_id' => $this->target_id])
+      ->andWhere(['<>', 'review_status', 'deleted'])->column();
+  }
+
+  /**
+   * Set the review status of the pair and of its sessions that are not deleted.
+   */
+  public function review($status)
+  {
+    AuditSession::updateAll(['review_status' => $status], ['id' => $this->keptSessionIds()]);
+    $this->markReviewed($status);
+  }
+
+  /**
+   * @return int the sysconfig audit_review_min_commands, 0 when it is not set
+   */
+  public static function minCommands()
+  {
+    return (int)Yii::$app->sys->audit_review_min_commands;
+  }
+
+  /**
+   * Does a new session send its pair back to review: it is flagged on its own and has at least minCommands() commands
+   * @param string $verdict of the session
+   * @param int|null $commands of the session, null when the analysis does not have it
+   * @return bool
+   */
+  public static function reopens($verdict, $commands)
+  {
+    return $verdict !== 'OK' && ($commands === null || $commands >= static::minCommands());
+  }
+
+  /**
+   * A new session of the pair was imported: the pair is to be reviewed again. reviewed_session_id is kept,
+   * so the new sessions are still shown as new (getNewSessions()).
+   */
+  public static function unreview($playerId, $targetId)
+  {
+    if ($playerId !== null && $targetId !== null) {
+      static::updateAll(['review_status' => 'unreviewed'], ['player_id' => $playerId, 'target_id' => $targetId]);
+    }
   }
 
   /**
@@ -99,32 +155,68 @@ class AuditPair extends \yii\db\ActiveRecord
   }
 
   /**
-   * Merge the pairs of the sessions again at the next `audit/import`.
-   * @param int[] $ids ids of audit sessions
-   */
-  public static function markStaleOf(array $ids)
-  {
-    if ($ids) {
-      $pairs = (new Query())->select(['player_id', 'target_id'])->distinct()->from('audit_session')
-        ->where(['id' => $ids])->andWhere(['not', ['player_id' => null]])->andWhere(['not', ['target_id' => null]])->all();
-      foreach ($pairs as $p) {
-        static::markStale($p['player_id'], $p['target_id']);
-      }
-    }
-  }
-
-  /**
-   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with a session and no row yet
+   * @return array[] the pairs `audit/import` merges: the stale ones, and the ones with a session and no row yet,
+   * without the suspended and deleted players
    */
   public static function toMerge()
   {
-    $stale = (new Query())->select(['player_id', 'target_id'])->from('audit_pair')->where(['stale' => 1])->all();
-    $missing = (new Query())->select(['s.player_id', 's.target_id'])->from(['s' => 'audit_session'])
+    $stale = AuditSession::leaveOutSuspended((new Query())->select(['player_id', 'target_id'])->from('audit_pair')->where(['stale' => 1]))->all();
+    $missing = AuditSession::leaveOutSuspended((new Query())->select(['s.player_id', 's.target_id'])->from(['s' => 'audit_session'])
       ->leftJoin(['p' => 'audit_pair'], 'p.player_id = s.player_id AND p.target_id = s.target_id')
       ->where(['p.id' => null])->andWhere(['not', ['s.player_id' => null]])->andWhere(['not', ['s.target_id' => null]])
-      ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]])
+      ->andWhere(['<>', 's.review_status', 'deleted'])->andWhere(['not', ['s.analyzed_at' => null]]), 's.player_id')
       ->groupBy(['s.player_id', 's.target_id'])->all();
     return array_merge($stale, $missing);
+  }
+
+  /**
+   * Save the kinds of evidence of the score in evidence_types, as the evidence lines are shown.
+   * checkWriteups() adds `writeup` again, so it is kept here.
+   */
+  public function saveEvidenceTypes()
+  {
+    $types = AuditSession::pasteSplit($this->evidenceList, $this->featureData, $this->storyData)['types'];
+    if (in_array('writeup', explode(', ', (string)$this->evidence_types), true)) {
+      array_unshift($types, 'writeup');
+    }
+    $this->updateAttributes(['evidence_types' => $types ? substr(implode(', ', $types), 0, 255) : null]);
+  }
+
+  /**
+   * Compare the commands of the pair with the approved writeups that other players wrote for the target, when
+   * the player has the headshot and did not activate the writeups. The result is saved on the pair, with
+   * `writeup` in its evidence types when there are matches.
+   * @return int how many commands matched
+   */
+  public function checkWriteups()
+  {
+    $key = ['player_id' => $this->player_id, 'target_id' => $this->target_id];
+    $matches = [];
+    if ((new Query())->from('headshot')->where($key)->exists() && !(new Query())->from('player_target_help')->where($key)->exists()) {
+      // the id of a writeup of a target is its author
+      $writeups = (new Query())->select(['id' => 'player_id', 'content'])->from('writeup')
+        ->where(['target_id' => $this->target_id, 'approved' => 1])->andWhere(['<>', 'player_id', $this->player_id])->all();
+      $story = json_decode((string)$this->story, true);
+      $matches = AuditWriteups::matches((array)($story['commands'] ?? []), $writeups);
+    }
+    $types = array_diff(array_filter(explode(', ', (string)$this->evidence_types)), ['writeup']);
+    if ($matches) {
+      array_unshift($types, 'writeup');
+    }
+    $this->updateAttributes([
+      'writeup_matches' => $matches ? json_encode($matches, JSON_INVALID_UTF8_SUBSTITUTE) : null,
+      'evidence_types' => $types ? substr(implode(', ', $types), 0, 255) : null,
+    ]);
+    return count(array_unique(array_column($matches, 'command')));
+  }
+
+  /**
+   * @return array[] the matches of checkWriteups(), {t, src, command, writeup, line} each
+   */
+  public function getWriteupMatchList()
+  {
+    $j = json_decode((string)$this->writeup_matches, true);
+    return is_array($j) ? $j : [];
   }
 
   /**
@@ -141,8 +233,7 @@ class AuditPair extends \yii\db\ActiveRecord
    */
   public function getEvidenceDetails()
   {
-    $d = $this->featureData['evidence_details'] ?? [];
-    return is_array($d) ? $d : [];
+    return AuditSession::evidenceDetailsOf($this->featureData);
   }
 
   /**
@@ -171,6 +262,14 @@ class AuditPair extends \yii\db\ActiveRecord
   {
     $kinds = $this->featureData['evidence_kinds'] ?? null;
     return is_array($kinds) ? count(array_unique(array_diff($kinds, ['none']))) : null;
+  }
+
+  /**
+   * @return array[] what the percentage of an evidence line counts, see AuditSession::evidenceOf()
+   */
+  public function getEvidenceOf()
+  {
+    return AuditSession::evidenceOf($this->evidenceList, $this->featureData);
   }
 
   /**

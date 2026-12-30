@@ -7,6 +7,7 @@ use yii\helpers\ArrayHelper;
 use yii\helpers\Json;
 use yii\web\NotFoundHttpException;
 use app\components\AuditBundle;
+use app\components\AuditEvidenceRows;
 use app\modules\activity\models\Headshot;
 use app\modules\activity\models\PlayerTargetHelp;
 use app\modules\activity\models\PlayerTargetTraffic;
@@ -42,10 +43,13 @@ class AuditController extends \app\components\BaseController
       ],
       'verbs' => [
         'actions' => [
+          'output' => ['POST'],
           'review' => ['POST'],
           'set-deleted' => ['POST'],
           'delete' => ['POST'],
           'bulk' => ['POST'],
+          'bulk-pairs' => ['POST'],
+          'delete-pair' => ['POST'],
           'attach' => ['POST'],
           'attach-pair' => ['POST'],
           'attach-target' => ['POST'],
@@ -116,7 +120,7 @@ class AuditController extends \app\components\BaseController
   {
     $model = $this->findPair($id);
     // the bundles of the pair in the grid of the index, oldest first
-    $provider = (new AuditSessionSearch())->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
+    $provider = (new AuditSessionSearch(['with_deleted' => true, 'with_suspended' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
     return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
   }
@@ -133,7 +137,7 @@ class AuditController extends \app\components\BaseController
       case 'features':
         return $this->tab('_features_tab', ['model' => $model]);
       case 'story':
-        return $this->storyTab($model->storyData);
+        return $this->storyTab($model);
       case 'summary':
         return $this->summaryTab($model->summaryData, $model);
       case 'traffic':
@@ -162,7 +166,7 @@ class AuditController extends \app\components\BaseController
     $sessions = $model->mergedSessions;
     $commands = [];
     foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::chrootPath() . '/' . $s->bundle) as $c) {
+      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
         $c['bundle'] = $s->bundle;
         // the ids of a pipeline or a healthcheck run are only unique inside a bundle
         foreach (['run', 'pipe', 'chain'] as $k) {
@@ -181,7 +185,7 @@ class AuditController extends \app\components\BaseController
     foreach (array_unique(array_column($commands, 'bundle')) as $b) {
       $bundleFilter[$b] = substr($b, 0, 8);
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
     return $this->tab('_commands_tab', [
       'model' => $sessions[0] ?? null,
       'merged' => true,
@@ -192,6 +196,7 @@ class AuditController extends \app\components\BaseController
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
@@ -226,6 +231,7 @@ class AuditController extends \app\components\BaseController
       'bundleFilter' => $bundleFilter,
       'timeline' => null,
       'timelineRows' => $rows,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $rows === null ? null : $timelineSearch->search($rows, Yii::$app->request->queryParams),
     ]);
@@ -279,7 +285,8 @@ class AuditController extends \app\components\BaseController
     $others = [];
     $hidden = [];
     if (is_dir($cache)) {
-      foreach (scandir($cache) as $n) {
+      // the names without .gz, the files are gzipped by the import
+      foreach (AuditBundle::cacheNames($cache) as $n) {
         if (!AuditBundle::validArtifactName($n)) {
           continue;
         }
@@ -318,13 +325,13 @@ class AuditController extends \app\components\BaseController
   public function actionCommands($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    $dir = AuditBundle::bundleDir($model->bundle, true);
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
     $commands = AuditBundle::execList($dir);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
     return $this->tab('_commands_tab', [
       'model' => $model,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
@@ -334,6 +341,7 @@ class AuditController extends \app\components\BaseController
       'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
         return !$e['regex'];
       }), 'command'),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $commandSearch,
       'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
@@ -349,8 +357,9 @@ class AuditController extends \app\components\BaseController
     $timelineRows = AuditBundle::timelineList($cache . '/timeline.jsonl');
     $timelineSearch = new AuditTimelineSearch();
     return $this->tab('_timeline_tab', [
-      'timeline' => is_file($cache . '/timeline.txt') ? (string)file_get_contents($cache . '/timeline.txt') : null,
+      'timeline' => AuditBundle::cacheContent($cache, 'timeline.txt'),
       'timelineRows' => $timelineRows,
+      'evidenceRows' => new AuditEvidenceRows($model),
       'timelineSearch' => $timelineSearch,
       'timelineProvider' => $timelineRows === null ? null : $timelineSearch->search($timelineRows, Yii::$app->request->queryParams),
     ]);
@@ -377,28 +386,48 @@ class AuditController extends \app\components\BaseController
    */
   public function actionStory($id)
   {
-    return $this->storyTab($this->findModel($id)->storyData);
+    $model = $this->findModel($id);
+    return $this->storyTab($model);
   }
 
   /**
    * The Session story tab, of a session or of a pair.
+   * @param AuditSession|AuditPair $model
    */
-  private function storyTab(array $story)
+  private function storyTab($model)
   {
+    $story = $model->storyData;
+    $features = $model->featureData;
     $rows = [];
+    $inputs = AuditSession::inputsOf($story, $features);
     foreach ((array)($story['commands'] ?? []) as $i => $c) {
       $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
-        + ['input' => (string)($c['input'] ?? '')];
+        + ['input' => implode(', ', $inputs[$i]), 'inputs' => $inputs[$i],
+          'handler' => !in_array('shell handler', $inputs[$i], true) ? null : AuditSession::handlerOf($features, ($story['base_ns'] ?? 0) + (int)round((float)($c['t'] ?? 0) * AuditBundle::NS))];
     }
     $search = new AuditRowSearch('story');
     return $this->tab('_story_tab', [
       'story' => $story,
+      'outputSessions' => $this->outputSessions($model),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'commandSearch' => $search,
       'commandProvider' => $search->search($rows, Yii::$app->request->queryParams),
       'commandWhat' => AuditRowSearch::whatOptions($rows),
       'commandUid' => AuditRowSearch::uidOptions($rows),
       'commandInput' => AuditRowSearch::inputOptions($rows),
     ]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return int[] bundle => session id, the sessions of the model that still have their bundle
+   */
+  private function outputSessions($model)
+  {
+    $sessions = $model instanceof AuditPair ? $model->mergedSessions : [$model];
+    return ArrayHelper::map(array_filter($sessions, function ($s) {
+      return AuditBundle::cacheFile(AuditBundle::bundleDir($s->bundle, true), 'io.jsonl') !== null;
+    }), 'bundle', 'id');
   }
 
   /**
@@ -437,7 +466,10 @@ class AuditController extends \app\components\BaseController
   private function summaryTab($summary, $model)
   {
     $rows = [];
+    $features = $model->featureData;
+    $inputs = AuditSession::lineInputsOf((array)($summary['actions'] ?? []), $model->storyData, $features);
     foreach ((array)($summary['actions'] ?? []) as $i => $a) {
+      $whats = null;
       switch ($a['type'] ?? '') {
         case 'web':
           $what = 'web';
@@ -447,8 +479,9 @@ class AuditController extends \app\components\BaseController
           $what = !empty($a['terminal']) ? 'command (terminal)' : 'command';
           break;
         case 'line':
-          // a line a shell handler sent (ctf-audit analyze.feat_handler()) or a line of a long pipeline (analyze.feat_pipeline())
-          $what = (string)($a['chan'] ?? '') . (!empty($a['handler']) ? ' (shell handler)' : '') . (!empty($a['pipeline']) ? ' (pipeline)' : '');
+          // the channel of the line and all its input types
+          $whats = array_merge([(string)($a['chan'] ?? '')], $inputs[$i]);
+          $what = $whats[0] . ($inputs[$i] ? ' (' . implode(', ', $inputs[$i]) . ')' : '');
           break;
         case 'ssh_connection':
           $what = 'ssh';
@@ -459,11 +492,14 @@ class AuditController extends \app\components\BaseController
         default:
           $what = 'ssh login';
       }
-      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a);
+      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a) + ['whats' => $whats ?? [$what],
+        'handler' => empty($a['handler']) ? null : AuditSession::handlerOf($features, ($summary['t0_ns'] ?? 0) + (int)round((float)($a['t'] ?? 0) * AuditBundle::NS))];
     }
     $search = new AuditRowSearch('summary');
     return $this->tab('_summary_tab', [
       'summary' => $summary,
+      'outputSessions' => $this->outputSessions($model),
+      'evidenceRows' => new AuditEvidenceRows($model),
       'checks' => $this->flagChecks($model, $summary['flags'] ?? []),
       'actionSearch' => $search,
       'actionProvider' => $search->search($rows, Yii::$app->request->queryParams),
@@ -528,6 +564,33 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
+   * All the output of a line of the story or the summary, for the dots after its first lines.
+   * @param int $id the session of the line
+   * @param string $chan its channel
+   * @param int $t its time in ns
+   */
+  public function actionOutput($id, $chan, $t)
+  {
+    Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    $model = $this->findModel($id);
+    // the lines of the session, one that repeats many times has all its times only in the summary
+    $lines = [(int)$t];
+    $summary = AuditBundle::summaryData($model->bundle);
+    foreach ([[$model->storyData['commands'] ?? [], $model->storyData['base_ns'] ?? 0], [$summary['actions'] ?? [], $summary['t0_ns'] ?? 0]] as list($rows, $start)) {
+      foreach ($rows as $row) {
+        if (($row['chan'] ?? '') === $chan) {
+          $lines[] = $start + (int)round((float)$row['t'] * AuditBundle::NS);
+        }
+      }
+    }
+    $output = AuditBundle::lineOutput(AuditBundle::bundleDir($model->bundle, true), $chan, (int)$t, (string)Yii::$app->request->post('first'), $lines);
+    if ($output === null) {
+      throw new NotFoundHttpException('The line is not in the bundle.');
+    }
+    return $output;
+  }
+
+  /**
    * Stream a converted replay file. The session is looked up by id and the file name must be one
    * the converter produces, so no request value is used as a path.
    */
@@ -537,14 +600,20 @@ class AuditController extends \app\components\BaseController
     if (!AuditBundle::validArtifactName($name)) {
       throw new NotFoundHttpException('File not found.');
     }
-    $file = AuditBundle::chrootCacheDir($model->bundle) . '/' . $name;
-    if (!is_file($file)) {
+    $file = AuditBundle::cacheFile(AuditBundle::chrootCacheDir($model->bundle), $name);
+    if ($file === null) {
       throw new NotFoundHttpException('File not found.');
     }
     if (substr($name, -5) === '.cast') {
-      return Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
+      $response = Yii::$app->response->sendFile($file, $name, ['inline' => true, 'mimeType' => 'application/x-asciicast']);
+    } else {
+      $response = Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
     }
-    return Yii::$app->response->sendFile($file, $model->bundle . '-' . $name, ['mimeType' => 'application/octet-stream']);
+    // a gzipped file is sent as it is, the browser unpacks it
+    if (substr($file, -3) === '.gz') {
+      $response->headers->set('Content-Encoding', 'gzip');
+    }
+    return $response;
   }
 
   /**
@@ -556,7 +625,7 @@ class AuditController extends \app\components\BaseController
   public function actionBundle($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::chrootPath() . '/' . $model->bundle;
+    $dir = AuditBundle::bundleDir($model->bundle, true);
     if (!is_dir($dir)) {
       throw new NotFoundHttpException('The bundle directory does not exist.');
     }
@@ -698,7 +767,7 @@ class AuditController extends \app\components\BaseController
    */
   private function repeatedCommands($model, $min)
   {
-    $rows = AuditBundle::execList(AuditBundle::chrootPath() . '/' . $model->bundle);
+    $rows = AuditBundle::execList(AuditBundle::bundleDir($model->bundle, true));
     $ignored = array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
       return !$e['regex'];
     }), 'command');
@@ -796,6 +865,7 @@ class AuditController extends \app\components\BaseController
    * Apply one operation to every session that matches the filters of the index grid, on all its pages.
    * The filters are posted as AuditSessionSearch[...], the operation as op:
    * set-deleted, delete, verdict:<verdict> or status:<review status>.
+   * The delete of the index is refused when the filters match all the sessions.
    */
   public function actionBulk()
   {
@@ -807,15 +877,19 @@ class AuditController extends \app\components\BaseController
     $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id];
     $op = (string)$req->post('op');
     list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
-    if (!(($name === 'set-deleted' || $name === 'delete') && $value === null)
+    if (!(($name === 'set-deleted' || $name === 'delete' || $name === 'reanalyze') && $value === null)
       && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
       && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
       Yii::$app->session->setFlash('error', 'Choose an operation.');
       return $this->redirect($back);
     }
 
-    $search = new AuditSessionSearch();
+    $search = new AuditSessionSearch(['with_suspended' => $pair !== null]);
     $ids = $search->matching(['AuditSessionSearch' => $filters])->select('s.id')->column();
+    if ($pair === null && $name === 'delete' && count($ids) === (int)AuditSession::leaveOutSuspended(AuditSession::find(), 'player_id', 'story')->count()) {
+      Yii::$app->session->setFlash('error', 'The filters match all the sessions, they cannot all be deleted.');
+      return $this->redirect($back);
+    }
     $db = AuditSession::getDb();
     $trans = $db->beginTransaction();
     try {
@@ -825,14 +899,12 @@ class AuditController extends \app\components\BaseController
             $m->purge();
           }
         } elseif ($name === 'set-deleted') {
-          AuditPair::markStaleOf($chunk);
           AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
+        } elseif ($name === 'reanalyze') {
+          AuditSession::updateAll(['reanalyze' => 1], ['id' => $chunk]);
         } elseif ($name === 'verdict') {
           AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
         } else {
-          if ($value === 'deleted') {
-            AuditPair::markStaleOf($chunk);
-          }
           AuditSession::updateAll(['review_status' => $value], ['id' => $chunk]);
         }
       }
@@ -840,6 +912,8 @@ class AuditController extends \app\components\BaseController
         $pair->updateAttributes(['verdict' => $value]);
       } elseif ($pair !== null && $name === 'status') {
         $pair->markReviewed($value);
+      } elseif ($pair !== null && $name === 'set-deleted') {
+        $pair->markReviewed('deleted');
       } elseif ($pair !== null && $name === 'delete') {
         $pair->delete();
         $back = ['pairs'];
@@ -850,8 +924,95 @@ class AuditController extends \app\components\BaseController
       Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
       return $this->redirect($back);
     }
-    Yii::$app->session->setFlash('success', count($ids) . ' session(s) updated.');
+    Yii::$app->session->setFlash('success', count($ids) . ($name === 'reanalyze' ? ' session(s) queued, the next import analyzes them again.' : ' session(s) updated.'));
     return $this->redirect($back);
+  }
+
+  /**
+   * Apply one operation to every pair that matches the filters of the merged sessions grid, on all its pages.
+   * The filters are posted as AuditPairSearch[...], the operation as op:
+   * verdict:<verdict> or status:<review status>, for the pair and its sessions, sessions set as deleted are not changed;
+   * delete, the pair only; delete-sessions, the pair and all its sessions, the deleted ones too.
+   * The two deletes are refused when the filters match all the pairs.
+   * A row of the grid posts row=<pair id> instead of the filters, and the page comes back as it was.
+   */
+  public function actionBulkPairs()
+  {
+    $req = Yii::$app->request;
+    $filters = $req->post('AuditPairSearch', []);
+    $filters = is_array($filters) ? $filters : [];
+    $back = ['pairs', 'AuditPairSearch' => $filters];
+    $row = (int)$req->post('row');
+    if ($row > 0) {
+      $filters = ['id' => $row, 'review_status' => ''];
+      $back = $req->referrer ?: ['pairs'];
+    }
+    list($name, $value) = array_pad(explode(':', (string)$req->post('op'), 2), 2, null);
+    $delete = ($name === 'delete' || $name === 'delete-sessions') && $value === null;
+    if (!$delete && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
+      && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
+      Yii::$app->session->setFlash('error', 'Choose an operation.');
+      return $this->redirect($back);
+    }
+
+    $pairs = (new AuditPairSearch())->matching(['AuditPairSearch' => $filters])->all();
+    if ($delete && count($pairs) === (int)AuditSession::leaveOutSuspended(AuditPair::find())->count()) {
+      Yii::$app->session->setFlash('error', 'The filters match all the merged sessions, they cannot all be deleted.');
+      return $this->redirect($back);
+    }
+    $trans = AuditPair::getDb()->beginTransaction();
+    try {
+      foreach ($pairs as $pair) {
+        if ($delete) {
+          $this->deletePair($pair, $name === 'delete-sessions');
+          continue;
+        }
+        if ($name === 'verdict') {
+          AuditSession::updateAll(['verdict' => $value], ['id' => $pair->keptSessionIds()]);
+          $pair->updateAttributes(['verdict' => $value]);
+        } else {
+          $pair->review($value);
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+      return $this->redirect($back);
+    }
+    Yii::$app->session->setFlash('success', count($pairs) . ' merged session(s) ' . ($delete ? 'deleted.' : 'updated.'));
+    return $this->redirect($back);
+  }
+
+  /**
+   * Delete one pair from the database, and with sessions=1 posted all its sessions too, the deleted ones included.
+   */
+  public function actionDeletePair($id)
+  {
+    $pair = $this->findPair($id);
+    $trans = AuditPair::getDb()->beginTransaction();
+    try {
+      $this->deletePair($pair, (bool)Yii::$app->request->post('sessions'));
+      $trans->commit();
+      Yii::$app->session->setFlash('success', 'Merged session ' . $pair->id . ' deleted.');
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
+    }
+    return $this->redirect(Yii::$app->request->referrer ?: ['pairs']);
+  }
+
+  /**
+   * @param bool $sessions delete the sessions of the pair too, their bundles are not imported again
+   */
+  private function deletePair(AuditPair $pair, $sessions)
+  {
+    if ($sessions) {
+      foreach (AuditSession::findAll(['player_id' => $pair->player_id, 'target_id' => $pair->target_id]) as $s) {
+        $s->purge();
+      }
+    }
+    $pair->delete();
   }
 
   /**
@@ -882,14 +1043,7 @@ class AuditController extends \app\components\BaseController
       Yii::$app->session->setFlash('error', 'Player not found.');
       return $this->redirect($back);
     }
-    $abuser = new Abuser([
-      'player_id' => $player->id,
-      'title' => trim((string)$req->post('title')) ?: 'Audit session ' . ($kind === 'audit_pair' ? 'pair ' . $model->player_id . '/' . $model->target_id : $model->bundle),
-      'body' => (string)$req->post('body'),
-      'reason' => 'audit_session',
-      'model' => $kind,
-      'model_id' => $model->id,
-    ]);
+    $abuser = Abuser::fromAudit($model, $kind, $player->id, (string)$req->post('title'), (string)$req->post('body'));
     if ($abuser->save()) {
       Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
     } else {

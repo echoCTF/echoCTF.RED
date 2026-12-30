@@ -19,8 +19,8 @@
 #    sshkeys:
 #      - github_username
     users:
-      - { name: sysadmin, comment: "CTF Admin", uid: 375, password: '*' }
-      - { name: participantUI, comment: "{{domain_name}} Participants UI", uid: 4000, password: '*' }
+      - { name: sysadmin, comment: "CTF Admin", uid: 375, password: '*************' }
+      - { name: participantUI, comment: "{{domain_name}} Participants UI", uid: 4000, password: '*', shell: "/sbin/nologin" }
     validation_key: "{{ lookup('password', '/dev/null length=15 chars=ascii_letters') }}"
     versions:
       PHP: "8.4"
@@ -227,7 +227,28 @@
       comment: "{{item.comment}}"
       uid: "{{item.uid}}"
       password: '{{item.password}}'
+      shell: "{{item.shell|default(omit)}}"
     with_items: "{{users}}"
+
+  - name: Allow sysadmin to execute 'doas'
+    lineinfile:
+      path: /etc/doas.conf
+      owner: root
+      group: wheel
+      mode: '0640'
+      regexp: '^permit nopass keepenv sysadmin as root'
+      line: 'permit nopass keepenv sysadmin as root'
+      create: yes
+
+  - name: Allow root to execute 'doas'
+    lineinfile:
+      path: /etc/doas.conf
+      owner: root
+      group: wheel
+      mode: '0640'
+      regexp: '^permit nopass keepenv root'
+      line: 'permit nopass keepenv root'
+      create: yes
 
   - name: Set authorized keys for root
     when: sshkeys is defined

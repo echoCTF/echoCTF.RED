@@ -3,6 +3,8 @@
 use yii\helpers\Html;
 
 /* @var $a array an action of summary.json */
+/* @var $start int the ns the times count from */
+/* @var $outputSessions int[] bundle => session id, the sessions whose output can be read */
 $type = $a['type'] ?? '';
 ?>
 <?php if ($type === 'web') : ?>
@@ -18,9 +20,9 @@ $type = $a['type'] ?? '';
     <div class="text-muted small"><?= Html::encode(implode(' > ', (array)$a['chain'])) ?></div>
   <?php endif; ?>
 <?php elseif ($type === 'line') : ?>
-  <div><?= Html::encode('$ ' . $a['text']) ?></div>
+  <?= $this->render('_typed_line', ['line' => $a]) ?>
   <?php if (!empty($a['output'])) : ?>
-    <pre class="text-muted mb-0" style="white-space:pre-wrap"><?= Html::encode(implode("\n", (array)$a['output']) . (!empty($a['more_output']) ? "\n..." : '')) ?></pre>
+    <?= $this->render('_output', ['line' => $a, 'start' => $start, 'outputSessions' => $outputSessions]) ?>
   <?php endif; ?>
 <?php elseif ($type === 'ssh_connection') : ?>
   <?= Html::encode((int)$a['count'] . ' connection' . ((int)$a['count'] === 1 ? '' : 's')) ?>

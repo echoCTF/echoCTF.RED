@@ -12,11 +12,18 @@ class AuditSessionSearch extends AuditSession
 {
   public $username;
   public $target_name;
+  /** @var string|null text that a command of the story holds, from the box above the grid */
+  public $command;
+  /** @var bool list the deleted sessions too when there is no status filter, not set from the request */
+  public $with_deleted = false;
+  /** @var bool list the sessions of suspended and deleted players too, not set from the request */
+  public $with_suspended = false;
 
   public function rules()
   {
     return [
       [['id', 'player_id', 'target_id'], 'integer'],
+      [['command'], 'string'],
       [['bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'score', 'casts', 'lifetime', 'bundle_version'], 'safe'],
     ];
   }
@@ -85,15 +92,21 @@ class AuditSessionSearch extends AuditSession
       's.verdict' => $this->verdict,
       's.review_status' => $this->review_status,
     ]);
-    if ($this->review_status === null || $this->review_status === '') {
+    if (!$this->with_deleted && ($this->review_status === null || $this->review_status === '')) {
       // deleted sessions are only listed when the status filter asks for them
       $query->andWhere(['<>', 's.review_status', 'deleted']);
+    }
+    if (!$this->with_suspended) {
+      AuditSession::leaveOutSuspended($query, 's.player_id', 's.story');
     }
     $query->andFilterWhere(['like', 's.bundle', $this->bundle]);
     $query->andFilterWhere(['like', 's.started_at', $this->started_at]);
     $query->andFilterWhere(['like', 's.ended_at', $this->ended_at]);
     $query->andFilterWhere(['like', 'p.username', $this->username]);
     $query->andFilterWhere(['like', 't.name', $this->target_name]);
+    if ((string)$this->command !== '') {
+      $query->andWhere(AuditSession::commandContains('s.story', $this->command));
+    }
     // a number, or an operator and a number: 5, =5, >5, >=5, <5, <=5, !=5
     $query->andFilterCompare('s.bundle_version', $this->bundle_version);
     $query->andFilterCompare('s.lifetime', $this->lifetime);

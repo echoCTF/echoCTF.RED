@@ -8,8 +8,10 @@ use yii\data\ArrayDataProvider;
 /**
  * Header filters and sort of a list of rows of an audit session that is built in memory (the
  * actions of the summary, the commands of the story). A row is an array with
- * 'what' (string), 'uids' (string[], ['-'] when none), 'uid' (the uids as shown) and, for the
- * story, 'input' (typed, pasted or unknown). The filters are dropdowns of the values the rows have.
+ * 'what' (string), 'whats' (string[], the values the filter of 'what' finds it by, when more than 'what'), 'uids' (string[], ['-'] when none), 'uid' (the uids as shown) and, for the
+ * story, 'inputs' (string[], the input types) and 'input' (the same as shown). 'handler' is the name of
+ * the shell handler that sent the line, null when it is not known.
+ * The filters are dropdowns of the values the rows have.
  */
 class AuditRowSearch extends Model
 {
@@ -43,25 +45,27 @@ class AuditRowSearch extends Model
 
   /**
    * @param array[] $rows
-   * @return string[] the values of 'what' the rows have, as dropdown items
+   * @return string[] the values of 'whats', else of 'what', the rows have, as dropdown items
    */
   public static function whatOptions(array $rows)
   {
-    return self::options($rows, 'what');
+    return self::setOptions(array_map(function ($r) {
+      return $r['whats'] ?? [$r['what']];
+    }, $rows));
   }
 
   /**
    * @param array[] $rows
-   * @return string[] the values of 'input' the rows have, as dropdown items
+   * @return string[] the input types the rows have, as dropdown items
    */
   public static function inputOptions(array $rows)
   {
-    return self::options($rows, 'input');
+    return self::setOptions(array_column($rows, 'inputs'));
   }
 
-  private static function options(array $rows, $attribute)
+  private static function setOptions(array $sets)
   {
-    $v = array_unique(array_column($rows, $attribute));
+    $v = array_unique(array_merge([], ...$sets));
     sort($v);
     return $v ? array_combine($v, $v) : [];
   }
@@ -94,8 +98,8 @@ class AuditRowSearch extends Model
     $uid = trim((string)$this->uid);
     $input = trim((string)$this->input);
     $rows = array_values(array_filter($rows, function ($r) use ($what, $uid, $input) {
-      return ($what === '' || $r['what'] === $what) && ($uid === '' || in_array($uid, $r['uids'], true))
-        && ($input === '' || ($r['input'] ?? '') === $input);
+      return ($what === '' || in_array($what, $r['whats'] ?? [$r['what']], true)) && ($uid === '' || in_array($uid, $r['uids'], true))
+        && ($input === '' || in_array($input, $r['inputs'] ?? [], true));
     }));
 
     return new ArrayDataProvider([

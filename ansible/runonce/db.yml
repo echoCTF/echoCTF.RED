@@ -28,7 +28,7 @@
 #    sshkeys:
 #      - octoprint
     users:
-      - { name: sysadmin, comment: "CTF Admin", uid: 375, password: '*' }
+      - { name: sysadmin, comment: "CTF Admin", uid: 375, password: '*************' }
     ansible_python_interpreter: /usr/local/bin/python3
     ansible_user: root
     versions:
@@ -237,6 +237,7 @@
       comment: "{{item.comment}}"
       uid: "{{item.uid}}"
       password: '{{item.password}}'
+      shell: "{{item.shell|default(omit)}}"
     with_items: "{{users}}"
 
   - name: Allow sysadmin to execute 'doas'
@@ -247,6 +248,16 @@
       mode: '0640'
       regexp: '^permit nopass keepenv sysadmin as root'
       line: 'permit nopass keepenv sysadmin as root'
+      create: yes
+
+  - name: Allow root to execute 'doas'
+    lineinfile:
+      path: /etc/doas.conf
+      owner: root
+      group: wheel
+      mode: '0640'
+      regexp: '^permit nopass keepenv root'
+      line: 'permit nopass keepenv root'
       create: yes
 
   - name: Configure PS1, HISTFILE and HISTSIZE for root and skeleton

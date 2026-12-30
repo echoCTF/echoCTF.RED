@@ -1,5 +1,9 @@
 <?php
 
+use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\models\AuditPair;
+use app\modules\frontend\models\Player;
+use app\widgets\ProfileLink;
 use yii\helpers\Html;
 use yii\helpers\Markdown;
 
@@ -24,38 +28,156 @@ $helpOf = function ($kind) use (&$help) {
   }
   return $help[$kind];
 };
-// the kind of each evidence line, in the order of the lines
-$kinds = $model->featureData['evidence_kinds'] ?? [];
+// the lines with their kind, what a percentage counts and their details, the paste line split in two
+$evidence = AuditSession::pasteSplit($model->evidenceList, $model->featureData, $model->storyData);
+$lines = $evidence['lines'];
+$kinds = $evidence['kinds'];
+$of = $evidence['of'];
+$details = $evidence['details'];
 $modals = [];
+// the lines of a group are shown together, in one closed group
+$groupOf = ['pacing_cmds' => 'pacing', 'pacing_exec' => 'pacing',
+  'paste' => 'pasting', 'polish' => 'polishing', 'polish_typed' => 'polishing'];
+$points = array_map(function ($line) {
+  return preg_match('/([+-]\d+)\s*$/', (string)$line, $m) ? (int)$m[1] : 0;
+}, $lines);
+// each line with the first line of its group, a line without a group is its own
+$group = [];
+foreach (array_keys($lines) as $i) {
+  $g = $groupOf[$kinds[$i] ?? ''] ?? null;
+  $group[$i] = $i;
+  if ($g !== null) {
+    foreach (array_keys($lines) as $j) {
+      if (($groupOf[$kinds[$j] ?? ''] ?? null) === $g) {
+        $group[$i] = $j;
+        break;
+      }
+    }
+  }
+}
+// the lines of a group where its first line is
+$order = [];
+foreach (array_keys($lines) as $i) {
+  if ($group[$i] === $i) {
+    foreach (array_keys($lines) as $j) {
+      if ($group[$j] === $i) {
+        $order[] = $j;
+      }
+    }
+  }
+}
+// strongest: by the points at the end of each line, the first line with samples is open. The lines of a
+// group stay next to each other, where the one with more points goes, that one first.
+$open = null;
+if (!empty($strongest)) {
+  $groupPoints = [];
+  foreach ($order as $i) {
+    $groupPoints[$group[$i]] = max($groupPoints[$group[$i]] ?? $points[$i], $points[$i]);
+  }
+  usort($order, function ($a, $b) use ($points, $group, $groupPoints) {
+    return [$groupPoints[$group[$b]], $group[$a], $points[$b], $a] <=> [$groupPoints[$group[$a]], $group[$b], $points[$a], $b];
+  });
+  foreach ($order as $i) {
+    if (!empty($details[$i]['items'])) {
+      $open = $i;
+      break;
+    }
+  }
+}
+// the line of each group: its name and the points of its lines added up, and for pasting the lines pasted
+$heads = $first = $last = [];
+foreach ($order as $i) {
+  $g = $groupOf[$kinds[$i] ?? ''] ?? null;
+  if ($g === null) {
+    continue;
+  }
+  $first[$g] = $first[$g] ?? $i;
+  $last[$g] = $i;
+  $heads[$g]['sum'] = ($heads[$g]['sum'] ?? 0) + $points[$i];
+  if ($g === 'pasting' && preg_match('/\((\d+) of (\d+) lines\)/', $lines[$i], $m)) {
+    $heads[$g]['n'] = ($heads[$g]['n'] ?? 0) + (int)$m[1];
+    $heads[$g]['all'] = (int)$m[2];
+  }
+}
+foreach ($heads as $g => $h) {
+  $heads[$g] = $g . (isset($h['all']) ? ' (' . $h['n'] . ' of ' . $h['all'] . ' lines)' : '') . ' ' . sprintf('%+d', $h['sum']);
+}
+// the offset and the pid of a command, as on the Commands tab
+$place = function (array $p, $withSrc) {
+  return trim(($withSrc ? $p['src'] : '') . ' +' . number_format($p['offset'], 3) . ($p['pid'] === null ? '' : ' pid ' . $p['pid']));
+};
 ?>
 <div class="pt-3">
-<?php if ($model->evidenceList) : ?>
+<?php if ($model instanceof AuditPair && ($matches = $model->writeupMatchList)) : ?>
+  <?php $authors = Player::find()->select(['username', 'id'])->where(['id' => array_column($matches, 'writeup')])->indexBy('id')->column(); ?>
+  <div class="alert alert-warning">
+    <strong>Commands found in a writeup: <?= count(array_unique(array_column($matches, 'command'))) ?></strong>
+    <table class="table table-sm table-bordered w-auto mt-2 mb-0">
+      <tr><th>Time</th><th>Command</th><th>Author</th><th>Writeup</th></tr>
+      <?php foreach ($matches as $m) : ?>
+        <tr>
+          <td class="text-nowrap">+<?= Html::encode(number_format((float)($m['t'] ?? 0), 1)) ?>s <span class="text-muted"><?= Html::encode(substr((string)($m['src'] ?? ''), 0, 8)) ?></span></td>
+          <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($m['command']) ?></code></td>
+          <td class="text-nowrap"><?= isset($authors[$m['writeup']]) ? ProfileLink::widget(['player_id' => $m['writeup'], 'username' => $authors[$m['writeup']], 'actions' => false]) : '-' ?></td>
+          <td class="text-nowrap"><?= Html::a('View writeup', ['/activity/writeup/view', 'player_id' => $m['writeup'], 'target_id' => $model->target_id], ['title' => $m['line'] ?? '']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </table>
+  </div>
+<?php endif; ?>
+<?php if ($lines) : ?>
   <ul>
-    <?php $details = $model->evidenceDetails; ?>
-    <?php foreach ($model->evidenceList as $i => $line) : ?>
+    <?php foreach ($order as $i) : $line = $lines[$i]; ?>
+      <?php $g = $groupOf[$kinds[$i] ?? ''] ?? null; ?>
+      <?php if ($g !== null && $i === $first[$g]) : ?>
+        <li><details class="mb-2"><summary><?= Html::encode($heads[$g]) ?></summary><ul>
+      <?php endif; ?>
       <li>
         <?php $h = $helpOf($kinds[$i] ?? ''); ?>
         <?php if ($h !== null) : $modals[$kinds[$i]] = $h; ?>
           <a href="#" class="text-muted me-1" data-bs-toggle="modal" data-bs-target="#evidence-help-<?= Html::encode($kinds[$i]) ?>" title="<?= Html::encode($h['tip']) ?>" aria-label="<?= Html::encode($h['title']) ?>"><i class="bi bi-question-circle"></i></a>
         <?php endif; ?>
-        <?= Html::encode($line) ?>
+        <?php
+        $text = Html::encode($line);
+        $o = $of[$i] ?? null;
+        if (is_array($o)) {
+          $text = preg_replace_callback('/\d+(?:\.\d+)?%/', function ($m) use ($o) {
+            return Html::tag('abbr', $m[0], ['title' => (int)$o['part'] . ' of ' . (int)$o['total'] . ' ' . $o['unit']]);
+          }, $text, 1);
+        }
+        ?>
+        <?= $text ?>
         <?php $d = $details[$i] ?? null; ?>
         <?php if (is_array($d) && !empty($d['items'])) : ?>
-          <details class="mb-2">
-            <summary class="text-muted">Show the <?= count($d['items']) ?><?= (int)($d['total'] ?? 0) > count($d['items']) ? ' of ' . (int)$d['total'] : '' ?> behind it<?= in_array($d['kind'] ?? '', ['pacing_cmds'], true) ? ' (as typed, tab completion and history recall are not included)' : '' ?></summary>
+          <details class="mb-2"<?= $i === $open ? ' open' : '' ?>>
+            <?php $rows = AuditSession::groupItems($d['items']);
+            $count = array_sum(array_column($rows, 'n')); ?>
+            <summary class="text-muted">Show the <?= $count ?><?= (int)($d['total'] ?? 0) > $count ? ' of ' . (int)$d['total'] : '' ?> behind it</summary>
             <table class="table table-sm table-bordered w-auto">
-              <?php foreach ($d['items'] as $it) : ?>
+              <?php foreach ($rows as $it) : ?>
                 <tr>
-                  <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)($it['t'] ?? 0), 1000000000))) ?></td>
-                  <td class="text-nowrap text-muted"><?= Html::encode(trim(substr((string)($it['src'] ?? ''), 0, 8) . ' ' . (string)($it['note'] ?? ''))) ?></td>
-                  <td class="text-nowrap"><?= Html::encode(implode(',', (array)($it['uids'] ?? [])) ?: '-') ?><?= in_array($it['uid_of'] ?? 'exec', ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
-                  <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode((string)($it['text'] ?? '')) ?></code></td>
+                  <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)$it['t'], 1000000000))) ?></td>
+                  <td class="text-nowrap"><?php
+                    $places = [];
+                    foreach ($it['places'] as $p) {
+                      if ($p['offset'] !== null) {
+                        $places[] = Html::encode($place($p, count($it['src']) > 1));
+                      }
+                    }
+                    echo count($places) > 1 ? '<details><summary>' . $places[0] . '</summary>' . implode('<br>', array_slice($places, 1)) . '</details>' : ($places[0] ?? '-');
+                  ?></td>
+                  <td class="text-nowrap text-muted"><?= Html::encode(trim(implode(' ', $it['src']) . ' ' . $it['note'])) ?></td>
+                  <td class="text-nowrap"><?= Html::encode(implode(',', $it['uids']) ?: '-') ?><?= in_array($it['uid_of'], ['input', 'output'], true) ? ' <span class="text-muted small">' . Html::encode($it['uid_of']) . '</span>' : '' ?></td>
+                  <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($it['text']) ?></code><?= $it['n'] > 1 ? ' <span class="text-muted text-nowrap">(repeated ' . $it['n'] . ' times)</span>' : '' ?></td>
                 </tr>
               <?php endforeach; ?>
             </table>
           </details>
         <?php endif; ?>
       </li>
+      <?php if ($g !== null && $i === $last[$g]) : ?>
+        </ul></details></li>
+      <?php endif; ?>
     <?php endforeach; ?>
   </ul>
 <?php else : ?>

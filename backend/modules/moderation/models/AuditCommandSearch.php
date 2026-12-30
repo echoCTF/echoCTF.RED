@@ -20,10 +20,15 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string the bundle of a pair, its commands are listed one bundle after the other */
   public $bundle;
-  /** @var string '1' leaves the healthcheck rows out of the list */
-  public $hide_healthcheck;
-  /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis */
-  public $hide_ignored;
+  /** @var string '1' leaves the healthcheck rows out of the list, the default */
+  public $hide_healthcheck = '1';
+  /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis, the default */
+  public $hide_ignored = '1';
+  /** @var string '1' leaves out the programs the analysis does not count, the default */
+  public $hide_not_analyzed = '1';
+  /** @var array the time in ns from which the analysis counts the programs of each bundle ('' for a session),
+   *   features.exec.counted_from */
+  public $countedFrom = [];
   /** @var array[] the entries of AuditTargetIgnore::forTarget(), for hide_ignored */
   public $ignoreEntries = [];
   /** @var int AuditTargetIgnore::startMs(), for hide_ignored */
@@ -36,7 +41,7 @@ class AuditCommandSearch extends Model
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_ignored', 'guess_pipelines'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_ignored', 'hide_not_analyzed', 'guess_pipelines'], 'safe'],
     ];
   }
 
@@ -95,6 +100,14 @@ class AuditCommandSearch extends Model
       $ignored = AuditTargetIgnore::ignoredRows($rows, $this->ignoreEntries, $this->ignoreStartMs);
       $rows = array_values(array_filter($rows, function ($r) use ($ignored) {
         return !isset($ignored[$r['n']]);
+      }));
+    }
+    // after the ignore list, which follows a process tree from its first program
+    if ($this->hide_not_analyzed === '1') {
+      $from = $this->countedFrom;
+      $rows = array_values(array_filter($rows, function ($r) use ($from) {
+        $t = $from[$r['bundle'] ?? ''] ?? null;
+        return $t === null || $r['t'] >= $t / 1e9;
       }));
     }
     if ($this->guess_pipelines !== '1') {

@@ -12,6 +12,7 @@ use Yii;
  * runs the external tools; the web interface only reads files.
  *
  * Bundle files are exec.jsonl(.gz), io.jsonl(.gz), chain.log and meta.json.
+ * The files of the cache directory are gzipped by the import: <name>.gz.
  * Record timestamps are nanoseconds since the epoch.
  */
 class AuditBundle
@@ -21,6 +22,8 @@ class AuditBundle
   const DEFAULT_PYTHON = 'python3';
   /** @var string directory next to the bundles that holds the converted replay files */
   const CACHE_DIR = '.cache';
+  /** @var string directory next to the bundles that holds the archived bundles, see audit/archive */
+  const ARCHIVE_DIR = '.archive';
   const NS = 1000000000;
   /** @var string[] artifact kinds a moderator can replay in the browser: the
    * interactive ttys and the network streams. The remaining kinds (pipe,
@@ -74,6 +77,94 @@ class AuditBundle
   }
 
   /**
+   * @return string|null the path of a file of a cache directory: name, or name.gz when there is no plain
+   *   name, null when there is neither
+   */
+  public static function cacheFile($dir, $name)
+  {
+    foreach ([$name, $name . '.gz'] as $n) {
+      if (is_file($dir . '/' . $n)) {
+        return $dir . '/' . $n;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @return string|null the content of a file of a cache directory, unpacked, null when there is none
+   */
+  public static function cacheContent($dir, $name)
+  {
+    $f = self::cacheFile($dir, $name);
+    $s = $f === null ? false : file_get_contents($f);
+    if ($s !== false && substr($f, -3) === '.gz') {
+      $s = gzdecode($s);
+    }
+    return $s === false ? null : $s;
+  }
+
+  /**
+   * @return string[] the names of the files of a cache directory, without .gz
+   */
+  public static function cacheNames($dir)
+  {
+    $names = [];
+    foreach (is_dir($dir) ? scandir($dir) : [] as $n) {
+      if (is_file($dir . '/' . $n)) {
+        $names[preg_replace('/\.gz$/D', '', $n)] = true;
+      }
+    }
+    return array_keys($names);
+  }
+
+  /**
+   * Gzip the files of a cache directory: each name becomes name.gz, replacing an older one, and the plain
+   * file is removed.
+   * @return int|false how many files were gzipped, false on an error (message in $error)
+   */
+  public static function gzipDir($dir, &$error = null)
+  {
+    $count = 0;
+    foreach (is_dir($dir) ? scandir($dir) : [] as $n) {
+      $file = $dir . '/' . $n;
+      if (preg_match('/\.gz(\.tmp)?$/D', $n) || !is_file($file)) {
+        continue;
+      }
+      // written aside and renamed, so a .gz is never half written
+      $tmp = $file . '.gz.tmp';
+      $in = fopen($file, 'rb');
+      $out = gzopen($tmp, 'wb6');
+      $ok = $in !== false && $out !== false;
+      while ($ok && !feof($in)) {
+        $chunk = fread($in, 1048576);
+        $ok = $chunk !== false && ($chunk === '' || gzwrite($out, $chunk) !== false);
+      }
+      if ($in !== false) {
+        fclose($in);
+      }
+      if ($out !== false) {
+        $ok = gzclose($out) && $ok;
+      }
+      if (!$ok || !rename($tmp, $file . '.gz') || !unlink($file)) {
+        @unlink($tmp);
+        $error = "cannot gzip $file";
+        return false;
+      }
+      $count++;
+    }
+    return $count;
+  }
+
+  /**
+   * gzipDir() of the cache directory of a bundle, as seen by the console.
+   * @return int|false
+   */
+  public static function gzipCache($bundle, &$error = null)
+  {
+    return self::gzipDir(self::cacheDir($bundle), $error);
+  }
+
+  /**
    * Bundle directory names are single path components made of safe characters.
    */
   public static function validBundleName($name)
@@ -121,11 +212,8 @@ class AuditBundle
   public static function castCount($bundle, $chroot = true)
   {
     $cache = $chroot ? self::chrootCacheDir($bundle) : self::cacheDir($bundle);
-    if (!is_dir($cache)) {
-      return 0;
-    }
     $count = 0;
-    foreach (scandir($cache) as $n) {
+    foreach (self::cacheNames($cache) as $n) {
       if (self::validArtifactName($n) && substr($n, -5) === '.cast' && self::playableArtifact($n)) {
         $count++;
       }
@@ -134,12 +222,42 @@ class AuditBundle
   }
 
   /**
+   * The directory of a bundle: in the bundles directory, else in the archive, else where a new one would be.
+   * @param bool $chroot the path as seen by the moderator interface, else by the console
+   */
+  public static function bundleDir($bundle, $chroot = false)
+  {
+    $root = $chroot ? self::chrootPath() : self::path();
+    foreach ([$root . '/' . $bundle, $root . '/' . self::ARCHIVE_DIR . '/' . $bundle] as $dir) {
+      if (is_dir($dir)) {
+        return $dir;
+      }
+    }
+    return $root . '/' . $bundle;
+  }
+
+  /**
    * @return string[] bundle directory names under the console path
    */
   public static function bundles()
   {
+    return self::bundlesIn(self::path());
+  }
+
+  /**
+   * @return string[] bundle directory names in the archive, see audit/archive
+   */
+  public static function archivedBundles()
+  {
+    return self::bundlesIn(self::path() . '/' . self::ARCHIVE_DIR);
+  }
+
+  /**
+   * @return string[] bundle directory names in a directory
+   */
+  private static function bundlesIn($root)
+  {
     $out = [];
-    $root = self::path();
     if (!is_dir($root)) {
       return $out;
     }
@@ -205,6 +323,249 @@ class AuditBundle
     }
   }
 
+  /** @var int the most bytes of output lineOutput() reads */
+  const OUTPUT_MAX = 1048576;
+  /** channel of a line => the kinds of its input and of its output, tcp was named sock before bundle version 3 */
+  const LINE_KINDS = [
+    'tty' => [['tty_in'], ['tty_out']],
+    'tcp_in' => [['tcp_in', 'sock_in'], ['tcp_out', 'sock_out']],
+    'unix_in' => [['unix_in'], ['unix_out']],
+    'udp_in' => [['udp_in'], ['udp_out']],
+    'pipe_in' => [['pipe_in'], ['pipe_out']],
+  ];
+
+  /**
+   * All the output of a line of the story or the summary, they keep only its first lines: what its stream
+   * printed until the next line was entered on it. The prompt of the next line is left out when it is the
+   * same as the one of this line.
+   * @param string $dir the bundle directory
+   * @param string $chan the channel of the line
+   * @param int $t the time of the line in ns, exact to a millisecond like the ones of $lines
+   * @param string $first the first lines of its output, more than one line can have that time
+   * @param int[] $lines the times of all the lines of the channel
+   * @return string|null null when no line of that time has an output with those first lines
+   */
+  public static function lineOutput($dir, $chan, $t, $first, array $lines)
+  {
+    if (!isset(self::LINE_KINDS[$chan])) {
+      return null;
+    }
+    list($inKinds, $outKinds) = self::LINE_KINDS[$chan];
+    // the streams where something was entered at that time, a web request is not a line
+    $streams = [];
+    foreach (self::records($dir, 'io.jsonl') as $r) {
+      if (isset($r['t']) && abs($r['t'] - $t) <= 1000000 && in_array($r['kind'] ?? '', $inKinds, true)) {
+        $data = base64_decode($r['data'] ?? '');
+        if (strpbrk($data, "\r\n") !== false && !preg_match('#^[A-Z]+ \S+ HTTP/#', $data)) {
+          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'line' => '', 'left' => '', 'prompt' => null,
+            'keys' => '', 'entered' => [], 'end' => null, 'tty' => $chan === 'tty'];
+        }
+      }
+    }
+    // what they printed, and what was entered on them until the first line after that time
+    foreach ($streams ? self::records($dir, 'io.jsonl') : [] as $r) {
+      $aux = $r['aux'] ?? 0;
+      if (!isset($r['t'], $streams[$aux]) || ($streams[$aux]['end'] !== null && $r['t'] > $streams[$aux]['end'])) {
+        continue;
+      }
+      $s = &$streams[$aux];
+      if (in_array($r['kind'] ?? '', $outKinds, true)) {
+        $data = base64_decode($r['data'] ?? '');
+        $s['line'] = substr(strrchr("\n" . $s['line'] . $data, "\n"), 1, 4096);
+        if ($r['t'] < $t - 1000000) {
+          $s['before'] = substr($s['before'] . $data, -16384);
+        } elseif ($s['size'] <= self::OUTPUT_MAX) {
+          $s['size'] += strlen($data);
+          $s['out'][] = ['t' => $r['t'], 'data' => $data];
+        }
+      } elseif (in_array($r['kind'] ?? '', $inKinds, true)) {
+        if ($s['keys'] === '') {
+          // the first key of a line, what is shown on its left ends with the prompt. The first one of the
+          // stream is only the prompt, a later one can have the end of an output before it
+          $s['left'] = self::plainText($s['line']);
+          if ($s['prompt'] === null && preg_match('/[#$%] $/D', $s['left'])) {
+            $s['prompt'] = $s['left'];
+          }
+        }
+        $entered = explode("\n", $s['keys'] . str_replace(["\r\n", "\r"], "\n", base64_decode($r['data'] ?? '')));
+        // what comes after the last Enter, more than this is not a line
+        $s['keys'] = substr(array_pop($entered), -65536);
+        // the last line that is not empty
+        $entered = array_filter($entered, function ($e) {
+          return trim($e) !== '';
+        });
+        $keys = (string)end($entered);
+        if (trim($keys) !== '' && $r['t'] >= $t - 1000000 && self::isLine($r['t'], $lines)) {
+          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left']];
+          $s['end'] = $r['t'] > $t + 1000000 ? $r['t'] : null;
+        }
+      }
+      unset($s);
+    }
+    foreach ($streams as $s) {
+      foreach ($s['entered'] as $i => $line) {
+        if (abs($line['t'] - $t) <= 1000000) {
+          list($text, $all) = self::outputBetween($s, $line, $s['entered'][$i + 1] ?? null);
+          if (self::hasLines($all, $first)) {
+            return $text;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param int $t
+   * @param int[] $lines
+   * @return bool true when a line has that time, the times of the lines are exact to a millisecond
+   */
+  private static function isLine($t, array $lines)
+  {
+    foreach ($lines as $line) {
+      if (abs($line - $t) <= 1000000) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * @param array $stream a stream of lineOutput()
+   * @param array $line the t and the keys of a line entered on it
+   * @param array|null $next the same of the next line, null for the last one
+   * @return string[] the output, and all that was printed: with the echo of the line and the next prompt
+   */
+  private static function outputBetween(array $stream, array $line, $next)
+  {
+    $before = $stream['before'];
+    $out = [];
+    foreach ($stream['out'] as $r) {
+      if ($r['t'] <= $line['t']) {
+        $before .= $r['data'];
+      } elseif ($next === null || $r['t'] <= $next['t']) {
+        $out[] = $r;
+      }
+    }
+    usort($out, function ($a, $b) {
+      return $a['t'] <=> $b['t'];
+    });
+    $out = implode('', array_column($out, 'data'));
+    $cut = strlen($out) > self::OUTPUT_MAX;
+    // bash marks where its prompt starts, what comes after it in the last line is the prompt and the next line
+    $marked = $next === null || $cut ? false : strrpos($out, "\x1b[?2004h");
+    $marked = $marked !== false && strpos($out, "\n", $marked) === false;
+    $all = self::plainText(substr($out, 0, self::OUTPUT_MAX));
+    $keys = self::plainText($line['keys']);
+    // a paste waits for Enter with its lines highlighted, the shell sends this mark when it takes them
+    if ($stream['tty'] && preg_match('/\A(?:(?:[\r\n ]|\x1b\[\d*[CK])*\x1b\[7m[^\x1b]*\x1b\[27m)+/', $out, $m)
+      && strpos(self::bare(self::plainText($m[0])), self::bare($keys)) !== false) {
+      $out = (string)strstr($out, "\x1b[?2004l");
+    }
+    $text = self::plainText(substr($out, 0, self::OUTPUT_MAX));
+
+    $shown = explode("\n", self::plainText(substr($before, -16384)));
+
+    // a shell can draw a pasted text again after its Enter, it moves the cursor back first
+    $redrawn = $stream['tty'] && preg_match('/\A(?:\x08|\r?\x1b\[\d*[ACD])/', $out) ? self::redrawn($shown, $text) : 0;
+    $text = substr($text, $redrawn);
+    // the last keys of the line can be echoed after it
+    $echo = $redrawn ? '' : (string)strstr($text, "\n", true);
+    if ($echo !== '' && substr($keys, -strlen($echo)) === $echo) {
+      $rest = substr($keys, 0, -strlen($echo));
+      if ($rest === '' || substr(end($shown), -strlen($rest)) === $rest) {
+        $text = substr($text, strlen($echo));
+      }
+    }
+    if ($marked) {
+      $text = substr($text, 0, strlen($text) - strlen(self::plainText(substr($out, strrpos($out, "\x1b[?2004h")))));
+    } elseif ($next !== null && !$cut) {
+      $start = (int)strrpos("\n" . $text, "\n");
+      $text = substr($text, 0, $start + self::promptAt(substr($text, $start), $next['left'], (string)$stream['prompt'], self::plainText($next['keys'])));
+    }
+    // without the empty lines around it, the first line keeps its indent
+    $text = rtrim(substr($text, (int)strrpos("\n" . substr($text, 0, strspn($text, " \t\n")), "\n")));
+    return [$cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text, $all];
+  }
+
+  /**
+   * @param string[] $shown the last lines of the terminal before the Enter of a line
+   * @param string $text what it printed after it
+   * @return int how much of the start of the text is the end of what was shown, drawn again
+   */
+  private static function redrawn(array $shown, $text)
+  {
+    $shown = self::bare(implode('', $shown));
+    $drawn = '';
+    for ($end = 0; ($n = strpos($text, "\n", $end)) !== false && strlen($drawn) <= strlen($shown); $end = $n + 1) {
+      $drawn .= self::bare(substr($text, $end, $n - $end));
+      if ($drawn !== '' && substr($shown, -strlen($drawn)) === $drawn) {
+        return $n;
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * @param string $last the last line of an output
+   * @param string $left what was shown on the left of the first key of the next line: the prompt, after the
+   *   end of the output when that has no new line
+   * @param string $prompt the first prompt of the stream
+   * @param string $keys the next line
+   * @return int where the prompt starts in $last, its length when that is not certain
+   */
+  private static function promptAt($last, $left, $prompt, $keys)
+  {
+    if ($prompt === '' || $left === '' || strncmp($last, $left, strlen($left)) !== 0) {
+      return $prompt !== '' && strncmp($last, $prompt, strlen($prompt)) === 0 && strpos($keys, substr($last, strlen($prompt))) === 0 ? 0 : strlen($last);
+    }
+    // the same user and host, also in another directory
+    if (preg_match('/^\S+@\S+?:/', $prompt, $m)) {
+      $at = strrpos($left, $m[0]);
+      return $at === false ? strlen($last) : $at;
+    }
+    $at = strlen($left) - strlen($prompt);
+    // "$ " is also the end of longer prompts
+    return $at >= 0 && substr($left, $at) === $prompt && !preg_match('/@\S+:\S*$/', substr($left, 0, $at)) ? $at : strlen($last);
+  }
+
+  /**
+   * @return string the text without its spaces
+   */
+  private static function bare($s)
+  {
+    return preg_replace('/\s+/', '', $s);
+  }
+
+  /**
+   * @param string $first lines of the story or the summary, without their spaces around, a long one is cut
+   * @return bool true when the text has the lines in that order
+   */
+  private static function hasLines($text, $first)
+  {
+    // only the printable ASCII is compared, bytes that are not text are not written the same way in both
+    $lines = explode("\n", preg_replace('/[^\x21-\x7e\n]/', '', $text));
+    $at = 0;
+    foreach (explode("\n", preg_replace('/[^\x21-\x7e\n]/', '', $first)) as $want) {
+      while ($at < count($lines) && strncmp($lines[$at], $want, strlen($want)) !== 0) {
+        $at++;
+      }
+      if ($at++ >= count($lines)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * @return string terminal output as text: no escape sequences and no control characters
+   */
+  private static function plainText($s)
+  {
+    $s = preg_replace('/\x1b(?:\[[0-?]*[ -\/]*[@-~]|\][^\x07\x1b]*+(?:\x07|\x1b\\\\)|[()][A-Za-z0-9]|O.|[^\n])/', '', $s);
+    return preg_replace('/[\x00-\x08\x0b-\x1f\x7f]/', '', mb_scrub($s, 'UTF-8'));
+  }
+
   /**
    * @return array [first, last] record time as unix seconds, [null, null] without records
    */
@@ -237,11 +598,13 @@ class AuditBundle
    */
   public static function timelineList($file)
   {
-    if (!is_file($file) || ($fh = fopen($file, 'rb')) === false) {
+    // plain or gzipped, gzopen() reads both
+    $file = self::cacheFile(dirname($file), basename($file));
+    if ($file === null || ($fh = gzopen($file, 'rb')) === false) {
       return null;
     }
     $rows = [];
-    while (($line = fgets($fh)) !== false) {
+    while (($line = gzgets($fh)) !== false) {
       $j = json_decode(trim($line), true);
       if (!is_array($j) || !isset($j['t'])) {
         continue;
@@ -258,7 +621,7 @@ class AuditBundle
         'text' => (string)($j['text'] ?? ''),
       ];
     }
-    fclose($fh);
+    gzclose($fh);
     return $rows;
   }
 
@@ -630,13 +993,107 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('analyze.py'), '--json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     $j = json_decode($out, true);
     if ($rc !== 0 || !is_array($j) || !isset($j[0]['score'])) {
       $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
       return null;
     }
     return $j[0];
+  }
+
+  /**
+   * compare.py over the bundles of many players and targets.
+   * @param array[] $sessions one per bundle: ['bundle' => string, 'player' => int, 'target' => int, 'ignore' => array[], 'start_ms' => int],
+   *   ignore as for analyze()
+   * @return array|null the matches, null on failure (message in $error)
+   */
+  public static function compare(array $sessions, &$error = null)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $rows = [];
+    foreach ($sessions as $s) {
+      $dir = self::bundleDir($s['bundle']);
+      if (is_dir($dir)) {
+        $rows[] = ['dir' => $dir, 'ignore' => array_map([self::class, 'ignoreRule'], $s['ignore'])] + $s;
+      }
+    }
+    // without one bundle directory nothing can be compared, and every unreviewed match would be removed
+    if ($sessions && !$rows) {
+      $error = 'no bundle directory found under ' . self::path();
+      return null;
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-compare-');
+    if ($file === false || file_put_contents($file, json_encode($rows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
+      $error = 'cannot write the input file';
+      return null;
+    }
+    try {
+      chmod($file, 0600);
+      $rc = self::run([self::python(), self::tool('compare.py'), '--json', '--input', $file], $out, $err, 3600);
+    } finally {
+      @unlink($file);
+    }
+    $j = json_decode($out, true);
+    if ($rc !== 0 || !isset($j['matches']) || !is_array($j['matches'])) {
+      $error = trim($err) !== '' ? trim($err) : 'compare exited ' . $rc;
+      return null;
+    }
+    return $j['matches'];
+  }
+
+  /**
+   * Score stored features again with the points of now, without the bundles.
+   * @param string[] $features id => the JSON of the features of a session or a pair
+   * @return array[]|null id => ['score', 'verdict', 'evidence', 'features' => what goes with the evidence lines], or
+   *   null for features the analyzer cannot score again; null on failure (message in $error)
+   */
+  public static function rescore(array $features, &$error = null)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $rows = [];
+    foreach ($features as $id => $json) {
+      $rows[] = '{"id":' . (int)$id . ',"features":' . $json . '}';
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-rescore-');
+    if ($file === false || file_put_contents($file, '[' . implode(',', $rows) . ']') === false) {
+      $error = 'cannot write the input file';
+      return null;
+    }
+    try {
+      chmod($file, 0600);
+      $rc = self::run([self::python(), self::tool('analyze.py'), '--rescore', $file], $out, $err);
+    } finally {
+      @unlink($file);
+    }
+    $j = json_decode($out, true);
+    if ($rc !== 0 || !is_array($j)) {
+      $error = trim($err) !== '' ? trim($err) : 'analyze exited ' . $rc;
+      return null;
+    }
+    return array_column($j, 'result', 'id');
+  }
+
+  /**
+   * @param array $entry an entry of the ignore list of a target
+   * @return array the entry as the ctf-audit tools read it
+   */
+  private static function ignoreRule(array $entry)
+  {
+    $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+    if (($entry['exe'] ?? '') !== '') {
+      $rule['exe'] = $entry['exe'];
+    }
+    if (($entry['uid'] ?? null) !== null) {
+      $rule['uid'] = (int)$entry['uid'];
+    }
+    return $rule;
   }
 
   /**
@@ -650,17 +1107,7 @@ class AuditBundle
     if (!$ignore) {
       return null;
     }
-    $rules = [];
-    foreach ($ignore as $entry) {
-      $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
-      if (($entry['exe'] ?? '') !== '') {
-        $rule['exe'] = $entry['exe'];
-      }
-      if (($entry['uid'] ?? null) !== null) {
-        $rule['uid'] = (int)$entry['uid'];
-      }
-      $rules[] = $rule;
-    }
+    $rules = array_map([self::class, 'ignoreRule'], $ignore);
     $file = tempnam(sys_get_temp_dir(), 'audit-ignore-');
     if ($file === false || file_put_contents($file, json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
       return false;
@@ -740,7 +1187,7 @@ class AuditBundle
       $error = 'audit_tools_path is not set';
       return null;
     }
-    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+    $rc = self::runWithIgnore([self::python(), self::tool('story.py'), '--json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     if ($rc !== 0 || !is_array(json_decode($out, true))) {
       $error = trim($err) !== '' ? trim($err) : 'story exited ' . $rc;
       return null;
@@ -772,7 +1219,7 @@ class AuditBundle
       return false;
     }
     try {
-      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::path() . '/' . $bundle], $out, $err);
+      $rc = self::runWithIgnore([self::python(), self::tool('summary.py'), '--flags-file', $flags, '-o', $dir . '/summary.json'], $ignore, $startMs, [self::bundleDir($bundle)], $out, $err);
     } finally {
       @unlink($flags);
     }
@@ -808,7 +1255,7 @@ class AuditBundle
     }
     $paths = [];
     foreach ($bundles as $bundle) {
-      $paths[] = self::path() . '/' . $bundle;
+      $paths[] = self::bundleDir($bundle);
     }
     $rc = self::runWithIgnore(array_merge([self::python(), self::tool($script), '--merge'], $options), $ignore, $startMs, $paths, $out, $err);
     if ($rc !== 0) {
@@ -875,11 +1322,11 @@ class AuditBundle
    */
   public static function summaryData($bundle)
   {
-    $f = self::chrootCacheDir($bundle) . '/summary.json';
-    if (!is_file($f)) {
+    $s = self::cacheContent(self::chrootCacheDir($bundle), 'summary.json');
+    if ($s === null) {
       return null;
     }
-    $j = json_decode((string)file_get_contents($f), true);
+    $j = json_decode($s, true);
     return is_array($j) ? $j : null;
   }
 
@@ -898,7 +1345,7 @@ class AuditBundle
       $output = "cannot create $dir";
       return false;
     }
-    $rc = self::run([self::python(), self::tool('convert.py'), self::path() . '/' . $bundle, '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
+    $rc = self::run([self::python(), self::tool('convert.py'), self::bundleDir($bundle), '-o', $dir, '--execve-markers', '--pure-output'], $out, $err);
     $output = trim($out . "\n" . $err);
     return $rc === 0;
   }
