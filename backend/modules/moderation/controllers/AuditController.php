@@ -822,7 +822,7 @@ class AuditController extends \app\components\BaseController
     $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id];
     $op = (string)$req->post('op');
     list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
-    if (!(($name === 'set-deleted' || $name === 'delete') && $value === null)
+    if (!(($name === 'set-deleted' || $name === 'delete' || $name === 'reanalyze') && $value === null)
       && !($name === 'verdict' && isset(AuditSession::VERDICTS[$value]))
       && !($name === 'status' && isset(AuditSession::REVIEW_STATUSES[$value]))) {
       Yii::$app->session->setFlash('error', 'Choose an operation.');
@@ -845,6 +845,8 @@ class AuditController extends \app\components\BaseController
           }
         } elseif ($name === 'set-deleted') {
           AuditSession::updateAll(['review_status' => 'deleted'], ['id' => $chunk]);
+        } elseif ($name === 'reanalyze') {
+          AuditSession::updateAll(['reanalyze' => 1], ['id' => $chunk]);
         } elseif ($name === 'verdict') {
           AuditSession::updateAll(['verdict' => $value], ['id' => $chunk]);
         } else {
@@ -867,7 +869,7 @@ class AuditController extends \app\components\BaseController
       Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
       return $this->redirect($back);
     }
-    Yii::$app->session->setFlash('success', count($ids) . ' session(s) updated.');
+    Yii::$app->session->setFlash('success', count($ids) . ($name === 'reanalyze' ? ' session(s) queued, the next import analyzes them again.' : ' session(s) updated.'));
     return $this->redirect($back);
   }
 

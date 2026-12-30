@@ -35,4 +35,5 @@ Row buttons:
 The buttons in the header of the action column apply to all the sessions matching the filters, not only to the page you see, and ask for a confirmation with the number of sessions:
 1. set the review status, `Deleted` sets the sessions as deleted
 2. set the verdict
-3. delete from the database. It is refused when the filters match all the sessions
+3. re-analyze: the sessions are queued and the next `audit/import` analyzes them again, with the current points and ignore list. They keep their player, target and review status, a verdict set by hand is replaced
+4. delete from the database. It is refused when the filters match all the sessions

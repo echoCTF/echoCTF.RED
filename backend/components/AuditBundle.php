@@ -760,6 +760,65 @@ class AuditBundle
   }
 
   /**
+   * compare.py over the bundles of many players and targets.
+   * @param array[] $sessions one per bundle: ['bundle' => string, 'player' => int, 'target' => int, 'ignore' => array[], 'start_ms' => int],
+   *   ignore as for analyze()
+   * @return array|null the matches, null on failure (message in $error)
+   */
+  public static function compare(array $sessions, &$error = null)
+  {
+    if (self::toolsPath() === '') {
+      $error = 'audit_tools_path is not set';
+      return null;
+    }
+    $rows = [];
+    foreach ($sessions as $s) {
+      $dir = self::bundleDir($s['bundle']);
+      if (is_dir($dir)) {
+        $rows[] = ['dir' => $dir, 'ignore' => array_map([self::class, 'ignoreRule'], $s['ignore'])] + $s;
+      }
+    }
+    // without one bundle directory nothing can be compared, and every unreviewed match would be removed
+    if ($sessions && !$rows) {
+      $error = 'no bundle directory found under ' . self::path();
+      return null;
+    }
+    $file = tempnam(sys_get_temp_dir(), 'audit-compare-');
+    if ($file === false || file_put_contents($file, json_encode($rows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
+      $error = 'cannot write the input file';
+      return null;
+    }
+    try {
+      chmod($file, 0600);
+      $rc = self::run([self::python(), self::tool('compare.py'), '--json', '--input', $file], $out, $err, 3600);
+    } finally {
+      @unlink($file);
+    }
+    $j = json_decode($out, true);
+    if ($rc !== 0 || !isset($j['matches']) || !is_array($j['matches'])) {
+      $error = trim($err) !== '' ? trim($err) : 'compare exited ' . $rc;
+      return null;
+    }
+    return $j['matches'];
+  }
+
+  /**
+   * @param array $entry an entry of the ignore list of a target
+   * @return array the entry as the ctf-audit tools read it
+   */
+  private static function ignoreRule(array $entry)
+  {
+    $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
+    if (($entry['exe'] ?? '') !== '') {
+      $rule['exe'] = $entry['exe'];
+    }
+    if (($entry['uid'] ?? null) !== null) {
+      $rule['uid'] = (int)$entry['uid'];
+    }
+    return $rule;
+  }
+
+  /**
    * The ignore list goes in a file of its own, a JSON array for --ignore-file. A list of many targets
    * and entries does not fit on a command line (ARG_MAX), and the file has no such limit.
    * @param array[] $ignore the ignore list of the target, ['command' => string, 'tree' => bool, 'regex' => bool, 'exe' => string, 'uid' => int|null] each
@@ -770,17 +829,7 @@ class AuditBundle
     if (!$ignore) {
       return null;
     }
-    $rules = [];
-    foreach ($ignore as $entry) {
-      $rule = ['command' => $entry['command'], 'regex' => !empty($entry['regex']), 'tree' => !empty($entry['tree'])];
-      if (($entry['exe'] ?? '') !== '') {
-        $rule['exe'] = $entry['exe'];
-      }
-      if (($entry['uid'] ?? null) !== null) {
-        $rule['uid'] = (int)$entry['uid'];
-      }
-      $rules[] = $rule;
-    }
+    $rules = array_map([self::class, 'ignoreRule'], $ignore);
     $file = tempnam(sys_get_temp_dir(), 'audit-ignore-');
     if ($file === false || file_put_contents($file, json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
       return false;

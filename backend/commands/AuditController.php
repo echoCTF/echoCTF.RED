@@ -8,6 +8,7 @@ use yii\console\ExitCode;
 use yii\db\Expression;
 use yii\db\Query;
 use app\components\AuditBundle;
+use app\modules\moderation\models\AuditMatch;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditTargetIgnore;
@@ -18,7 +19,8 @@ use app\modules\moderation\models\AuditTargetIgnore;
  * The bundles are synced onto the moderator server by rsync. audit/import adds the
  * ones that have no audit_session row yet, analyzes them and converts them for the
  * replay in the moderator interface. The sessions of one player on one target are then
- * merged and analyzed as one (audit_pair). Meant to run from cron.
+ * merged and analyzed as one (audit_pair). audit/compare looks at all of them together
+ * (audit_match). Meant to run from cron.
  */
 class AuditController extends Controller
 {
@@ -115,6 +117,39 @@ class AuditController extends Controller
   }
 
   /**
+   * Compare the imported sessions of all players and keep the matches in audit_match, see AuditMatch::sync().
+   */
+  public function actionCompare()
+  {
+    $sessions = $ignore = [];
+    $query = AuditSession::find()->select(['bundle', 'player_id', 'target_id'])
+      ->where(['not', ['player_id' => null]])->andWhere(['not', ['target_id' => null]])->andWhere(['not', ['analyzed_at' => null]])
+      ->andWhere(['<>', 'review_status', 'deleted'])->orderBy(['id' => SORT_ASC])->asArray();
+    foreach ($query->all() as $s) {
+      $targetId = (int)$s['target_id'];
+      $ignore[$targetId] = $ignore[$targetId] ?? [AuditTargetIgnore::forTarget($targetId), AuditTargetIgnore::startMs($targetId)];
+      $sessions[] = ['bundle' => $s['bundle'], 'player' => (int)$s['player_id'], 'target' => $targetId,
+        'ignore' => $ignore[$targetId][0], 'start_ms' => (int)$ignore[$targetId][1]];
+    }
+    $matches = AuditBundle::compare($sessions, $error);
+    if ($matches === null) {
+      $this->stderr("compare failed: $error\n");
+      return ExitCode::UNSPECIFIED_ERROR;
+    }
+    $trans = AuditMatch::getDb()->beginTransaction();
+    try {
+      $stats = AuditMatch::sync($matches);
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      throw $e;
+    }
+    $this->stdout(sprintf("sessions=%d matches=%d new=%d changed=%d reopened=%d removed=%d\n",
+      count($sessions), count($matches), $stats['new'], $stats['changed'], $stats['reopened'], $stats['removed']));
+    return ExitCode::OK;
+  }
+
+  /**
    * Write the evidence types of the merged sessions already imported again, without importing anything.
    */
   public function actionEvidenceTypes()
@@ -177,6 +212,9 @@ class AuditController extends Controller
     if ($this->force || $this->bundle !== '') {
       $names = array_values(array_unique(array_merge($names, AuditBundle::archivedBundles())));
     }
+    // the sessions queued in the moderator interface, archived ones included
+    $queued = array_fill_keys(AuditSession::find()->select('bundle')->where(['reanalyze' => 1])->column(), true);
+    $names = array_values(array_unique(array_merge($names, array_map('strval', array_keys($queued)))));
     foreach ($names as $name) {
       if ($this->bundle !== '' && $name !== $this->bundle) {
         continue;
@@ -186,13 +224,20 @@ class AuditController extends Controller
         continue;
       }
       $session = AuditSession::findOne(['bundle' => $name]);
-      if ($session !== null && $session->analyzed_at !== null && !$this->force) {
+      $again = $session !== null && isset($queued[$name]);
+      if ($session !== null && $session->analyzed_at !== null && !$this->force && !$again) {
         $stats['skipped']++;
         continue;
       }
       $dir = AuditBundle::bundleDir($name);
       $meta = AuditBundle::meta($dir);
       if ($meta === null) {
+        if ($again) {
+          $session->updateAttributes(['reanalyze' => 0]);
+          $this->stderr("$name: no bundle files, not analyzed again\n");
+          $stats['failed']++;
+          continue;
+        }
         $this->stdout("$name: no meta.json yet, still recording\n");
         $stats['live']++;
         continue;
@@ -200,7 +245,12 @@ class AuditController extends Controller
 
       $playerId = $this->existingId('player', $meta['player_id'] ?? null);
       $targetId = $this->existingId('target', $meta['target_id'] ?? null);
-      if (!$this->incomplete && ($playerId === null || $targetId === null)) {
+      // a queued session keeps its player and target, a moderator may have attached them
+      if ($again) {
+        $playerId = $session->player_id ?? $playerId;
+        $targetId = $session->target_id ?? $targetId;
+      }
+      if (!$this->incomplete && !$again && ($playerId === null || $targetId === null)) {
         $this->stdout("$name: no player or no target, not imported (use --incomplete=1)\n");
         $stats['incomplete']++;
         continue;
@@ -215,6 +265,9 @@ class AuditController extends Controller
       $session->bundle_version = isset($meta['bundle_version']) && ctype_digit((string)$meta['bundle_version']) ? (int)$meta['bundle_version'] : 1;
       $session->player_id = $playerId;
       $session->target_id = $targetId;
+      if ($again) {
+        $session->reanalyze = 0;
+      }
       list($from, $to) = AuditBundle::timeRange($dir);
       $session->started_at = $from === null ? null : date('Y-m-d H:i:s', (int)$from);
       $session->ended_at = $to === null ? null : date('Y-m-d H:i:s', (int)$to);

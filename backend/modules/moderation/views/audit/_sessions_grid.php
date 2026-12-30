@@ -36,6 +36,16 @@ if ($searchModel !== null) {
   };
   $header = $massOp('bi-clipboard-check-fill', 'Set review status', 'status', AuditSession::REVIEW_STATUSES)
     . ' ' . $massOp('bi-flag-fill', 'Set verdict', 'verdict', AuditSession::VERDICTS)
+    . ' ' . Html::a('<i class="bi bi-arrow-repeat"></i>', ['bulk'], [
+      'title' => 'Mass Re-analyze',
+      'aria-label' => 'Mass Re-analyze',
+      'data-pjax' => '0',
+      'data' => [
+        'method' => 'post',
+        'params' => $filters + ['op' => 'reanalyze'],
+        'confirm' => 'Re-analyze the ' . $total . ' currently filtered session(s)?',
+      ],
+    ])
     . ' ' . Html::a('<i class="bi bi-trash-fill"></i>', ['bulk'], [
       'title' => 'Mass Delete from the database',
       'aria-label' => 'Mass Delete from the database',

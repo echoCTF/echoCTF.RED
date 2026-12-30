@@ -147,15 +147,15 @@ class Abuser extends \yii\db\ActiveRecord
   }
 
   /**
-   * An unsaved entry for an audit session or a pair.
-   * @param AuditSession|AuditPair $model
-   * @param string $kind audit_session or audit_pair
+   * An unsaved entry for an audit session, a pair or a match.
+   * @param AuditSession|AuditPair|AuditMatch $model
+   * @param string $kind audit_session, audit_pair or audit_match
    */
   public static function fromAudit($model, $kind, $playerId, $title, $body)
   {
     return new static([
       'player_id' => $playerId,
-      'title' => trim($title) ?: 'Audit session ' . ($kind === 'audit_pair' ? 'pair ' . $model->player_id . '/' . $model->target_id : $model->bundle),
+      'title' => trim($title) ?: ($kind === 'audit_match' ? 'Audit match ' . $model->id : 'Audit session ' . ($kind === 'audit_pair' ? 'pair ' . $model->player_id . '/' . $model->target_id : $model->bundle)),
       'body' => $body,
       'reason' => 'audit_session',
       'model' => $kind,

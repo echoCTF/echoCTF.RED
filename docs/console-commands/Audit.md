@@ -23,6 +23,17 @@ Each file of `.cache/<bundle>` becomes `<name>.gz` and the plain file is removed
 bundles=500 files=4120 failed=0
 ```
 
+## compare
+Compare the imported sessions of all players, and keep the matches for Moderation, Audit Matches. Runs daily from cron on the moderator server.
+
+Usage: `./backend/yii audit/compare`
+
+The sessions that have a player and a target, are analyzed and are not deleted take part, the archived ones too. The ignore list and the ignore start of each target are applied. A new match is `unreviewed`, a reviewed match that gets a new bundle goes back to `unreviewed`, an unreviewed match that is no longer found is removed and a reviewed one is kept. Nothing changes when the comparison fails.
+
+```
+sessions=500 matches=4 new=1 changed=0 reopened=0 removed=0
+```
+
 ## evidence-types
 Write the evidence types of the merged sessions that are already imported again, without importing anything. Needed once for the sessions that were imported before every kind of evidence got a single name, the same as on its evidence lines, for example `command pacing`, `pasted with markers` and `pasted by timing`.
 
@@ -63,6 +74,8 @@ For every new bundle it
 * for every player and target with a session, runs the analyzer, `story.py` and `summary.py` once more with `--merge` over all the sessions of the pair and saves the result in `audit_pair`, one row per player and target, with the kinds of evidence of the score in `evidence_types` for the list of Moderation, Audit Review. A target restart destroys and creates the target again, so one attempt is cut into several bundles. The merged result is shown on the merged sessions page, linked from each of the sessions. A pair is merged again by the next import when one of its sessions was added, analyzed again, restored or attached to another player or target. Deleting a session does not merge the pair again, its next merge leaves the session out. A pair whose sessions are all deleted keeps its row with the review status `deleted`, and goes back to `unreviewed` when one is restored
 * compares each merged session with the writeups, as `audit/writeups` does
 * sets the pair of a newly imported session back to `unreviewed`, when that session on its own has a verdict other than `OK` and at least `audit_review_min_commands` commands
+
+The sessions queued with re-analyze on Moderation, Audit Sessions are analyzed again too, the archived ones included. They keep their player, target and review status.
 
 A bundle that was deleted from the database in the moderator interface is not imported again, its files are kept. A bundle without `meta.json` is still being recorded and is left for a later run. A bundle that is already imported is skipped, unless its analysis failed.
 
