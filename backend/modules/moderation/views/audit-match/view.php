@@ -90,8 +90,8 @@ JS);
     <?php foreach ($sessions as $s) : ?>
       <tr>
         <td><?= Html::a(Html::encode(substr($s->bundle, 0, 8)), ['audit/view', 'id' => $s->id], ['title' => $s->bundle]) ?></td>
-        <td><?= Html::encode($s->player->username ?? $s->player_id) ?></td>
-        <td><?= Html::encode($s->target->name ?? $s->target_id) ?></td>
+        <td><?= $s->player_id === null ? '-' : ProfileLink::widget(['player_id' => $s->player_id, 'username' => $s->player->username ?? '', 'actions' => false]) ?></td>
+        <td><?= $s->target === null ? '-' : Html::a(Html::encode($s->target->name), ['/infrastructure/target/full-view', 'id' => $s->target_id]) ?></td>
         <td><?= Html::encode($s->started_at) ?></td>
         <td><?= Html::encode($s->ended_at) ?></td>
         <td><?= Html::encode($s->score) ?></td>
