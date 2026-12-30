@@ -24,6 +24,7 @@ use yii\helpers\Html;
  * @property string|null $story JSON written by ctf-audit tools/story.py
  * @property string $review_status
  * @property string|null $analyzed_at
+ * @property int|null $llm_provider_id the provider `backend audit/judge` asks about the session, null when it is not queued
  *
  * @property \app\modules\frontend\models\Player $player
  * @property \app\modules\gameplay\models\Target $target

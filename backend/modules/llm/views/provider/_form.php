@@ -27,7 +27,7 @@ use app\modules\llm\models\LlmProvider;
 
     <?= $form->field($model, 'max_output_tokens')->textInput(['maxlength' => true,'placeholder'=>'16000'])->hint("Longest answer in tokens. For a model that thinks first, the thinking counts too") ?>
 
-    <?= $form->field($model, 'timeout')->textInput(['maxlength' => true,'placeholder'=>'120'])->hint("Seconds to wait for an answer, at most 170") ?>
+    <?= $form->field($model, 'timeout')->textInput(['maxlength' => true,'placeholder'=>'120'])->hint("Seconds to wait for an answer, 0 waits with no limit") ?>
 
     <?= $form->field($model, 'enabled')->checkbox()->hint("Can the provider be chosen?") ?>
 

@@ -3,6 +3,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\components\tabsx\TabsX;
+use app\modules\llm\models\LlmProvider;
 use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
@@ -108,7 +109,7 @@ $tab = function ($name) use ($model) {
       'enableCache' => false,
       'cacheTimeout' => 10000
     ],
-    'items' => [
+    'items' => array_values(array_filter([
       [
         'label' => 'Evidence',
         'linkOptions' => ['data-url' => $tab('evidence')],
@@ -158,13 +159,20 @@ $tab = function ($name) use ($model) {
         'options' => ['id' => 'replay-tab'],
         'active' => false,
       ],
+      // only when there is a provider to ask
+      !LlmProvider::options() ? null : [
+        'label' => 'LLM judgement',
+        'linkOptions' => ['data-url' => Url::to(['/llm/audit-judgement/pair', 'id' => $model->id])],
+        'options' => ['id' => 'llm-judgement-tab'],
+        'active' => false,
+      ],
       [
         'label' => 'Add abuser entry',
         'linkOptions' => ['data-url' => $tab('abuser')],
         'options' => ['id' => 'abuser-tab'],
         'active' => false,
       ],
-    ],
+    ])),
   ]) ?>
 
   <!-- the replay player, shared by the Play buttons of the Replay tab -->

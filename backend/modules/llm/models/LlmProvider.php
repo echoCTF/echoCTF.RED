@@ -59,8 +59,8 @@ class LlmProvider extends \yii\db\ActiveRecord
             [['base_url'], 'match', 'pattern' => '#^https?://[^\s/]+#i'],
             [['context_tokens', 'max_output_tokens'], 'integer', 'min' => 1],
             [['max_output_tokens'], 'compare', 'compareAttribute' => 'context_tokens', 'operator' => '<', 'type' => 'number', 'enableClientValidation' => false],
-            // nginx stops a request at 180 seconds
-            [['timeout'], 'integer', 'min' => 1, 'max' => 170],
+            // 0 waits with no limit
+            [['timeout'], 'integer', 'min' => 0],
             [['enabled'], 'boolean'],
             [['name', 'base_url', 'api_key', 'model'], 'string', 'max' => 255],
             [['name'], 'unique'],

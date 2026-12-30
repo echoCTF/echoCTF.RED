@@ -34,7 +34,7 @@ class m261230_200100_add_menu_item_llm_providers_to_settings_parent extends Migr
       'visibility' => 'admin',
       'parent_id' => $parentId,
       'sort_order' => $sortOrder,
-      'enabled' => 0,
+      'enabled' => 1,
     ]);
   }
 

@@ -46,6 +46,8 @@ class LlmClient
         ->setHeaders(self::headers($provider))
         ->setOptions([
           'timeout' => (int)$provider->timeout,
+          // with no limit, a provider that is gone is still noticed
+          'tcp_keepalive' => 1,
         ])
         ->setContent(json_encode(self::body($provider, $instructions, $text), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR))
         ->send();

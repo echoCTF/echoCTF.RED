@@ -1,7 +1,7 @@
 Manage the LLM providers that moderators can ask from the backend.
 One entry is one model of one provider. Add an entry for each model you want to choose from.
 
-These pages work only while `Enable LLM module` is on, in Settings, Configure. The `LLM Providers` menu item is hidden until you enable it in Settings, MUI Menu. Disable it there when you turn the module off.
+These pages work only while `Enable LLM module` is on, in Settings, Configure. When you turn the module off, disable the `LLM Providers` menu item in Settings, MUI Menu.
 
 The fields include:
 1. `ID`: Unique record ID
@@ -12,7 +12,7 @@ The fields include:
 6. `Model`: The model name as the provider expects it
 7. `Context tokens`: Context size of the model. What does not fit is left out of the question
 8. `Max output tokens`: Longest answer. For a model that thinks first, the thinking counts too
-9. `Timeout`: Seconds to wait for an answer, at most 170
-10. `Enabled`: Only enabled providers can be chosen
+9. `Timeout`: Seconds to wait for an answer, `0` waits with no limit
+10. `Enabled`: Only enabled providers can be chosen. The sessions queued for a disabled one wait until it is enabled
 
-The trash icon in the action column header deletes the currently filtered providers. It refuses when the filter matches all of them.
+The trash icon in the action column header deletes the currently filtered providers. It refuses when the filter matches all of them. The sessions queued for a deleted provider are no longer queued.

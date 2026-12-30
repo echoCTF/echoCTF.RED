@@ -19,7 +19,7 @@ class m261230_200000_create_llm_provider_table extends Migration
       model VARCHAR(255) NOT NULL,
       context_tokens INT(10) UNSIGNED NOT NULL,
       max_output_tokens INT(10) UNSIGNED NOT NULL,
-      timeout SMALLINT(5) UNSIGNED NOT NULL,
+      timeout INT(10) UNSIGNED NOT NULL,
       enabled TINYINT(1) NOT NULL DEFAULT 1,
       PRIMARY KEY (id),
       UNIQUE KEY `idx-llm_provider-name` (name)

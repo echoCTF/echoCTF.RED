@@ -48,7 +48,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `player_request_delete_allow`: Whether or not to allow players to request deletion of their own account
 * `module_smartcity_disabled`: Whether or not the smartcity module is disabled (hides the menu from backend)
 * `module_speedprogramming_enabled`: Whether or not the Speed Programming module is enabled (hides the menu from backend also)
-* `module_llm_enabled`: Whether or not the LLM module is enabled in the backend. When it is off or not set, everything that asks an LLM is hidden and refused. The saved providers are kept. The LLM Providers menu item is hidden by default, enable it in Settings, MUI Menu
+* `module_llm_enabled`: Whether or not the LLM module is enabled in the backend. When it is off or not set, everything that asks an LLM is hidden and refused. The saved providers and the queued sessions are kept. The LLM Providers menu item stays visible, disable it in Settings, MUI Menu
 * `stream_player_target_help`: Whether or not to produce stream entries for players who activate writeups on a target. Applies to all activations, free and paid. Paid activations are charged through this stream entry, so `writeup_cost_percent` only takes effect while this is on.
 * `writeups_use_require_xp`: Require the player score to be at least the target `required_xp` before activating writeups. See [Writeup Activations](Writeup-Activations.md)
 * `log_failed_claims`: Log failed claim attempts? Wrong flags whose owner lookup exceeds `failed_claim_lookup_timeout`, or is skipped because the player had a lookup in the last 2 seconds, are only queued for the background scan when this is on. See [Failed Claims](Failed%20claim%20algorithm.md)

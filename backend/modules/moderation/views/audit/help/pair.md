@@ -18,4 +18,5 @@ Tabs:
 6. `Timeline`: the recorded events of all the bundles, one after the other, with a Bundle column
 7. `Traffic`: the packets and bytes between the player and the target, which are totals and not per session
 8. `Replay`: the terminal captures of each bundle
-9. `Add abuser entry`: records the pair as an abuser entry of a player
+9. `LLM judgement`: asks an LLM if the merged session was played by a person or by an agent, as on the page of a session. It is asked about the pair as one session, the judgements of its sessions are on their own pages
+10. `Add abuser entry`: records the pair as an abuser entry of a player

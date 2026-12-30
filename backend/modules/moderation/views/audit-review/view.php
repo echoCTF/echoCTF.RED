@@ -3,6 +3,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\components\tabsx\TabsX;
+use app\modules\llm\models\LlmProvider;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\controllers\AuditReviewController;
 
@@ -36,6 +37,15 @@ foreach (['features' => 'Analyzer features', 'story' => 'Session story', 'summar
     'label' => $label,
     'linkOptions' => ['data-url' => Url::to(['audit/pair-tab', 'id' => $model->id, 'tab' => $name])],
     'options' => ['id' => $name . '-tab'],
+    'active' => false,
+  ];
+}
+// only when there is a provider to ask
+if (LlmProvider::options()) {
+  $tabs[] = [
+    'label' => 'LLM judgement',
+    'linkOptions' => ['data-url' => Url::to(['/llm/audit-judgement/pair', 'id' => $model->id])],
+    'options' => ['id' => 'llm-judgement-tab'],
     'active' => false,
   ];
 }

@@ -67,6 +67,19 @@ pair 12/3: 2 commands in a writeup
 checked=40 matched=1
 ```
 
+## judge
+Ask the LLM providers to judge the sessions and merged sessions that were queued with `Judge` in the moderator interface. Runs every minute from cron on the moderator server, one run at a time.
+
+Usage: `./backend/yii audit/judge`
+
+The queued ones are asked one after the other, the sessions first. The command waits for each answer as long as the `Timeout` of the provider allows, `0` is with no limit. The answer or the error is saved and shown on the `LLM judgement` tab, and a failed one is not asked again. What is queued for a disabled provider waits until the provider is enabled, and is no longer queued when the provider is deleted. Nothing is asked while `module_llm_enabled` is off.
+
+```
+session 12: agent by Local llama.cpp
+pair 7: HTTP 401 from OpenAI: Incorrect API key provided
+judged=1 failed=1
+```
+
 ## import
 Add the bundles that have no `audit_session` row yet.
 
