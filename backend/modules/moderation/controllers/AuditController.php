@@ -402,7 +402,8 @@ class AuditController extends \app\components\BaseController
     $inputs = AuditSession::inputsOf($story, $features);
     foreach ((array)($story['commands'] ?? []) as $i => $c) {
       $rows[] = $this->filterRow($i + 1, $c['t'] ?? 0, (string)($c['chan'] ?? ''), $c['uids'] ?? [], 'c', $c)
-        + ['input' => implode(', ', $inputs[$i]), 'inputs' => $inputs[$i]];
+        + ['input' => implode(', ', $inputs[$i]), 'inputs' => $inputs[$i],
+          'handler' => !in_array('shell handler', $inputs[$i], true) ? null : AuditSession::handlerOf($features, ($story['base_ns'] ?? 0) + (int)round((float)($c['t'] ?? 0) * AuditBundle::NS))];
     }
     $search = new AuditRowSearch('story');
     return $this->tab('_story_tab', [
@@ -465,7 +466,8 @@ class AuditController extends \app\components\BaseController
   private function summaryTab($summary, $model)
   {
     $rows = [];
-    $inputs = AuditSession::lineInputsOf((array)($summary['actions'] ?? []), $model->storyData, $model->featureData);
+    $features = $model->featureData;
+    $inputs = AuditSession::lineInputsOf((array)($summary['actions'] ?? []), $model->storyData, $features);
     foreach ((array)($summary['actions'] ?? []) as $i => $a) {
       $whats = null;
       switch ($a['type'] ?? '') {
@@ -490,7 +492,8 @@ class AuditController extends \app\components\BaseController
         default:
           $what = 'ssh login';
       }
-      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a) + ['whats' => $whats ?? [$what]];
+      $rows[] = $this->filterRow($i + 1, $a['t'] ?? 0, $what, $a['uids'] ?? [], 'a', $a) + ['whats' => $whats ?? [$what],
+        'handler' => empty($a['handler']) ? null : AuditSession::handlerOf($features, ($summary['t0_ns'] ?? 0) + (int)round((float)($a['t'] ?? 0) * AuditBundle::NS))];
     }
     $search = new AuditRowSearch('summary');
     return $this->tab('_summary_tab', [

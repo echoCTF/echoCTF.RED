@@ -9,7 +9,8 @@ use yii\data\ArrayDataProvider;
  * Header filters and sort of a list of rows of an audit session that is built in memory (the
  * actions of the summary, the commands of the story). A row is an array with
  * 'what' (string), 'whats' (string[], the values the filter of 'what' finds it by, when more than 'what'), 'uids' (string[], ['-'] when none), 'uid' (the uids as shown) and, for the
- * story, 'inputs' (string[], the input types) and 'input' (the same as shown).
+ * story, 'inputs' (string[], the input types) and 'input' (the same as shown). 'handler' is the name of
+ * the shell handler that sent the line, null when it is not known.
  * The filters are dropdowns of the values the rows have.
  */
 class AuditRowSearch extends Model

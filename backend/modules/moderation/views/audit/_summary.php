@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
 /* @var $summary array the summary.json of ctf-audit tools/summary.py, decoded */
@@ -112,7 +113,7 @@ foreach ($bySender as $who => $n) {
         'filter' => $actionWhat,
         'format' => 'raw',
         'value' => function ($r) {
-          return $r['what'] === 'command (terminal)' ? 'command <span class="badge bg-secondary">terminal</span>' : Html::encode($r['what']);
+          return $r['what'] === 'command (terminal)' ? 'command <span class="badge bg-secondary">terminal</span>' : AuditSession::inputHtml($r['what'], $r['handler']);
         },
       ],
       [

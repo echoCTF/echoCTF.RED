@@ -3,6 +3,7 @@
 namespace app\modules\moderation\models;
 
 use Yii;
+use yii\helpers\Html;
 
 /**
  * A ctf-audit session bundle and its analysis.
@@ -405,6 +406,32 @@ class AuditSession extends \yii\db\ActiveRecord
       $out[$n] = $types;
     }
     return $out;
+  }
+
+  /**
+   * @param array $features of a session or a pair
+   * @param int $t the time of a line in ns, exact to a millisecond
+   * @return string|null the name of the shell handler that sent the line, null when it is not known
+   */
+  public static function handlerOf(array $features, $t)
+  {
+    foreach ($features['handler']['named'] ?? [] as $line) {
+      if (abs($line['t'] - $t) <= 1000000) {
+        return $line['name'];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param string $types the input types of a line as shown
+   * @param string|null $handler the name of the shell handler that sent it
+   * @return string the types as HTML, the shell handler with its name on hover
+   */
+  public static function inputHtml($types, $handler)
+  {
+    $html = Html::encode($types);
+    return $handler === null ? $html : str_replace('shell handler', Html::tag('abbr', 'shell handler', ['title' => $handler]), $html);
   }
 
   private static function lineKey($text)

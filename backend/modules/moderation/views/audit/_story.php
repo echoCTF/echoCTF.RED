@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
 /* @var $story array the JSON of ctf-audit tools/story.py, decoded */
@@ -70,6 +71,10 @@ $bundle = empty($story['sessions']) ? [] : [[
         'label' => 'Input',
         'headerOptions' => ['style' => 'width:100px'],
         'filter' => $commandInput,
+        'format' => 'raw',
+        'value' => function ($r) {
+          return AuditSession::inputHtml($r['input'], $r['handler']);
+        },
       ],
       [
         'attribute' => 'uid',
