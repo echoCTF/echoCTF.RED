@@ -72,7 +72,7 @@ Ask the LLM providers to judge the sessions and merged sessions that were queued
 
 Usage: `./backend/yii audit/judge`
 
-The queued ones are asked one after the other, the sessions first. The command waits for each answer as long as the `Timeout` of the provider allows, `0` is with no limit. The answer or the error is saved and shown on the `LLM judgement` tab, and a failed one is not asked again. All the judgements are listed in Moderation, Audit, LLM Judgements. What is queued for a disabled provider waits until the provider is enabled, and is no longer queued when the provider is deleted. Nothing is asked while `module_llm_enabled` is off.
+The queued ones are asked one after the other, the sessions first. The command waits for each answer as long as the `Timeout` of the provider allows, `0` is with no limit. The answer or the error is saved with the time it took and shown on the `LLM judgement` tab, and a failed one is not asked again. All the judgements are listed in Moderation, Audit, LLM Judgements. What is queued for a disabled provider waits until the provider is enabled, and is no longer queued when the provider is deleted. Nothing is asked while `module_llm_enabled` is off.
 
 ```
 session 12: agent by Local llama.cpp
