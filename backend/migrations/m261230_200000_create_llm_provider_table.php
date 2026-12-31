@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Handles the creation of table `llm_provider`.
  * One row is one model of one LLM provider. disable_thinking 1 asks it for an answer without thinking first,
- * parameters is a JSON object with any other fields to add to its requests.
+ * parameters is a JSON object with any other fields to add to its requests, prompt is what it is told to do.
  * llm_provider_id of audit_session and audit_pair is the provider that `backend audit/judge` asks about a session or a merged session, null when it is not queued.
  */
 class m261230_200000_create_llm_provider_table extends Migration
@@ -27,6 +27,7 @@ class m261230_200000_create_llm_provider_table extends Migration
       'timeout' => $this->integer(10)->unsigned()->notNull(),
       'disable_thinking' => $this->boolean()->notNull()->defaultValue(0),
       'parameters' => $this->text()->null(),
+      'prompt' => $this->text()->notNull(),
       'enabled' => $this->boolean()->notNull()->defaultValue(1),
     ]);
     $this->createIndex('idx-llm_provider-name', '{{%llm_provider}}', 'name', true);

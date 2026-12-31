@@ -43,6 +43,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'timeout',
             'disable_thinking:boolean',
             'parameters:ntext',
+            'prompt:ntext',
             'enabled:boolean',
         ],
     ]) ?>

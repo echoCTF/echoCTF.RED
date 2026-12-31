@@ -18,7 +18,7 @@ class LlmProviderSearch extends LlmProvider
     {
         return [
             [['id', 'context_tokens', 'max_output_tokens', 'timeout', 'disable_thinking', 'enabled'], 'integer'],
-            [['name', 'type', 'base_url', 'model', 'parameters'], 'safe'],
+            [['name', 'type', 'base_url', 'model', 'parameters', 'prompt'], 'safe'],
         ];
     }
 
@@ -70,7 +70,8 @@ class LlmProviderSearch extends LlmProvider
         $query->andFilterWhere(['like', 'name', $this->name])
             ->andFilterWhere(['like', 'base_url', $this->base_url])
             ->andFilterWhere(['like', 'model', $this->model])
-            ->andFilterWhere(['like', 'parameters', $this->parameters]);
+            ->andFilterWhere(['like', 'parameters', $this->parameters])
+            ->andFilterWhere(['like', 'prompt', $this->prompt]);
 
         return $dataProvider;
     }

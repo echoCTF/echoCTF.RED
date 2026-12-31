@@ -33,6 +33,8 @@ use app\modules\llm\models\LlmProvider;
 
     <?= $form->field($model, 'parameters')->textarea(['rows' => 4,'placeholder'=>'{"reasoning_effort": "low"}'])->hint("JSON object with other fields to add to each request, as the API of the provider expects them. A field that the request already has is replaced") ?>
 
+    <?= $form->field($model, 'prompt')->textarea(['rows' => 10])->hint("What the model is told to do with a session. How it has to answer is added to it") ?>
+
     <?= $form->field($model, 'enabled')->checkbox()->hint("Can the provider be chosen?") ?>
 
     <div class="form-group">

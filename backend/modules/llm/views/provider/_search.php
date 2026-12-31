@@ -38,6 +38,8 @@ use yii\widgets\ActiveForm;
 
     <?php // echo $form->field($model, 'parameters') ?>
 
+    <?php // echo $form->field($model, 'prompt') ?>
+
     <?php // echo $form->field($model, 'enabled') ?>
 
     <div class="form-group">

@@ -1,6 +1,7 @@
 <?php
 
 use yii\helpers\Html;
+use yii\helpers\StringHelper;
 use yii\grid\GridView;
 use yii\widgets\Pjax;
 use app\modules\llm\models\LlmProvider;
@@ -53,6 +54,12 @@ yii\bootstrap5\Modal::end();
                 'filter' => [1 => Yii::t('app', 'Yes'), 0 => Yii::t('app', 'No')],
             ],
             'parameters:ntext',
+            [
+                'attribute' => 'prompt',
+                'value' => function ($model) {
+                    return StringHelper::truncate((string)$model->prompt, 100);
+                },
+            ],
             [
                 'attribute' => 'enabled',
                 'format' => 'boolean',
