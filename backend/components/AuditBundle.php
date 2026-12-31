@@ -285,8 +285,9 @@ class AuditBundle
 
   /**
    * Yield decoded JSON objects from name or name.gz in the bundle directory.
+   * @param string[] $kinds only the lines with one of these, all when empty
    */
-  public static function records($dir, $name)
+  public static function records($dir, $name, array $kinds = [])
   {
     $base = rtrim($dir, '/') . '/' . $name;
     if (is_file($base)) {
@@ -313,6 +314,13 @@ class AuditBundle
     }
     try {
       while (($line = $read()) !== false) {
+        $has = !$kinds;
+        foreach ($kinds as $kind) {
+          $has = $has || strpos($line, '"' . $kind . '"') !== false;
+        }
+        if (!$has) {
+          continue;
+        }
         $j = json_decode(trim($line), true);
         if (is_array($j)) {
           yield $j;
@@ -325,6 +333,10 @@ class AuditBundle
 
   /** @var int the most bytes of output lineOutput() reads */
   const OUTPUT_MAX = 1048576;
+  /** what bash sends before its prompt */
+  const PROMPT_MARK = "\x1b[?2004h";
+  /** what bash sends when it takes a line */
+  const TAKEN_MARK = "\x1b[?2004l";
   /** channel of a line => the kinds of its input and of its output, tcp was named sock before bundle version 3 */
   const LINE_KINDS = [
     'tty' => [['tty_in'], ['tty_out']],
@@ -336,14 +348,14 @@ class AuditBundle
 
   /**
    * All the output of a line of the story or the summary, they keep only its first lines: what its stream
-   * printed until the next line was entered on it. The prompt of the next line is left out when it is the
-   * same as the one of this line.
+   * printed until the next line was entered on it. The prompt of the next line is left out when the shell
+   * marks it or it is the same as the one of this line.
    * @param string $dir the bundle directory
    * @param string $chan the channel of the line
    * @param int $t the time of the line in ns, exact to a millisecond like the ones of $lines
    * @param string $first the first lines of its output, more than one line can have that time
    * @param int[] $lines the times of all the lines of the channel
-   * @return string|null null when no line of that time has an output with those first lines
+   * @return string|null null when no line is certain: none of that time, or more and none with those first lines
    */
   public static function lineOutput($dir, $chan, $t, $first, array $lines)
   {
@@ -353,17 +365,17 @@ class AuditBundle
     list($inKinds, $outKinds) = self::LINE_KINDS[$chan];
     // the streams where something was entered at that time, a web request is not a line
     $streams = [];
-    foreach (self::records($dir, 'io.jsonl') as $r) {
+    foreach (self::records($dir, 'io.jsonl', $inKinds) as $r) {
       if (isset($r['t']) && abs($r['t'] - $t) <= 1000000 && in_array($r['kind'] ?? '', $inKinds, true)) {
         $data = base64_decode($r['data'] ?? '');
         if (strpbrk($data, "\r\n") !== false && !preg_match('#^[A-Z]+ \S+ HTTP/#', $data)) {
           $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'line' => '', 'left' => '', 'prompt' => null,
-            'keys' => '', 'entered' => [], 'end' => null, 'tty' => $chan === 'tty'];
+            'keys' => '', 'key' => 0, 'tgid' => null, 'entered' => [], 'input' => [], 'end' => null, 'tty' => $chan === 'tty'];
         }
       }
     }
     // what they printed, and what was entered on them until the first line after that time
-    foreach ($streams ? self::records($dir, 'io.jsonl') : [] as $r) {
+    foreach ($streams ? self::records($dir, 'io.jsonl', array_merge($inKinds, $outKinds)) : [] as $r) {
       $aux = $r['aux'] ?? 0;
       if (!isset($r['t'], $streams[$aux]) || ($streams[$aux]['end'] !== null && $r['t'] > $streams[$aux]['end'])) {
         continue;
@@ -379,13 +391,23 @@ class AuditBundle
           $s['out'][] = ['t' => $r['t'], 'data' => $data];
         }
       } elseif (in_array($r['kind'] ?? '', $inKinds, true)) {
+        if ($s['tgid'] !== ($r['tgid'] ?? null)) {
+          // another connection: the number of a closed terminal is used again
+          $s['tgid'] = $r['tgid'] ?? null;
+          $s['prompt'] = null;
+          $s['keys'] = '';
+        }
         if ($s['keys'] === '') {
           // the first key of a line, what is shown on its left ends with the prompt. The first one of the
           // stream is only the prompt, a later one can have the end of an output before it
+          $s['key'] = $r['t'];
           $s['left'] = self::plainText($s['line']);
           if ($s['prompt'] === null && preg_match('/[#$%] $/D', $s['left'])) {
             $s['prompt'] = $s['left'];
           }
+        }
+        if ($r['t'] >= $t - 1000000) {
+          $s['input'][] = ['t' => $r['t'], 'tab' => strpos(base64_decode($r['data'] ?? ''), "\t") !== false];
         }
         $entered = explode("\n", $s['keys'] . str_replace(["\r\n", "\r"], "\n", base64_decode($r['data'] ?? '')));
         // what comes after the last Enter, more than this is not a line
@@ -396,12 +418,13 @@ class AuditBundle
         });
         $keys = (string)end($entered);
         if (trim($keys) !== '' && $r['t'] >= $t - 1000000 && self::isLine($r['t'], $lines)) {
-          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left']];
+          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left'], 'key' => $s['key']];
           $s['end'] = $r['t'] > $t + 1000000 ? $r['t'] : null;
         }
       }
       unset($s);
     }
+    $texts = [];
     foreach ($streams as $s) {
       foreach ($s['entered'] as $i => $line) {
         if (abs($line['t'] - $t) <= 1000000) {
@@ -409,10 +432,12 @@ class AuditBundle
           if (self::hasLines($all, $first)) {
             return $text;
           }
+          $texts[] = $text;
         }
       }
     }
-    return null;
+    // a binary file is not written the same way in both, one line at that time needs no first lines
+    return count(array_unique($texts)) === 1 ? $texts[0] : null;
   }
 
   /**
@@ -440,52 +465,174 @@ class AuditBundle
   {
     $before = $stream['before'];
     $out = [];
+    $typing = 0;  // bytes printed since the first key of the next line
+    $typed = [];  // bytes printed before each input until the next line
     foreach ($stream['out'] as $r) {
       if ($r['t'] <= $line['t']) {
         $before .= $r['data'];
       } elseif ($next === null || $r['t'] <= $next['t']) {
         $out[] = $r;
+        $typing += $next !== null && $r['t'] >= $next['key'] ? strlen($r['data']) : 0;
       }
     }
     usort($out, function ($a, $b) {
       return $a['t'] <=> $b['t'];
     });
+    $printed = $out;
     $out = implode('', array_column($out, 'data'));
     $cut = strlen($out) > self::OUTPUT_MAX;
-    // bash marks where its prompt starts, what comes after it in the last line is the prompt and the next line
-    $marked = $next === null || $cut ? false : strrpos($out, "\x1b[?2004h");
-    $marked = $marked !== false && strpos($out, "\n", $marked) === false;
-    $all = self::plainText(substr($out, 0, self::OUTPUT_MAX));
-    $keys = self::plainText($line['keys']);
-    // a paste waits for Enter with its lines highlighted, the shell sends this mark when it takes them
-    if ($stream['tty'] && preg_match('/\A(?:(?:[\r\n ]|\x1b\[\d*[CK])*\x1b\[7m[^\x1b]*\x1b\[27m)+/', $out, $m)
-      && strpos(self::bare(self::plainText($m[0])), self::bare($keys)) !== false) {
-      $out = (string)strstr($out, "\x1b[?2004l");
-    }
-    $text = self::plainText(substr($out, 0, self::OUTPUT_MAX));
-
-    $shown = explode("\n", self::plainText(substr($before, -16384)));
-
-    // a shell can draw a pasted text again after its Enter, it moves the cursor back first
-    $redrawn = $stream['tty'] && preg_match('/\A(?:\x08|\r?\x1b\[\d*[ACD])/', $out) ? self::redrawn($shown, $text) : 0;
-    $text = substr($text, $redrawn);
-    // the last keys of the line can be echoed after it
-    $echo = $redrawn ? '' : (string)strstr($text, "\n", true);
-    if ($echo !== '' && substr($keys, -strlen($echo)) === $echo) {
-      $rest = substr($keys, 0, -strlen($echo));
-      if ($rest === '' || substr(end($shown), -strlen($rest)) === $rest) {
-        $text = substr($text, strlen($echo));
+    $out = substr($out, 0, self::OUTPUT_MAX);
+    $tab = false;
+    $i = $bytes = 0;
+    foreach ($stream['input'] as $r) {
+      if ($r['t'] > $line['t'] && ($next === null || $r['t'] < $next['t'])) {
+        while ($i < count($printed) && $printed[$i]['t'] <= $r['t']) {
+          $bytes += strlen($printed[$i++]['data']);
+        }
+        $typed[] = $bytes;
+        $tab = $tab || $r['tab'];
       }
     }
-    if ($marked) {
-      $text = substr($text, 0, strlen($text) - strlen(self::plainText(substr($out, strrpos($out, "\x1b[?2004h")))));
-    } elseif ($next !== null && !$cut) {
+    $all = self::plainText($out);
+    $keys = self::plainText($line['keys']);
+    // bash marks its prompt, and where it takes a line: what is before that is the drawing of the line
+    $start = $stream['tty'] ? strpos($out, self::TAKEN_MARK) : false;
+    $taken = $start !== false && strrpos("\n" . $before, self::PROMPT_MARK) > (int)strrpos("\n" . $before, self::TAKEN_MARK)
+      && strpos(self::bare(self::plainText(substr($before, -16384))) . self::bare($keys), self::bare(self::plainText(substr($out, 0, $start)))) !== false;
+    // a paste waits for Enter with its lines highlighted
+    if (!$taken && $start !== false && preg_match('/\A(?:(?:[\r\n ]|\x1b\[\d*[CK])*\x1b\[7m[^\x1b]*\x1b\[27m)+/', $out, $m)) {
+      $taken = strpos(self::bare(self::plainText($m[0])), self::bare($keys)) !== false;
+    }
+    if ($taken) {
+      $start += strlen(self::TAKEN_MARK);
+      $out = substr($out, $start);
+      foreach ($typed as $i => $at) {
+        $typed[$i] = $at - $start;
+      }
+    }
+    if (!$taken && $stream['tty'] && self::isWideEcho((string)strstr($out, "\n", true), $keys)) {
+      $out = strstr($out, "\n");
+    }
+    $ended = $stream['tty'] && strpos($out, self::PROMPT_MARK) !== false && strpos($out, "\x1b[?1049h") === false;
+    if ($ended) {
+      $out = self::withoutPrompts($out, $cut ? 0 : $typing, $typed, $tab);
+    }
+    $text = self::plainText($out);
+
+    if (!$taken) {
+      // a shell can draw a pasted text again after its Enter, it moves the cursor back first
+      $shown = explode("\n", self::plainText(substr($before, -16384)));
+      $redrawn = $stream['tty'] && preg_match('/\A(?:\x08|\r?\x1b\[\d*[ACD])/', $out) ? self::redrawn($shown, $text) : 0;
+      $text = substr($text, $redrawn);
+      // the last keys of the line can be echoed after it, a terminal without a type shows only the end of a long line
+      $echo = $redrawn ? '' : (string)strstr($text, "\n", true);
+      $short = $stream['tty'] && strlen($echo) > 8 && $echo[0] === '<';
+      if ($short ? self::endsWith($keys, substr($echo, 1)) || self::endsWith($echo, $keys) : self::endsWith($keys, $echo)) {
+        $rest = substr($keys, 0, strlen($keys) - strlen($echo));
+        if ($short || $rest === '' || self::endsWith(end($shown), $rest)) {
+          $text = substr($text, strlen($echo));
+        }
+      }
+    }
+    if (!$ended && $next !== null && !$cut) {
       $start = (int)strrpos("\n" . $text, "\n");
       $text = substr($text, 0, $start + self::promptAt(substr($text, $start), $next['left'], (string)$stream['prompt'], self::plainText($next['keys'])));
     }
     // without the empty lines around it, the first line keeps its indent
     $text = rtrim(substr($text, (int)strrpos("\n" . substr($text, 0, strspn($text, " \t\n")), "\n")));
     return [$cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text, $all];
+  }
+
+  /**
+   * The output of a line without the prompts of bash and what is typed at them. What a program prints
+   * between the same marks stays.
+   * @param string $out from PROMPT_MARK on it is a prompt, until TAKEN_MARK
+   * @param int $typing how many bytes at the end were printed since the first key of the next line
+   * @param int[] $typed how many bytes were printed before each input
+   * @param bool $tab true when a Tab was typed, the shell prints a list for it
+   * @return string
+   */
+  private static function withoutPrompts($out, $typing, array $typed, $tab)
+  {
+    $parts = explode(self::PROMPT_MARK, $out);
+    $text = array_shift($parts);
+    $from = strlen($text);
+    $n = 0;
+    foreach ($parts as $i => $part) {
+      $taken = strpos($part, self::TAKEN_MARK);
+      if ($taken !== false) {
+        while ($n < count($typed) && $typed[$n] < $from) {
+          $n++;
+        }
+        $at = substr($part, 0, $taken);
+        // only an Enter, or Ctrl-C
+        $enter = substr_count($at, "\n") < 2 && (($n < count($typed) && $typed[$n] <= $from + strlen(self::PROMPT_MARK) + $taken) || self::isPrompt($at));
+        $text .= ($enter ? '' : $at) . substr($part, $taken + strlen(self::TAKEN_MARK));
+      } elseif ($i === count($parts) - 1) {
+        $at = substr($part, 0, max(0, strlen($part) - $typing));
+        $lines = (int)strrpos("\n" . $at, "\n");
+        $text .= substr($at, 0, $lines);
+        if (!self::isPrompt(substr($at, $lines))) {
+          $text .= substr($at, $lines);
+        }
+        // printed in the background while the next line was typed
+        $last = substr($part, strlen($at));
+        if (!$tab && strpos($last, "\x1b") === false) {
+          $text .= substr($last, 0, (int)strrpos("\n" . $last, "\n"));
+        }
+      } else {
+        $text .= $part;
+      }
+      $from += strlen(self::PROMPT_MARK) + strlen($part);
+    }
+    return $text;
+  }
+
+  /**
+   * @return bool true when the text ends like a prompt, or is empty
+   */
+  private static function isPrompt($text)
+  {
+    return preg_match('/(?:^|[#$%>])\s*$/D', self::plainText($text)) === 1;
+  }
+
+  /**
+   * @param string $line the first line printed after an Enter
+   * @param string $keys the line that was entered
+   * @return bool true when it is the echo of a line that is wider than the terminal: its last character is
+   *   drawn again on the next row, or only the end of it is shown after a <, over what was there before
+   */
+  private static function isWideEcho($line, $keys)
+  {
+    $line = rtrim(strlen($line) > 65536 ? '' : $line, "\r");
+    if (strpos($line, "\r") === false) {
+      return false;
+    }
+    if (self::endsWith(trim(self::plainText($line)), $keys) || trim(self::plainText(preg_replace('/(.)\r\1/s', '$1', $line))) === trim($keys)) {
+      return true;
+    }
+    $at = strrpos($line, "\r<");
+    if ($at === false) {
+      return false;
+    }
+    $shown = '';
+    $pos = 0;
+    foreach (str_split(substr($line, $at + 2)) as $ch) {
+      if ($ch === "\x08") {
+        $pos = max(0, $pos - 1);
+      } elseif ($ch >= ' ') {
+        $shown[$pos++] = $ch;
+      }
+    }
+    return self::endsWith($keys, trim($shown)) || self::endsWith(trim($shown), $keys);
+  }
+
+  /**
+   * @return bool true when the text ends with $end, that is not empty
+   */
+  private static function endsWith($text, $end)
+  {
+    return $end !== '' && substr($text, -strlen($end)) === $end;
   }
 
   /**
@@ -516,6 +663,10 @@ class AuditBundle
    */
   private static function promptAt($last, $left, $prompt, $keys)
   {
+    // the prompt of another user or host, after ssh or su
+    if ($last === $left && preg_match('/^\S+@[\w.-]+:\S* ?[#$] $/', $left)) {
+      return 0;
+    }
     if ($prompt === '' || $left === '' || strncmp($last, $left, strlen($left)) !== 0) {
       return $prompt !== '' && strncmp($last, $prompt, strlen($prompt)) === 0 && strpos($keys, substr($last, strlen($prompt))) === 0 ? 0 : strlen($last);
     }

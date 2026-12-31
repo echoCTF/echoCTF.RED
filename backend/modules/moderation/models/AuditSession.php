@@ -473,6 +473,7 @@ class AuditSession extends \yii\db\ActiveRecord
     'think' => 'reading time',
     'cursor' => 'cursor position requests',
     'pipeline' => 'long pipeline',
+    'chat' => 'chatbot-like commands',
     'odd_chars' => 'characters from no keyboard',
     'web_timing' => 'steady web requests',
     'handler' => 'shell handler automation',
@@ -682,7 +683,7 @@ class AuditSession extends \yii\db\ActiveRecord
         // a write of the session before the restart is not of a line after it
         $addRows($take($t)[1], null);
       }
-      if (($c['chan'] ?? '') !== 'tty') {
+      if (($c['chan'] ?? '') !== 'tty' || !empty($c['editor'])) {
         continue;
       }
       // the lines of one write have the same time
@@ -695,7 +696,7 @@ class AuditSession extends \yii\db\ActiveRecord
       $n = isset($c['repeats']) ? $c['repeats'] - 1 : 1;
       $all += $n;
       $type = null;
-      if ($mark || ($c['pasted'] ?? in_array('pasted', $inputs[$i], true))) {
+      if ($c['pasted'] ?? ($mark || in_array('pasted', $inputs[$i], true))) {
         $type = 'marked';
       } elseif ($here && ($c['input'] ?? '') !== 'shell handler') {
         $type = 'timed';
