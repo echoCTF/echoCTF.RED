@@ -16,6 +16,8 @@ use Yii;
  * @property int $context_tokens
  * @property int $max_output_tokens
  * @property int $timeout
+ * @property int $disable_thinking
+ * @property string|null $parameters
  * @property int $enabled
  */
 class LlmProvider extends \yii\db\ActiveRecord
@@ -47,7 +49,7 @@ class LlmProvider extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['name', 'base_url', 'api_key', 'model'], 'trim'],
+            [['name', 'base_url', 'api_key', 'model', 'parameters'], 'trim'],
             [['name', 'type', 'model', 'context_tokens', 'max_output_tokens', 'timeout'], 'required'],
             [['type'], 'in', 'range' => array_keys(self::TYPES)],
             [['base_url'], 'required', 'when' => function ($model) {
@@ -61,10 +63,23 @@ class LlmProvider extends \yii\db\ActiveRecord
             [['max_output_tokens'], 'compare', 'compareAttribute' => 'context_tokens', 'operator' => '<', 'type' => 'number', 'enableClientValidation' => false],
             // 0 waits with no limit
             [['timeout'], 'integer', 'min' => 0],
-            [['enabled'], 'boolean'],
+            [['disable_thinking', 'enabled'], 'boolean'],
             [['name', 'base_url', 'api_key', 'model'], 'string', 'max' => 255],
             [['name'], 'unique'],
+            [['parameters'], 'default', 'value' => null],
+            [['parameters'], 'string'],
+            [['parameters'], 'validateParameters'],
         ];
+    }
+
+    /**
+     * The parameters are added to the request, so they have to be a JSON object.
+     */
+    public function validateParameters($attribute)
+    {
+        if (!json_decode($this->$attribute) instanceof \stdClass) {
+            $this->addError($attribute, Yii::t('app', '{attribute} must be a JSON object, for example {example}', ['attribute' => $this->getAttributeLabel($attribute), 'example' => '{"reasoning_effort": "low"}']));
+        }
     }
 
     /**
@@ -82,6 +97,8 @@ class LlmProvider extends \yii\db\ActiveRecord
             'context_tokens' => Yii::t('app', 'Context tokens'),
             'max_output_tokens' => Yii::t('app', 'Max output tokens'),
             'timeout' => Yii::t('app', 'Timeout'),
+            'disable_thinking' => Yii::t('app', 'Disable thinking'),
+            'parameters' => Yii::t('app', 'Parameters'),
             'enabled' => Yii::t('app', 'Enabled'),
         ];
     }

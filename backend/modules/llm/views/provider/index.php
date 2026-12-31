@@ -48,6 +48,12 @@ yii\bootstrap5\Modal::end();
             'max_output_tokens',
             'timeout',
             [
+                'attribute' => 'disable_thinking',
+                'format' => 'boolean',
+                'filter' => [1 => Yii::t('app', 'Yes'), 0 => Yii::t('app', 'No')],
+            ],
+            'parameters:ntext',
+            [
                 'attribute' => 'enabled',
                 'format' => 'boolean',
                 'filter' => [1 => Yii::t('app', 'Yes'), 0 => Yii::t('app', 'No')],

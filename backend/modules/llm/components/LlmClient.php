@@ -105,7 +105,7 @@ class LlmClient
   private static function body(LlmProvider $provider, $instructions, $text)
   {
     if ($provider->isAnthropic) {
-      return [
+      return self::extra($provider) + [
         'model' => $provider->model,
         'max_tokens' => (int)$provider->max_output_tokens,
         'system' => $instructions,
@@ -114,7 +114,7 @@ class LlmClient
         ],
       ];
     }
-    return [
+    return self::extra($provider) + [
       'model' => $provider->model,
       'max_completion_tokens' => (int)$provider->max_output_tokens,
       'messages' => [
@@ -122,6 +122,24 @@ class LlmClient
         ['role' => 'user', 'content' => $text],
       ],
     ];
+  }
+
+  /**
+   * @return array the fields the provider adds to the request: its parameters and what turns the thinking off
+   */
+  private static function extra(LlmProvider $provider)
+  {
+    // the objects inside stay objects, an empty one is not sent as a list
+    $parameters = (array)json_decode((string)$provider->parameters);
+    if (!$provider->disable_thinking) {
+      return $parameters;
+    }
+    $fields = $provider->isAnthropic ? ['thinking' => ['type' => 'disabled']] : ['reasoning_effort' => 'none'];
+    if (!isset(LlmProvider::BASE_URLS[$provider->type])) {
+      // servers like llama.cpp and vLLM turn it off in the chat template of the model
+      $fields['chat_template_kwargs'] = ['enable_thinking' => false];
+    }
+    return $parameters + $fields;
   }
 
   /**

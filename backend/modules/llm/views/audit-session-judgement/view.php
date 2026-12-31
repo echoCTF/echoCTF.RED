@@ -49,6 +49,7 @@ $this->params['breadcrumbs'][] = $this->title;
             ],
             'reasoning:ntext',
             'error:ntext',
+            'duration:duration',
             'created_at',
         ],
     ]) ?>

@@ -34,6 +34,8 @@ use yii\widgets\ActiveForm;
 
     <?php // echo $form->field($model, 'error') ?>
 
+    <?php // echo $form->field($model, 'duration') ?>
+
     <?php // echo $form->field($model, 'created_at') ?>
 
     <div class="form-group">

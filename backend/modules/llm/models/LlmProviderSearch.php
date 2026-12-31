@@ -17,8 +17,8 @@ class LlmProviderSearch extends LlmProvider
     public function rules()
     {
         return [
-            [['id', 'context_tokens', 'max_output_tokens', 'timeout', 'enabled'], 'integer'],
-            [['name', 'type', 'base_url', 'model'], 'safe'],
+            [['id', 'context_tokens', 'max_output_tokens', 'timeout', 'disable_thinking', 'enabled'], 'integer'],
+            [['name', 'type', 'base_url', 'model', 'parameters'], 'safe'],
         ];
     }
 
@@ -63,12 +63,14 @@ class LlmProviderSearch extends LlmProvider
             'context_tokens' => $this->context_tokens,
             'max_output_tokens' => $this->max_output_tokens,
             'timeout' => $this->timeout,
+            'disable_thinking' => $this->disable_thinking,
             'enabled' => $this->enabled,
         ]);
 
         $query->andFilterWhere(['like', 'name', $this->name])
             ->andFilterWhere(['like', 'base_url', $this->base_url])
-            ->andFilterWhere(['like', 'model', $this->model]);
+            ->andFilterWhere(['like', 'model', $this->model])
+            ->andFilterWhere(['like', 'parameters', $this->parameters]);
 
         return $dataProvider;
     }

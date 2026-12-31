@@ -23,7 +23,7 @@ use yii\helpers\Html;
   <div class="card mb-3">
     <div class="card-header">
       <?= $this->render('/audit-session-judgement/_verdict', ['model' => $j]) ?>
-      <?= Html::encode($j->provider_name . ' (' . $j->model . ')') ?> &middot; <?= Html::encode($j->created_at) ?>
+      <?= Html::encode($j->provider_name . ' (' . $j->model . ')') ?> &middot; <?= Html::encode($j->created_at) ?><?= $j->duration === null ? '' : ' &middot; ' . Yii::$app->formatter->asDuration($j->duration) ?>
     </div>
     <div class="card-body" style="white-space:pre-wrap;overflow-wrap:anywhere"><?= Html::encode($j->reasoning ?? $j->error) ?></div>
   </div>

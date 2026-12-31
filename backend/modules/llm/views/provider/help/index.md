@@ -13,6 +13,8 @@ The fields include:
 7. `Context tokens`: Context size of the model. What does not fit is left out of the question
 8. `Max output tokens`: Longest answer. For a model that thinks first, the thinking counts too
 9. `Timeout`: Seconds to wait for an answer, `0` waits with no limit
-10. `Enabled`: Only enabled providers can be chosen. The sessions queued for a disabled one wait until it is enabled
+10. `Disable thinking`: Asks the model to answer without thinking first. It is sent with each request, nothing has to change on the server. The model has to support it, one that does not thinks anyway or gives an error. Claude Opus 5.5 and later, Sonnet 5.5 and later and Fable 5 and later give an error, for them use `{"output_config": {"effort": "low"}}` in `Parameters`
+11. `Parameters`: JSON object with other fields to add to each request, for example `{"reasoning_effort": "low"}`. A field that the request already has, also one that `Disable thinking` adds, is replaced by the whole field here. `stream` cannot be turned on
+12. `Enabled`: Only enabled providers can be chosen. The sessions queued for a disabled one wait until it is enabled
 
 The trash icon in the action column header deletes the currently filtered providers. It refuses when the filter matches all of them. The sessions queued for a deleted provider are no longer queued.

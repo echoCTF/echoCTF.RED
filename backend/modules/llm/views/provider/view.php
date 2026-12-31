@@ -41,6 +41,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'context_tokens',
             'max_output_tokens',
             'timeout',
+            'disable_thinking:boolean',
+            'parameters:ntext',
             'enabled:boolean',
         ],
     ]) ?>

@@ -27,6 +27,8 @@ use app\modules\llm\models\AuditSessionJudgement;
 
     <?= $form->field($model, 'error')->textarea(['rows' => 3])->hint("Why there is no answer") ?>
 
+    <?= $form->field($model, 'duration')->textInput()->hint("Seconds the request to the provider took, empty when it is not known") ?>
+
     <div class="form-group">
         <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>
     </div>

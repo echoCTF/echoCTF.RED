@@ -18,6 +18,7 @@ use app\modules\moderation\models\AuditSession;
  * @property string|null $verdict null when there is no answer
  * @property string|null $reasoning
  * @property string|null $error why there is no answer
+ * @property int|null $duration seconds the request to the provider took, null when it is not known
  * @property string $created_at
  */
 class AuditSessionJudgement extends \yii\db\ActiveRecord
@@ -53,7 +54,7 @@ TXT;
   public function rules()
   {
     return [
-      [['audit_session_id', 'audit_pair_id', 'verdict', 'reasoning', 'error'], 'default', 'value' => null],
+      [['audit_session_id', 'audit_pair_id', 'verdict', 'reasoning', 'error', 'duration'], 'default', 'value' => null],
       [['provider_name', 'model'], 'required'],
       [['audit_session_id'], 'required', 'when' => function ($model) {
         return $model->audit_pair_id === null;
@@ -62,6 +63,7 @@ TXT;
         return $model->error === null;
       }, 'enableClientValidation' => false],
       [['audit_session_id', 'audit_pair_id'], 'integer'],
+      [['duration'], 'integer', 'min' => 0],
       [['verdict'], 'in', 'range' => self::VERDICTS],
       [['reasoning', 'error'], 'string', 'max' => 16000],
       [['provider_name', 'model'], 'string', 'max' => 255],
@@ -84,6 +86,7 @@ TXT;
       'verdict' => Yii::t('app', 'Verdict'),
       'reasoning' => Yii::t('app', 'Reasoning'),
       'error' => Yii::t('app', 'Error'),
+      'duration' => Yii::t('app', 'Duration'),
       'created_at' => Yii::t('app', 'Created At'),
     ];
   }
@@ -117,11 +120,14 @@ TXT;
     $text = self::sessionText($model, LlmClient::maxBytes($provider, self::INSTRUCTIONS, $fields));
     // the answer can take longer than the database keeps an idle connection, it is opened again by the next query
     static::getDb()->close();
+    $began = time();
     $answer = LlmClient::ask($provider, self::INSTRUCTIONS, $text, $fields, $error);
+    // the clock can be set back while the provider is asked
+    $duration = max(0, time() - $began);
     if (!$model->refresh()) {
       return null;
     }
-    $key = [$model instanceof AuditPair ? 'audit_pair_id' : 'audit_session_id' => $model->id, 'provider_name' => $provider->name, 'model' => $provider->model];
+    $key = [$model instanceof AuditPair ? 'audit_pair_id' : 'audit_session_id' => $model->id, 'provider_name' => $provider->name, 'model' => $provider->model, 'duration' => $duration];
     $judgement = new self($key + ($answer ?? ['error' => $error]));
     if (!$judgement->save()) {
       $judgement = new self($key + ['error' => implode(' ', $judgement->getErrorSummary(true))]);

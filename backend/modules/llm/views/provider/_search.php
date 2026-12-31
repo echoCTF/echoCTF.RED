@@ -34,6 +34,10 @@ use yii\widgets\ActiveForm;
 
     <?php // echo $form->field($model, 'timeout') ?>
 
+    <?php // echo $form->field($model, 'disable_thinking') ?>
+
+    <?php // echo $form->field($model, 'parameters') ?>
+
     <?php // echo $form->field($model, 'enabled') ?>
 
     <div class="form-group">

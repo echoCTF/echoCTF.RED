@@ -18,7 +18,7 @@ class AuditSessionJudgementSearch extends AuditSessionJudgement
     {
         return [
             [['id', 'audit_session_id', 'audit_pair_id'], 'integer'],
-            [['provider_name', 'model', 'verdict', 'reasoning', 'error', 'created_at'], 'safe'],
+            [['provider_name', 'model', 'verdict', 'reasoning', 'error', 'duration', 'created_at'], 'safe'],
         ];
     }
 
@@ -76,6 +76,8 @@ class AuditSessionJudgementSearch extends AuditSessionJudgement
             ->andFilterWhere(['like', 'reasoning', $this->reasoning])
             ->andFilterWhere(['like', 'error', $this->error])
             ->andFilterWhere(['like', 'created_at', $this->created_at]);
+
+        $query->andFilterCompare('duration', $this->duration);
 
         return $dataProvider;
     }

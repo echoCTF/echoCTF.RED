@@ -12,7 +12,8 @@ The fields include:
 6. `Verdict`: What the LLM answered: agent, human or inconclusive. `failed` when there is no answer, its reason is in `Error`
 7. `Reasoning`: Why the LLM gave the verdict
 8. `Error`: Why there is no answer. Empty when there is one
-9. `Created At`: When the answer was saved
+9. `Duration`: Seconds the request to the provider took, also a failed one, without the time in the queue, and the duration on hover. `0` when nothing was sent. Empty when it is not known, as for the judgements saved before it was measured. The filter takes `=`, `<>`, `>`, `<`, `>=` and `<=`, for example `>60`
+10. `Created At`: When the answer was saved
 
 `Session ID` and `Merged session ID` link to the page of the session.
 

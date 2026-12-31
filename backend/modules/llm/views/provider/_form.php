@@ -29,6 +29,10 @@ use app\modules\llm\models\LlmProvider;
 
     <?= $form->field($model, 'timeout')->textInput(['maxlength' => true,'placeholder'=>'120'])->hint("Seconds to wait for an answer, 0 waits with no limit") ?>
 
+    <?= $form->field($model, 'disable_thinking')->checkbox()->hint("Ask the model to answer without thinking first. The model has to support it") ?>
+
+    <?= $form->field($model, 'parameters')->textarea(['rows' => 4,'placeholder'=>'{"reasoning_effort": "low"}'])->hint("JSON object with other fields to add to each request, as the API of the provider expects them. A field that the request already has is replaced") ?>
+
     <?= $form->field($model, 'enabled')->checkbox()->hint("Can the provider be chosen?") ?>
 
     <div class="form-group">

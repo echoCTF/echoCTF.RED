@@ -71,6 +71,13 @@ yii\bootstrap5\Modal::end();
                     return StringHelper::truncate((string)$model->error, 100);
                 },
             ],
+            [
+                'attribute' => 'duration',
+                'format' => 'raw',
+                'value' => function ($model) {
+                    return $model->duration === null ? null : Html::tag('abbr', $model->duration, ['title' => Yii::$app->formatter->asDuration($model->duration)]);
+                },
+            ],
             'created_at',
 
             [

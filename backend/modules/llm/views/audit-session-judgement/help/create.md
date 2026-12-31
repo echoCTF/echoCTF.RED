@@ -11,5 +11,6 @@ The fields include:
 5. `Verdict`: What the LLM answered: agent, human or inconclusive. Empty only when there is an error
 6. `Reasoning`: Why the LLM gave the verdict
 7. `Error`: Why there is no answer. Empty when there is one
+8. `Duration`: Seconds the request to the provider took, without the time in the queue. Empty when it is not known
 
 One of `Session ID` and `Merged session ID` is needed. `Verdict` and `Reasoning` are needed when there is no `Error`.
