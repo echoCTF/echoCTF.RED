@@ -77,6 +77,15 @@ class LlmClient
     return max(0, ($provider->context_tokens - $provider->max_output_tokens) * self::BYTES_PER_TOKEN - strlen(self::instructions($instructions, $fields)));
   }
 
+  /**
+   * @param string|null $error of ask()
+   * @return bool true when the provider refused the text because it has more tokens than the context of the model
+   */
+  public static function isTooLong($error)
+  {
+    return (bool)preg_match('/^HTTP 4\d\d .*(context|too long)/is', (string)$error);
+  }
+
   private static function instructions($instructions, array $fields)
   {
     $lines = [];

@@ -23,7 +23,7 @@ use app\modules\llm\models\LlmProvider;
 
     <?= $form->field($model, 'model')->textInput(['maxlength' => true,'placeholder'=>'claude-opus-5-6'])->hint("The model name as the provider expects it. Add one entry for each model") ?>
 
-    <?= $form->field($model, 'context_tokens')->textInput(['maxlength' => true,'placeholder'=>'200000'])->hint("Context size of the model in tokens. What does not fit is left out of the question") ?>
+    <?= $form->field($model, 'context_tokens')->textInput(['maxlength' => true,'placeholder'=>'200000'])->hint("Context size of the model in tokens. A session that does not fit is judged in parts") ?>
 
     <?= $form->field($model, 'max_output_tokens')->textInput(['maxlength' => true,'placeholder'=>'16000'])->hint("Longest answer in tokens. For a model that thinks first, the thinking counts too") ?>
 

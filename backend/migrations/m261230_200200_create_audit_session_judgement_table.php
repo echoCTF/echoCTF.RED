@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Handles the creation of table `audit_session_judgement`.
  * What an LLM answered when a moderator asked it to judge an audit session or a merged session, written by `backend audit/judge`.
- * duration is the seconds the request to the LLM took.
+ * duration is the seconds the requests to the LLM took.
  */
 class m261230_200200_create_audit_session_judgement_table extends Migration
 {

@@ -247,6 +247,7 @@ class AuditController extends Controller
   /**
    * Ask the LLM providers to judge the sessions and merged sessions queued in the moderator interface, one after the other.
    * It waits for each answer as long as the timeout of the provider allows, and saves the answer or the error.
+   * A session that is too long for one request is sent in parts, one request for each and one for the verdict.
    * What is queued for a disabled provider waits until the provider is enabled. Nothing is asked while the LLM module is off.
    */
   public function actionJudge()
