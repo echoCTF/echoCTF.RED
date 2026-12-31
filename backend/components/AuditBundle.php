@@ -337,6 +337,12 @@ class AuditBundle
   const PROMPT_MARK = "\x1b[?2004h";
   /** what bash sends when it takes a line */
   const TAKEN_MARK = "\x1b[?2004l";
+  /** what zsh and fish draw before a prompt, to start it on a new line after an output without one */
+  const NEW_PROMPT = '/(?:(?:\x1b\[[\d;]{0,12}m|\x1b\(B){0,4}(?:[#%]|\xe2\x8f\x8e)(?:\x1b\[[\d;]{0,12}m|\x1b\(B){0,4})?(?<! ) {10,}+\r(?:\xe2\x8f\x8e)? \r(?:\x1b\[K|(?=\r\x1b\[))/';
+  /** a line that prints nothing, what is shown after it is only the prompt */
+  const NO_OUTPUT = '/^\s*(?:cd|export)(?: [\w.\/~ =:"\'-]*)?$/D';
+  /** how a prompt ends */
+  const PROMPT_END = '/[#$%>\x{276f}\x{279c}\x{2717}\x{3bb}]\s*$/Du';
   /** channel of a line => the kinds of its input and of its output, tcp was named sock before bundle version 3 */
   const LINE_KINDS = [
     'tty' => [['tty_in'], ['tty_out']],
@@ -349,7 +355,7 @@ class AuditBundle
   /**
    * All the output of a line of the story or the summary, they keep only its first lines: what its stream
    * printed until the next line was entered on it. The prompt of the next line is left out when the shell
-   * marks it or it is the same as the one of this line.
+   * marks it or it is known from the other lines.
    * @param string $dir the bundle directory
    * @param string $chan the channel of the line
    * @param int $t the time of the line in ns, exact to a millisecond like the ones of $lines
@@ -369,7 +375,7 @@ class AuditBundle
       if (isset($r['t']) && abs($r['t'] - $t) <= 1000000 && in_array($r['kind'] ?? '', $inKinds, true)) {
         $data = base64_decode($r['data'] ?? '');
         if (strpbrk($data, "\r\n") !== false && !preg_match('#^[A-Z]+ \S+ HTTP/#', $data)) {
-          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'line' => '', 'left' => '', 'prompt' => null,
+          $streams[$r['aux'] ?? 0] = ['before' => '', 'out' => [], 'size' => 0, 'line' => '', 'left' => '', 'lefts' => [], 'last' => null,
             'keys' => '', 'key' => 0, 'tgid' => null, 'entered' => [], 'input' => [], 'end' => null, 'tty' => $chan === 'tty'];
         }
       }
@@ -383,6 +389,18 @@ class AuditBundle
       $s = &$streams[$aux];
       if (in_array($r['kind'] ?? '', $outKinds, true)) {
         $data = base64_decode($r['data'] ?? '');
+        if ($s['tty']) {
+          if (strncmp($data, "\r\x1b[", 3) === 0) {
+            // the start of what NEW_PROMPT finds can be in the record before
+            if ($s['out']) {
+              $i = count($s['out']) - 1;
+              $s['out'][$i]['data'] = self::markPrompts($s['out'][$i]['data'], "\r\x1b[");
+            } else {
+              $s['before'] = self::markPrompts($s['before'], "\r\x1b[");
+            }
+          }
+          $data = self::markPrompts($data);
+        }
         $s['line'] = substr(strrchr("\n" . $s['line'] . $data, "\n"), 1, 4096);
         if ($r['t'] < $t - 1000000) {
           $s['before'] = substr($s['before'] . $data, -16384);
@@ -394,16 +412,17 @@ class AuditBundle
         if ($s['tgid'] !== ($r['tgid'] ?? null)) {
           // another connection: the number of a closed terminal is used again
           $s['tgid'] = $r['tgid'] ?? null;
-          $s['prompt'] = null;
+          $s['lefts'] = [];
+          $s['last'] = null;
           $s['keys'] = '';
         }
         if ($s['keys'] === '') {
-          // the first key of a line, what is shown on its left ends with the prompt. The first one of the
-          // stream is only the prompt, a later one can have the end of an output before it
+          // the first key of a line, what is shown on its left ends with the prompt. It can have the end
+          // of an output before it
           $s['key'] = $r['t'];
-          $s['left'] = self::plainText($s['line']);
-          if ($s['prompt'] === null && preg_match('/[#$%] $/D', $s['left'])) {
-            $s['prompt'] = $s['left'];
+          $s['left'] = $s['line'];
+          if (strlen($s['left']) <= 1024 && (count($s['lefts']) < 500 || isset($s['lefts'][$s['left']]))) {
+            $s['lefts'][$s['left']] = !empty($s['lefts'][$s['left']]) || $s['last'] === null || preg_match(self::NO_OUTPUT, $s['last']);
           }
         }
         if ($r['t'] >= $t - 1000000) {
@@ -417,8 +436,9 @@ class AuditBundle
           return trim($e) !== '';
         });
         $keys = (string)end($entered);
+        $s['last'] = $keys === '' ? $s['last'] : substr($keys, 0, 200);
         if (trim($keys) !== '' && $r['t'] >= $t - 1000000 && self::isLine($r['t'], $lines)) {
-          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left'], 'key' => $s['key']];
+          $s['entered'][] = ['t' => $r['t'], 'keys' => $keys, 'left' => $s['left'], 'lefts' => $s['lefts'], 'key' => $s['key']];
           $s['end'] = $r['t'] > $t + 1000000 ? $r['t'] : null;
         }
       }
@@ -515,7 +535,7 @@ class AuditBundle
     }
     $ended = $stream['tty'] && strpos($out, self::PROMPT_MARK) !== false && strpos($out, "\x1b[?1049h") === false;
     if ($ended) {
-      $out = self::withoutPrompts($out, $cut ? 0 : $typing, $typed, $tab);
+      $out = self::withoutPrompts($out, $cut ? 0 : $typing, $typed, $tab, self::lastPrompt($before));
     }
     $text = self::plainText($out);
 
@@ -536,11 +556,25 @@ class AuditBundle
     }
     if (!$ended && $next !== null && !$cut) {
       $start = (int)strrpos("\n" . $text, "\n");
-      $text = substr($text, 0, $start + self::promptAt(substr($text, $start), $next['left'], (string)$stream['prompt'], self::plainText($next['keys'])));
+      $text = substr($text, 0, $start + self::promptAt(substr($text, $start), $next['left'], $next['lefts'], self::plainText($next['keys'])));
     }
     // without the empty lines around it, the first line keeps its indent
     $text = rtrim(substr($text, (int)strrpos("\n" . substr($text, 0, strspn($text, " \t\n")), "\n")));
     return [$cut ? $text . "\n[only the first " . (self::OUTPUT_MAX >> 20) . " MB is shown]" : $text, $all];
+  }
+
+  /**
+   * @param string $data what a terminal printed
+   * @param string $next the start of what it printed next, only an end that goes on with it is looked at
+   * @return string the same with PROMPT_MARK in place of what zsh and fish draw before a prompt
+   */
+  private static function markPrompts($data, $next = '')
+  {
+    if ($next !== '' && substr($data, -3) !== "\r \r") {
+      return $data;
+    }
+    $data = preg_replace(self::NEW_PROMPT, self::PROMPT_MARK . "\r", $data . $next);
+    return substr($data, 0, strlen($data) - strlen($next));
   }
 
   /**
@@ -550,9 +584,10 @@ class AuditBundle
    * @param int $typing how many bytes at the end were printed since the first key of the next line
    * @param int[] $typed how many bytes were printed before each input
    * @param bool $tab true when a Tab was typed, the shell prints a list for it
+   * @param string $prompt lastPrompt() of the line
    * @return string
    */
-  private static function withoutPrompts($out, $typing, array $typed, $tab)
+  private static function withoutPrompts($out, $typing, array $typed, $tab, $prompt)
   {
     $parts = explode(self::PROMPT_MARK, $out);
     $text = array_shift($parts);
@@ -580,8 +615,12 @@ class AuditBundle
         if (!$tab && strpos($last, "\x1b") === false) {
           $text .= substr($last, 0, (int)strrpos("\n" . $last, "\n"));
         }
-      } else {
+      } elseif (strncmp($part, "\r", 1) !== 0) {
         $text .= $part;
+      } elseif ($prompt === '' || trim(self::plainText($part)) !== $prompt) {
+        // of zsh (NEW_PROMPT), the same prompt again is left out whole
+        $lines = (int)strrpos("\n" . $part, "\n");
+        $text .= substr($part, 0, $lines) . (self::isPrompt(substr($part, $lines)) ? '' : substr($part, $lines));
       }
       $from += strlen(self::PROMPT_MARK) + strlen($part);
     }
@@ -589,11 +628,22 @@ class AuditBundle
   }
 
   /**
+   * @param string $before what a terminal printed before an Enter
+   * @return string the prompt of the line when it is between two marks, as zsh draws it
+   */
+  private static function lastPrompt($before)
+  {
+    $parts = explode(self::PROMPT_MARK, substr($before, -16384));
+    return count($parts) > 2 ? trim(self::plainText($parts[count($parts) - 2])) : '';
+  }
+
+  /**
    * @return bool true when the text ends like a prompt, or is empty
    */
   private static function isPrompt($text)
   {
-    return preg_match('/(?:^|[#$%>])\s*$/D', self::plainText($text)) === 1;
+    $text = self::plainText($text);
+    return trim($text) === '' || preg_match(self::PROMPT_END, $text) === 1;
   }
 
   /**
@@ -655,29 +705,95 @@ class AuditBundle
 
   /**
    * @param string $last the last line of an output
-   * @param string $left what was shown on the left of the first key of the next line: the prompt, after the
-   *   end of the output when that has no new line
-   * @param string $prompt the first prompt of the stream
+   * @param string $line what was printed on the line of the terminal before the first key of the next line: the
+   *   prompt, after the end of the output when that has no new line
+   * @param bool[] $lefts the same of the lines before and of the next line => true when it is only a prompt
    * @param string $keys the next line
    * @return int where the prompt starts in $last, its length when that is not certain
    */
-  private static function promptAt($last, $left, $prompt, $keys)
+  private static function promptAt($last, $line, array $lefts, $keys)
   {
-    // the prompt of another user or host, after ssh or su
-    if ($last === $left && preg_match('/^\S+@[\w.-]+:\S* ?[#$] $/', $left)) {
-      return 0;
+    $prompts = [];
+    foreach ($lefts as $shown => $only) {
+      $shown = self::shownLine((string)$shown);
+      $prompts[$shown] = $only || !empty($prompts[$shown]);
     }
-    if ($prompt === '' || $left === '' || strncmp($last, $left, strlen($left)) !== 0) {
-      return $prompt !== '' && strncmp($last, $prompt, strlen($prompt)) === 0 && strpos($keys, substr($last, strlen($prompt))) === 0 ? 0 : strlen($last);
+    $left = self::shownLine($line);
+    $line = self::plainText($line);
+    if (!self::endsWith($line, $left) || strncmp($last, $line, strlen($line)) !== 0) {
+      foreach (array_keys(array_filter($prompts)) as $prompt) {
+        if (preg_match(self::PROMPT_END, $prompt) && strncmp($last, (string)$prompt, strlen($prompt)) === 0 && strpos($keys, substr($last, strlen($prompt))) === 0) {
+          return 0;
+        }
+      }
+      return strlen($last);
     }
-    // the same user and host, also in another directory
-    if (preg_match('/^\S+@\S+?:/', $prompt, $m)) {
-      $at = strrpos($left, $m[0]);
-      return $at === false ? strlen($last) : $at;
+    $start = strlen($line) - strlen($left);
+    // a shell without a prompt of its own, or the next line of the same command
+    if (preg_match('/^(?:((?:ba)?sh-\d\.\d+[#$] )\1*|[#$>] )$/D', $left)) {
+      return $start;
     }
-    $at = strlen($left) - strlen($prompt);
-    // "$ " is also the end of longer prompts
-    return $at >= 0 && substr($left, $at) === $prompt && !preg_match('/@\S+:\S*$/', substr($left, 0, $at)) ? $at : strlen($last);
+    // the shortest prompt of the other lines that it ends with, one of a user and host also in another directory
+    $at = null;
+    foreach ($prompts as $prompt => $only) {
+      $prompt = (string)$prompt;
+      // the same twice can be the same output without a new line twice
+      if ($prompt === $left && !$only) {
+        continue;
+      }
+      if (preg_match('/^\[?[^\s@]+@[\w.-]+[: ]/', $prompt, $m)) {
+        $from = strrpos($left, $m[0]);
+      } else {
+        $from = preg_match(self::PROMPT_END, $prompt) && self::endsWith($left, $prompt) ? strlen($left) - strlen($prompt) : false;
+        // "$ " is also the end of longer prompts
+        $from = $from !== false && preg_match('/@\S+:\S*$/', substr($left, 0, $from)) ? false : $from;
+      }
+      if ($from !== false) {
+        $at = max((int)$at, $from);
+      }
+    }
+    return $at === null ? strlen($last) : $start + $at;
+  }
+
+  /**
+   * @param string $line the output of a terminal since the last new line
+   * @return string what the terminal shows of it up to the cursor, empty when there is more after the cursor
+   */
+  private static function shownLine($line)
+  {
+    if (strpbrk($line, "\r\x08\x1b") === false) {
+      return self::plainText($line);
+    }
+    if (strlen($line) > 1024) {
+      return '';
+    }
+    $line = mb_scrub(preg_replace('/\x1b\][^\x07\x1b]*+(?:\x07|\x1b\\\\)|\x1b\(B/', '', $line), 'UTF-8');
+    preg_match_all('/\x1b\[([\d;?]*)([@-~])|\x1b.?|[^\x1b]/su', $line, $parts, PREG_SET_ORDER);
+    $shown = [];
+    $at = 0;
+    foreach ($parts as $m) {
+      $op = $m[2] ?? '';
+      if ($m[0] === "\r") {
+        $at = 0;
+      } elseif ($m[0] === "\x08" || $op === 'D') {
+        $at = max(0, $at - max(1, (int)($m[1] ?? 1)));
+      } elseif ($op === 'C') {
+        $at = min(1024, $at + max(1, (int)$m[1]));
+      } elseif ($op === 'K' || $op === 'J') {
+        if ((int)$m[1] === 0) {
+          array_splice($shown, $at);
+        }
+      } elseif ($m[0][0] >= ' ' && $m[0] !== "\x7f") {
+        while (count($shown) < $at) {
+          $shown[] = ' ';
+        }
+        $shown[$at++] = $m[0];
+      }
+    }
+    if (trim(implode('', array_slice($shown, $at))) !== '') {
+      return '';
+    }
+    return implode('', array_slice(array_pad($shown, $at, ' '), 0, $at));
   }
 
   /**
@@ -781,6 +897,12 @@ class AuditBundle
   const RUNC_INIT_CMD = 'runc init';
   /** the pipeline of the healthcheck that checks the flag, in the order of its stages */
   const HEALTHCHECK_PIPELINE = ['env', 'grep ETSCTF_FLAG', 'sha256sum', 'awk {print $1}'];
+  /** how the healthcheck tests that a port is open, the listener starts its service for it */
+  const HEALTHCHECK_PORT_CMD = 'nc -z ';
+  /** @var float seconds: a service the healthcheck starts, starts this close after the test of its port. EXEC_BURST_S of analyze.py */
+  const HEALTHCHECK_SERVICE_GAP = 0.5;
+  /** the io kinds of the input of a connection or of a terminal, sock_in before bundle version 3 */
+  const CONNECTION_IN = ['tcp_in', 'udp_in', 'tty_in', 'sock_in'];
 
   /**
    * The execs of the container healthchecks, grouped in runs:
@@ -795,11 +917,14 @@ class AuditBundle
    *    four execs that share such a ppid and are exactly those four commands are one pipeline. It belongs
    *    to the last run that started before it, when its ppid is above the pid of that run and below the
    *    pid of the next run.
+   * 4. the services that the port tests of the run start, with everything below them (healthcheckServices()).
    * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid, ancestors and cmd
+   * @param array $input tgid => 'connection' for the processes that got input from a connection or a terminal,
+   *   'unix' for the others that got input from a unix socket
    * @return array row index => ['run' => row index of the first healthcheck.sh of the run,
    *   'pipe' => ppid of the pipeline or null, 'root' => true for that first healthcheck.sh]
    */
-  public static function healthcheckRows($rows)
+  public static function healthcheckRows($rows, $input)
   {
     $marked = [];
     $hits = [];
@@ -871,7 +996,103 @@ class AuditBundle
         $hits[$i] = ['run' => $run, 'pipe' => $ppid, 'root' => false];
       }
     }
+    foreach (self::healthcheckServices($rows, $hits, $input) as $i => $run) {
+      $hits[$i] = ['run' => $run, 'pipe' => null, 'root' => false];
+    }
     return $hits;
+  }
+
+  /**
+   * The services the healthcheck starts by testing their ports, with everything below them. The listener
+   * (e.g. socat) forks for the connection and the fork starts the service, so no pid links it to the
+   * healthcheck. A service is an exec
+   * 1. whose parent has no exec record and a pid above the one of an `nc -z` of the run
+   * 2. that starts at most HEALTHCHECK_SERVICE_GAP after that nc
+   * 3. whose connection got no input: not the service, not the processes above it and not the ones
+   *    below it, the forks without an exec record included when the data links them
+   * 4. whose command line is started like this after two or more runs, not once by a player at that moment
+   * Mirrors healthcheck_services() of ctf-audit tools/analyze.py.
+   * @param array $rows as for healthcheckRows()
+   * @param array $hits row index => ['run' => ...], the rows linked to a run
+   * @param array $input as for healthcheckRows()
+   * @return array row index => row index of the first healthcheck.sh of the run
+   */
+  private static function healthcheckServices($rows, $hits, $input)
+  {
+    $seen = [];
+    foreach ($rows as $r) {
+      $seen[$r['tgid']] = true;
+    }
+    $ports = [];
+    $below = [];
+    $members = [];
+    $runOf = [];
+    $silent = [];
+    foreach ($rows as $i => $r) {
+      if ($r['cmd'] === self::RUNC_INIT_CMD) {
+        continue;
+      }
+      if (isset($hits[$i])) {
+        if (strpos($r['cmd'], self::HEALTHCHECK_PORT_CMD) === 0) {
+          $ports[] = $i;
+        }
+        continue;
+      }
+      $s = null;
+      foreach ($r['ancestors'] as $a) {
+        if (isset($below[$a])) {
+          $s = $below[$a];
+          break;
+        }
+      }
+      if ($s === null) {
+        if ($r['ppid'] === null || isset($seen[$r['ppid']])) {
+          continue;
+        }
+        $port = null;
+        for ($n = count($ports) - 1; $n >= 0 && $r['t'] - $rows[$ports[$n]]['t'] <= self::HEALTHCHECK_SERVICE_GAP; $n--) {
+          if ($rows[$ports[$n]]['pid'] < $r['ppid']) {
+            $port = $ports[$n];
+            break;
+          }
+        }
+        if ($port === null) {
+          continue;
+        }
+        $s = $i;
+        $runOf[$s] = $hits[$port]['run'];
+        $silent[$s] = true;
+        $below[$r['ppid']] = $s;
+      }
+      $below[$r['tgid']] = $s;
+      $members[$s][] = $i;
+      if (($input[$r['tgid']] ?? '') === 'connection') {
+        $silent[$s] = false;
+      }
+      $forks = true;
+      foreach ($r['ancestors'] as $a) {
+        $forks = $forks && !isset($seen[$a]);
+        // a web server hands a request to a fork over a unix socket (php-fpm)
+        if (isset($input[$a]) && ($input[$a] === 'connection' || $forks)) {
+          $silent[$s] = false;
+        }
+      }
+    }
+    $runs = [];
+    foreach ($runOf as $s => $run) {
+      if ($silent[$s]) {
+        $runs[$rows[$s]['cmd']][$run] = true;
+      }
+    }
+    $out = [];
+    foreach ($members as $s => $idx) {
+      if ($silent[$s] && count($runs[$rows[$s]['cmd']]) > 1) {
+        foreach ($idx as $i) {
+          $out[$i] = $runOf[$s];
+        }
+      }
+    }
+    return $out;
   }
 
   /** @var float seconds: execs of one parent that start this close to each other are guessed to be one pipeline */
@@ -1023,7 +1244,14 @@ class AuditBundle
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
     $pts = [];
+    // the processes that got input from a connection, a terminal or a unix socket
+    $input = [];
     foreach (self::records($dir, 'io.jsonl') as $r) {
+      if (in_array($r['kind'] ?? '', self::CONNECTION_IN, true)) {
+        $input[$r['tgid'] ?? $r['pid'] ?? 0] = 'connection';
+      } elseif (($r['kind'] ?? '') === 'unix_in') {
+        $input[$r['tgid'] ?? $r['pid'] ?? 0] = $input[$r['tgid'] ?? $r['pid'] ?? 0] ?? 'unix';
+      }
       if (($r['kind'] ?? '') === 'tty_in' || ($r['kind'] ?? '') === 'tty_out') {
         $pts[$r['tgid'] ?? $r['pid'] ?? 0][(int)($r['aux'] ?? 0)] = true;
       }
@@ -1061,7 +1289,7 @@ class AuditBundle
     });
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
-    $healthcheck = self::healthcheckRows($rows);
+    $healthcheck = self::healthcheckRows($rows, $input);
     $pipelines = self::pipelineRows($rows, $healthcheck);
     foreach ($rows as $i => $row) {
       $rows[$i]['chain'] = $pipelines[$i]['chain'] ?? null;
