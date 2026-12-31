@@ -535,7 +535,7 @@ class AuditBundle
     }
     $ended = $stream['tty'] && strpos($out, self::PROMPT_MARK) !== false && strpos($out, "\x1b[?1049h") === false;
     if ($ended) {
-      $out = self::withoutPrompts($out, $cut ? 0 : $typing, $typed, $tab, self::lastPrompt($before));
+      $out = self::withoutPrompts($out, $cut ? 0 : $typing, $typed, $tab, self::lastPrompt($before), $next);
     }
     $text = self::plainText($out);
 
@@ -585,13 +585,19 @@ class AuditBundle
    * @param int[] $typed how many bytes were printed before each input
    * @param bool $tab true when a Tab was typed, the shell prints a list for it
    * @param string $prompt lastPrompt() of the line
+   * @param array|null $next the next line, as for outputBetween()
    * @return string
    */
-  private static function withoutPrompts($out, $typing, array $typed, $tab, $prompt)
+  private static function withoutPrompts($out, $typing, array $typed, $tab, $prompt, $next)
   {
     $parts = explode(self::PROMPT_MARK, $out);
     $text = array_shift($parts);
     $from = strlen($text);
+    // the prompt of the next line, when that is certain
+    $own = $next === null ? '' : self::plainText($next['left']);
+    if ($own !== '' && self::promptAt($own, $next['left'], $next['lefts'], self::plainText($next['keys'])) !== 0) {
+      $own = '';
+    }
     $n = 0;
     foreach ($parts as $i => $part) {
       $taken = strpos($part, self::TAKEN_MARK);
@@ -600,8 +606,9 @@ class AuditBundle
           $n++;
         }
         $at = substr($part, 0, $taken);
-        // only an Enter, or Ctrl-C
-        $enter = substr_count($at, "\n") < 2 && (($n < count($typed) && $typed[$n] <= $from + strlen(self::PROMPT_MARK) + $taken) || self::isPrompt($at));
+        // only an Enter, or Ctrl-C, also typed before the prompt was there
+        $enter = substr_count($at, "\n") < 2 && (($n < count($typed) && $typed[$n] <= $from + strlen(self::PROMPT_MARK) + $taken)
+          || (self::isPrompt($at) && in_array(trim(self::plainText($at), "\n"), ['', $own], true)));
         $text .= ($enter ? '' : $at) . substr($part, $taken + strlen(self::TAKEN_MARK));
       } elseif ($i === count($parts) - 1) {
         $at = substr($part, 0, max(0, strlen($part) - $typing));
@@ -609,10 +616,14 @@ class AuditBundle
         $text .= substr($at, 0, $lines);
         if (!self::isPrompt(substr($at, $lines))) {
           $text .= substr($at, $lines);
+        } elseif ($lines && $next !== null) {
+          // a shell without marks can come after the mark of another one
+          $end = self::plainText(substr($at, $lines));
+          $text .= substr($end, 0, self::promptAt($end, $next['left'], $next['lefts'], self::plainText($next['keys'])));
         }
         // printed in the background while the next line was typed
         $last = substr($part, strlen($at));
-        if (!$tab && strpos($last, "\x1b") === false) {
+        if (!$tab && strpos(preg_replace('/\x1b\[[\d;]*[mK]/', '', $last), "\x1b") === false) {
           $text .= substr($last, 0, (int)strrpos("\n" . $last, "\n"));
         }
       } elseif (strncmp($part, "\r", 1) !== 0) {
