@@ -8,7 +8,6 @@ use yii\helpers\Html;
 /* @var $providers string[] id => name of the enabled providers */
 /* @var $queued app\modules\llm\models\LlmProvider|null the provider that is asked next */
 /* @var $judgements app\modules\llm\models\AuditSessionJudgement[] newest first */
-$badges = ['agent' => 'danger', 'human' => 'success'];
 ?>
 <div class="pt-3">
 <?= Html::beginForm(['/llm/audit-judgement/' . $action, 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
@@ -23,7 +22,7 @@ $badges = ['agent' => 'danger', 'human' => 'success'];
 <?php foreach ($judgements as $j) : ?>
   <div class="card mb-3">
     <div class="card-header">
-      <span class="badge bg-<?= $j->verdict === null ? 'warning text-dark' : $badges[$j->verdict] ?? 'secondary' ?>"><?= Html::encode($j->verdict ?? 'failed') ?></span>
+      <?= $this->render('/audit-session-judgement/_verdict', ['model' => $j]) ?>
       <?= Html::encode($j->provider_name . ' (' . $j->model . ')') ?> &middot; <?= Html::encode($j->created_at) ?>
     </div>
     <div class="card-body" style="white-space:pre-wrap;overflow-wrap:anywhere"><?= Html::encode($j->reasoning ?? $j->error) ?></div>

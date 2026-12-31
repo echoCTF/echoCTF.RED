@@ -2,6 +2,7 @@
 
 namespace app\modules\llm\models;
 
+use Yii;
 use app\modules\llm\components\LlmClient;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditSession;
@@ -52,15 +53,48 @@ TXT;
   public function rules()
   {
     return [
+      [['audit_session_id', 'audit_pair_id', 'verdict', 'reasoning', 'error'], 'default', 'value' => null],
       [['provider_name', 'model'], 'required'],
+      [['audit_session_id'], 'required', 'when' => function ($model) {
+        return $model->audit_pair_id === null;
+      }, 'enableClientValidation' => false],
       [['verdict', 'reasoning'], 'required', 'when' => function ($model) {
         return $model->error === null;
-      }],
+      }, 'enableClientValidation' => false],
       [['audit_session_id', 'audit_pair_id'], 'integer'],
       [['verdict'], 'in', 'range' => self::VERDICTS],
       [['reasoning', 'error'], 'string', 'max' => 16000],
       [['provider_name', 'model'], 'string', 'max' => 255],
+      [['audit_session_id'], 'exist', 'skipOnError' => true, 'targetClass' => AuditSession::class, 'targetAttribute' => ['audit_session_id' => 'id']],
+      [['audit_pair_id'], 'exist', 'skipOnError' => true, 'targetClass' => AuditPair::class, 'targetAttribute' => ['audit_pair_id' => 'id']],
     ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function attributeLabels()
+  {
+    return [
+      'id' => Yii::t('app', 'ID'),
+      'audit_session_id' => Yii::t('app', 'Session ID'),
+      'audit_pair_id' => Yii::t('app', 'Merged session ID'),
+      'provider_name' => Yii::t('app', 'Provider'),
+      'model' => Yii::t('app', 'Model'),
+      'verdict' => Yii::t('app', 'Verdict'),
+      'reasoning' => Yii::t('app', 'Reasoning'),
+      'error' => Yii::t('app', 'Error'),
+      'created_at' => Yii::t('app', 'Created At'),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   * @return AuditSessionJudgementQuery the active query used by this AR class.
+   */
+  public static function find()
+  {
+    return new AuditSessionJudgementQuery(get_called_class());
   }
 
   public function beforeSave($insert)
