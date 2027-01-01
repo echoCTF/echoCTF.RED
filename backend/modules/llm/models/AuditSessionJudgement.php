@@ -225,6 +225,8 @@ TXT;
     unset($features['tty']['paste_times'], $features['tty']['paste_places'], $features['first_exec'], $features['first_record']);
     // what is behind each evidence line and the lines of the player, a long session has more of it than fits: its commands are in the story
     unset($features['evidence_details'], $features['evidence_unused'], $features['cmds']['lines'], $features['cmds']['polished_lines']);
+    // for the moderator, it stays here
+    unset($features['older_recordings']);
     $head = 'Analyzer verdict: ' . $session->verdict . "\nAnalyzer score: " . (int)$session->score
       . "\n\nEvidence:\n" . implode("\n", $session->evidenceList)
       . "\n\nMeasured by the analyzer:\n" . json_encode($features, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
