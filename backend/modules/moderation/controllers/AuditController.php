@@ -56,6 +56,7 @@ class AuditController extends \app\components\BaseController
           'attach-player' => ['POST'],
           'verdict' => ['POST'],
           'ignore-add' => ['POST'],
+          'ignore-add-children' => ['POST'],
           'ignore-remove' => ['POST'],
           'repeated-add' => ['POST'],
         ],
@@ -164,17 +165,7 @@ class AuditController extends \app\components\BaseController
   private function pairCommands(AuditPair $model)
   {
     $sessions = $model->mergedSessions;
-    $commands = [];
-    $scripts = $model->featureData['exec']['script_rows'] ?? [];
-    foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
-        $c['bundle'] = $s->bundle;
-        $commands[] = $c;
-      }
-    }
-    foreach ($commands as $i => $c) {
-      $commands[$i]['n'] = $i + 1;
-    }
+    $commands = $this->commandRows($model);
     // the bundles that have commands, for the filter of the Bundle column
     $bundleFilter = [];
     foreach (array_unique(array_column($commands, 'bundle')) as $b) {
@@ -312,17 +303,45 @@ class AuditController extends \app\components\BaseController
   public function actionCommands($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::bundleDir($model->bundle, true);
-    // the position in the time ordered list, it stays the same when the grid is sorted or filtered
-    $commands = AuditBundle::execList($dir, $model->featureData['exec']['script_rows'][''] ?? []);
-    foreach ($commands as $i => $c) {
-      $commands[$i]['n'] = $i + 1;
-    }
-    return $this->commandList($model, $commands, [
+    return $this->commandList($model, $this->commandRows($model), [
       'model' => $model,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
       'tab' => $this->tabState('commands', $model->id),
     ]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return array[] the rows of AuditBundle::execList(), of a pair one bundle after the other, each with the key n
+   *   set to its position: it stays the same when the grid is sorted or filtered
+   */
+  private function commandRows($model)
+  {
+    $commands = [];
+    $scripts = $model->featureData['exec']['script_rows'] ?? [];
+    if ($model instanceof AuditPair) {
+      foreach ($model->mergedSessions as $s) {
+        foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
+          $c['bundle'] = $s->bundle;
+          $commands[] = $c;
+        }
+      }
+    } else {
+      $commands = AuditBundle::execList(AuditBundle::bundleDir($model->bundle, true), $scripts[''] ?? []);
+    }
+    foreach ($commands as $i => $c) {
+      $commands[$i]['n'] = $i + 1;
+    }
+    return $commands;
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return AuditCommandSearch
+   */
+  private function commandSearch($model)
+  {
+    return new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
   }
 
   /**
@@ -332,13 +351,12 @@ class AuditController extends \app\components\BaseController
    */
   private function commandList($model, array $commands, array $params)
   {
-    $entries = AuditTargetIgnore::forTarget($model->target_id);
-    $search = new AuditCommandSearch(['ignoreEntries' => $entries, 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
+    $search = $this->commandSearch($model);
     $query = Yii::$app->request->queryParams;
     $row = Yii::$app->request->get('row');
     $params += [
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
-      'ignored' => array_column(array_filter($entries, function ($e) {
+      'ignored' => array_column(array_filter($search->ignoreEntries, function ($e) {
         return !$e['regex'];
       }), 'command'),
       'evidenceRows' => new AuditEvidenceRows($model),
@@ -695,16 +713,15 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
-   * The Commands tab of a session or of a pair again, after the pjax post of an ignore button: the
-   * grid keeps its filter, sort and page, they come from the url the tab was loaded from.
-   * @return string|null the html of the tab, null when the request is not pjax or does not say which tab
+   * The Commands tab that an ignore button was pressed on.
+   * @return array|null the action (commands or pair-tab), the id, the url and the query parameters of the tab
    */
-  private function commandsTab()
+  private function postedTab()
   {
     $req = Yii::$app->request;
     $action = (string)$req->post('tab_action');
     $id = (int)$req->post('tab_id');
-    if (!$req->isPjax || $id < 1 || !in_array($action, ['commands', 'pair-tab'], true)) {
+    if ($id < 1 || !in_array($action, ['commands', 'pair-tab'], true)) {
       return null;
     }
     // only the url of the tab itself, with any query
@@ -715,6 +732,21 @@ class AuditController extends \app\components\BaseController
     }
     parse_str((string)parse_url($return, PHP_URL_QUERY), $params);
     unset($params['_pjax']);
+    return [$action, $id, $return, $params];
+  }
+
+  /**
+   * The Commands tab of a session or of a pair again, after the pjax post of an ignore button: the
+   * grid keeps its filter, sort and page, they come from the url the tab was loaded from.
+   * @return string|null the html of the tab, null when the request is not pjax or does not say which tab
+   */
+  private function commandsTab()
+  {
+    $req = Yii::$app->request;
+    if (!$req->isPjax || ($tab = $this->postedTab()) === null) {
+      return null;
+    }
+    list($action, $id, $return, $params) = $tab;
     $req->setQueryParams($params);
     // the grid builds its filter form, sort and page links from the url and the route of the request:
     // they must be the ones of the tab, not of the ignore button
@@ -736,20 +768,87 @@ class AuditController extends \app\components\BaseController
     if ($entry !== null) {
       $this->notify('info', 'The target already ignores this command.');
     } else {
-      // the binary and the user of the command are posted with it, the entry matches only that exe and uid
-      $exe = trim((string)Yii::$app->request->post('exe'));
-      $uid = Yii::$app->request->post('uid');
-      $entry = new AuditTargetIgnore([
-        'target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0,
-        'exe' => $exe === '' ? null : $exe,
-        'uid' => ($uid === null || $uid === '') ? null : $uid,
-        'description' => 'Added from the commands of session ' . $model->id . ' by ' . (Yii::$app->user->identity->username ?? 'unknown'),
-      ]);
+      // the binary and the user of the command are posted with it
+      $entry = $this->ignoreEntry($model, $cmd, Yii::$app->request->post('exe'), Yii::$app->request->post('uid'));
       if ($entry->save()) {
         $this->notify('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
       } else {
         $this->notify('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
       }
+    }
+    return $this->commandsTab() ?? $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * An unsaved exact entry for a command of the session, it matches only that exe and uid.
+   */
+  private function ignoreEntry($model, $cmd, $exe, $uid)
+  {
+    $exe = trim((string)$exe);
+    return new AuditTargetIgnore([
+      'target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0,
+      'exe' => $exe === '' ? null : $exe,
+      'uid' => ($uid === null || $uid === '') ? null : $uid,
+      'description' => 'Added from the commands of session ' . $model->id . ' by ' . (Yii::$app->user->identity->username ?? 'unknown'),
+    ]);
+  }
+
+  /**
+   * Add the command line of a row of the Commands tab and the ones of every program below it to the ignore list of the
+   * target, each as its own exact entry. The commands are taken from the bundle, not from the post.
+   */
+  public function actionIgnoreAddChildren($id)
+  {
+    $model = $this->findModel($id);
+    $row = Yii::$app->request->post('row');
+    $tab = $this->postedTab();
+    if ($model->target_id === null || $tab === null || !is_string($row) || !preg_match('/^p?\d+$/D', $row)) {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the row is not in the list.');
+    }
+    $listed = $tab[0] === 'commands' ? $this->findModel($tab[1]) : $this->findPair($tab[1]);
+    if ((int)$listed->target_id !== (int)$model->target_id) {
+      throw new \yii\web\BadRequestHttpException('The session is not of the target of the list.');
+    }
+    $search = $this->commandSearch($listed);
+    $commands = $search->withChildren($this->commandRows($listed), $tab[3], $row);
+    // the list can have changed since the tab was loaded
+    if (!$commands || (string)$commands[0]['ns'] !== Yii::$app->request->post('ns')) {
+      throw new \yii\web\BadRequestHttpException('The row is not in the list any more, load the tab again.');
+    }
+    $known = array_flip(array_column($search->ignoreEntries, 'command'));
+    // the target has one entry for a command: an exe or a uid that is not the same for all its programs stays empty
+    $new = [];
+    foreach ($commands as $c) {
+      if ($c['cmd'] === '' || isset($known[$c['cmd']])) {
+        continue;
+      }
+      $entry = $new[$c['cmd']] ?? $c;
+      foreach (['exe', 'uid'] as $k) {
+        $new[$c['cmd']][$k] = $entry[$k] === $c[$k] ? $c[$k] : null;
+      }
+    }
+    $added = 0;
+    $errors = [];
+    $trans = AuditTargetIgnore::getDb()->beginTransaction();
+    try {
+      foreach ($new as $cmd => $c) {
+        $entry = $this->ignoreEntry($model, (string)$cmd, $c['exe'], $c['uid']);
+        if ($entry->save()) {
+          $added++;
+        } else {
+          $errors[] = implode(' ', $entry->getErrorSummary(true));
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      throw $e;
+    }
+    if ($added) {
+      $this->notify('success', $added . ' command(s) added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+    }
+    if ($errors) {
+      $this->notify('error', count($errors) . ' not added: ' . implode(' ', array_unique($errors)));
     }
     return $this->commandsTab() ?? $this->redirect($this->backToView($model));
   }

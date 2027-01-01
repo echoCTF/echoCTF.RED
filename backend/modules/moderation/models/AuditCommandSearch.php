@@ -178,22 +178,29 @@ class AuditCommandSearch extends Model
     }, $ids)]);
     $out = [];
     foreach ($provider->getKeys() as $id) {
-      $row = $this->rows[$id] + ['id' => $id];
-      $members = $id === $row['n'] ? [$row] : [];
-      $row['below'] = 0;
-      $todo = $this->children[$id] ?? [];
-      while ($todo) {
-        $i = array_pop($todo);
-        $members[] = $this->rows[$i];
-        $row['below']++;
-        foreach ($this->children[$i] ?? [] as $c) {
-          $todo[] = $c;
-        }
-      }
-      $out[] = $row + ['members' => $members];
+      $members = $this->members($id);
+      $out[] = $this->rows[$id] + ['id' => $id, 'members' => $members, 'below' => count($members) - (is_int($id) ? 1 : 0)];
     }
     $provider->setModels($out);
     return $provider;
+  }
+
+  /**
+   * @param int|string $id of a row
+   * @return array[] the row, when it is a program, and the programs below it
+   */
+  private function members($id)
+  {
+    $out = is_int($id) ? [$this->rows[$id]] : [];
+    $todo = $this->children[$id] ?? [];
+    while ($todo) {
+      $i = array_pop($todo);
+      $out[] = $this->rows[$i];
+      foreach ($this->children[$i] ?? [] as $c) {
+        $todo[] = $c;
+      }
+    }
+    return $out;
   }
 
   /**
@@ -235,5 +242,24 @@ class AuditCommandSearch extends Model
     $this->load($params);
     $this->tree($rows);
     return $this->provider($this->children[$id] ?? [], ['pagination' => ['pageSize' => self::PAGE_SIZE, 'page' => 0]]);
+  }
+
+  /**
+   * A row of search() or children() and the programs below it, in time order.
+   * @param array $rows as for search()
+   * @param array $params request parameters
+   * @param string $id the id of the row
+   * @return array[]
+   */
+  public function withChildren($rows, $params, $id)
+  {
+    $this->load($params);
+    $this->tree($rows);
+    $id = ctype_digit($id) ? (int)$id : $id;
+    $out = isset($this->rows[$id]) ? $this->members($id) : [];
+    usort($out, function ($a, $b) {
+      return $a['n'] <=> $b['n'];
+    });
+    return $out;
   }
 }

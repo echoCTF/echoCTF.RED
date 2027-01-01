@@ -98,7 +98,7 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
       'class' => 'yii\grid\ActionColumn',
       'visible' => $isAdmin,
       'options' => ['style' => 'width:50px'],
-      'template' => '{ignore}',
+      'template' => '{ignore} {ignore-children}',
       'buttons' => [
         'ignore' => function ($url, $c) use ($model, $ignored, $tab) {
           if ($model->target_id === null || $c['id'] !== $c['n']) {
@@ -115,6 +115,23 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
             . Html::hiddenInput('tab_id', $tab['id'])
             . Html::hiddenInput('return', $tab['url'])
             . Html::submitButton($is ? '<i class="bi bi-dash-circle"></i>' : '<i class="bi bi-plus-circle"></i>', ['class' => 'btn btn-link p-0 border-0 align-baseline', 'title' => $title, 'aria-label' => $title])
+            . Html::endForm();
+        },
+        // its command and the ones of everything below it
+        'ignore-children' => function ($url, $c) use ($model, $commandSearch, $tab) {
+          $n = count(array_diff(array_unique(array_column($c['members'], 'cmd')), array_column($commandSearch->ignoreEntries, 'command'), ['']));
+          if ($model->target_id === null || $c['below'] === 0 || $n === 0) {
+            return '';
+          }
+          $title = 'Add it and everything it started to the ignore list of the target';
+          return Html::beginForm(['ignore-add-children', 'id' => $model->id], 'post', ['data-pjax' => 1, 'class' => 'd-inline'])
+            . Html::hiddenInput('row', $c['id'])
+            . Html::hiddenInput('ns', $c['ns'])
+            . Html::hiddenInput('tab_action', $tab['action'])
+            . Html::hiddenInput('tab_id', $tab['id'])
+            . Html::hiddenInput('return', $tab['url'])
+            . Html::submitButton('<i class="bi bi-node-plus"></i>', ['class' => 'btn btn-link p-0 border-0 align-baseline', 'title' => $title, 'aria-label' => $title,
+              'data-confirm' => 'Add ' . $n . ' command' . ($n === 1 ? '' : 's') . ' to the ignore list of the target, each as its own entry?'])
             . Html::endForm();
         },
       ],
