@@ -49,6 +49,7 @@ $tab = function ($name) use ($model) {
       Set the review status again when you have looked at <?= count($newSessions) === 1 ? 'it' : 'them' ?>.
     </div>
   <?php endif; ?>
+  <?= $this->render('_older_recordings', ['model' => $model]) ?>
   <p>
     <?= $this->render('_player_target', ['model' => $model, 'headshot' => $headshot, 'writeups' => $writeups, 'activated' => $activated]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>

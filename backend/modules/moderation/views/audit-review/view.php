@@ -86,6 +86,8 @@ JS);
     </div>
   <?php endif; ?>
 
+  <?= $this->render('@app/modules/moderation/views/audit/_older_recordings', ['model' => $model]) ?>
+
   <?php if ($abuser) : ?>
     <div class="alert alert-danger">Saved as <?= Html::encode(AuditSession::REVIEW_STATUSES['agent']) ?>.</div>
     <?= $this->render('@app/modules/moderation/views/audit/_abuser', ['model' => $model]) ?>
