@@ -510,8 +510,8 @@ class AuditSession extends \yii\db\ActiveRecord
       'pacing_exec' => ['/^(uniform|fast|quick) exec pacing \((.*)\)$/', function ($m) {
         return 'exec pacing (' . $m[1] . ', ' . $m[2] . ')';
       }],
-      'think' => ['/^(?:(no) reading time|(reads longer after more output)) \((.*)\)$/', function ($m) {
-        return 'reading time (' . ($m[1] !== '' ? 'none' : 'longer after more output') . ', ' . $m[3] . ')';
+      'think' => ['/^no reading time \((.*)\)$/', function ($m) {
+        return 'reading time (none, ' . $m[1] . ')';
       }],
       'cursor' => ['/^(?:a terminal emulator answered the cursor position requests \((.*)\)|no answer to (\d+) cursor position requests: no terminal emulator)$/', function ($m) {
         return 'cursor position requests (' . (($m[2] ?? '') !== '' ? 'no answer to ' . $m[2] . ', no terminal emulator' : 'answered by a terminal emulator, ' . $m[1]) . ')';
