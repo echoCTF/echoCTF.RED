@@ -7,7 +7,7 @@ use yii\db\Expression;
 
 /**
  * Search model of the review queue: the pairs with the headshot of the player on the target.
- * By default the unreviewed pairs with a verdict other than OK, headshots first, then by score.
+ * By default the unreviewed pairs with a verdict other than OK, by score.
  */
 class AuditReviewSearch extends AuditPairSearch
 {
@@ -29,7 +29,7 @@ class AuditReviewSearch extends AuditPairSearch
   public function search($params)
   {
     $query = $this->baseQuery();
-    $sort = ['defaultOrder' => ['headshot' => SORT_DESC, 'score' => SORT_DESC, 'id' => SORT_ASC]];
+    $sort = ['defaultOrder' => ['score' => SORT_DESC, 'id' => SORT_ASC]];
     $columns = ['id' => 's.id', 'sessions' => 's.sessions', 'score' => 's.score', 'verdict' => 's.verdict', 'review_status' => 's.review_status',
       'started_at' => 's.started_at', 'ended_at' => 's.ended_at', 'analyzed_at' => 's.analyzed_at', 'evidence_types' => 's.evidence_types',
       'lifetime' => 'lifetime', 'headshot' => 'headshot', 'username' => 'p.username', 'target_name' => 't.name'];
@@ -91,7 +91,7 @@ class AuditReviewSearch extends AuditPairSearch
   public static function nextInQueue(array $skip = [])
   {
     return (new static())->matching([])->andFilterWhere(['not in', 's.id', $skip])
-      ->orderBy(['headshot' => SORT_DESC, 's.score' => SORT_DESC, 's.id' => SORT_ASC])->limit(1)->one();
+      ->orderBy(['s.score' => SORT_DESC, 's.id' => SORT_ASC])->limit(1)->one();
   }
 
   /**
