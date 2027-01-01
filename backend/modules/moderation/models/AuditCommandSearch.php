@@ -22,6 +22,8 @@ class AuditCommandSearch extends Model
   public $bundle;
   /** @var string '1' leaves the healthcheck rows out of the list, the default */
   public $hide_healthcheck = '1';
+  /** @var string '1' leaves the rows of the scripts out of the list */
+  public $hide_scripts;
   /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis, the default */
   public $hide_ignored = '1';
   /** @var string '1' leaves out the programs the analysis does not count, the default */
@@ -41,7 +43,7 @@ class AuditCommandSearch extends Model
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_ignored', 'hide_not_analyzed', 'guess_pipelines'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_scripts', 'hide_ignored', 'hide_not_analyzed', 'guess_pipelines'], 'safe'],
     ];
   }
 
@@ -55,7 +57,7 @@ class AuditCommandSearch extends Model
         return true;
       }
     }
-    return $this->hide_healthcheck === '1' || $this->hide_ignored === '1' || $this->guess_pipelines === '1';
+    return $this->hide_healthcheck === '1' || $this->hide_scripts === '1' || $this->hide_ignored === '1' || $this->guess_pipelines === '1';
   }
 
   private function matches($r, $exact, $like)
@@ -83,6 +85,7 @@ class AuditCommandSearch extends Model
    * @param array $rows rows of AuditBundle::execList(), each with the key n set to its position.
    *   The rows of one healthcheck run are returned as one row with the key members, the stages of the
    *   flag pipeline as one member. The row shows the uid, pid, ppid, pts and exe of the healthcheck.sh.
+   *   The rows of one run of a script are returned as one row in the same way, it shows its first command.
    * @param array $params request parameters
    * @return ArrayDataProvider
    */
@@ -93,7 +96,7 @@ class AuditCommandSearch extends Model
     $like = ['exe', 'cmd'];
     if ($this->hide_healthcheck === '1') {
       $rows = array_values(array_filter($rows, function ($r) {
-        return $r['group'] === '';
+        return $r['group'] !== 'HEALTHCHECK';
       }));
     }
     if ($this->hide_ignored === '1') {
@@ -108,6 +111,11 @@ class AuditCommandSearch extends Model
       $rows = array_values(array_filter($rows, function ($r) use ($from) {
         $t = $from[$r['bundle'] ?? ''] ?? null;
         return $t === null || $r['t'] >= $t / 1e9;
+      }));
+    }
+    if ($this->hide_scripts === '1') {
+      $rows = array_values(array_filter($rows, function ($r) {
+        return $r['group'] !== 'SCRIPT';
       }));
     }
     if ($this->guess_pipelines !== '1') {
@@ -143,7 +151,7 @@ class AuditCommandSearch extends Model
         || ($r['chain'] !== null && isset($chains[$r['chain']]));
     }));
 
-    // the execs of one healthcheck run that match the filters become one row that expands to them
+    // the execs of one healthcheck run or one run of a script that match the filters become one row that expands to them
     $runs = [];
     $plain = [];
     foreach ($rows as $r) {
@@ -189,7 +197,7 @@ class AuditCommandSearch extends Model
       $row['n'] = $items[0]['n'];
       $row['offset'] = $items[0]['offset'];
       $row['gap'] = $items[0]['gap'];
-      $row['cmd'] = 'HEALTHCHECK (' . count($items) . ' command' . (count($items) === 1 ? '' : 's') . ')';
+      $row['cmd'] = ($row['group'] === 'SCRIPT' ? 'SCRIPT ' . $row['script'] : 'HEALTHCHECK') . ' (' . count($items) . ' command' . (count($items) === 1 ? '' : 's') . ')';
       $row['members'] = $items;
       $plain[] = $row;
     }

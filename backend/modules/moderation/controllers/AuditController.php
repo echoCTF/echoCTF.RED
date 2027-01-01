@@ -165,10 +165,11 @@ class AuditController extends \app\components\BaseController
   {
     $sessions = $model->mergedSessions;
     $commands = [];
+    $scripts = $model->featureData['exec']['script_rows'] ?? [];
     foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
+      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
         $c['bundle'] = $s->bundle;
-        // the ids of a pipeline or a healthcheck run are only unique inside a bundle
+        // the ids of a pipeline, a healthcheck run or a run of a script are only unique inside a bundle
         foreach (['run', 'pipe', 'chain'] as $k) {
           if ($c[$k] !== null) {
             $c[$k] = $s->bundle . ':' . $c[$k];
@@ -327,7 +328,7 @@ class AuditController extends \app\components\BaseController
     $model = $this->findModel($id);
     $dir = AuditBundle::bundleDir($model->bundle, true);
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
-    $commands = AuditBundle::execList($dir);
+    $commands = AuditBundle::execList($dir, $model->featureData['exec']['script_rows'][''] ?? []);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }

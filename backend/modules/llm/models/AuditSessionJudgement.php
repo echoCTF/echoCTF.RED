@@ -221,8 +221,8 @@ TXT;
   {
     $story = $session->storyData;
     $features = $session->featureData;
-    // as in the Analyzer features tab: times and places that are only used to show the evidence
-    unset($features['tty']['paste_times'], $features['tty']['paste_places'], $features['first_exec'], $features['first_record']);
+    // as in the Analyzer features tab: times and places that are only used to show the evidence and the commands
+    unset($features['tty']['paste_times'], $features['tty']['paste_places'], $features['first_exec'], $features['first_record'], $features['exec']['script_rows']);
     // what is behind each evidence line and the lines of the player, a long session has more of it than fits: its commands are in the story
     unset($features['evidence_details'], $features['evidence_unused'], $features['cmds']['lines'], $features['cmds']['polished_lines']);
     // for the moderator, it stays here

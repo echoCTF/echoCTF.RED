@@ -7,8 +7,8 @@ use yii\helpers\Html;
 ?>
 <?php
 $features = $model->featureData;
-// a time and a place per pasted write and the times the tabs count from, only used to show the evidence
-unset($features['tty']['paste_times'], $features['tty']['paste_places'], $features['first_exec'], $features['first_record']);
+// a time and a place per pasted write and the times the tabs count from, only used to show the evidence, and the rows of the scripts in the Commands tab
+unset($features['tty']['paste_times'], $features['tty']['paste_places'], $features['first_exec'], $features['first_record'], $features['exec']['script_rows']);
 ?>
 <div class="pt-3">
 <?php if ($features) : ?>

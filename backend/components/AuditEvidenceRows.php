@@ -15,6 +15,8 @@ class AuditEvidenceRows
 
   /** @var array[] the items of the evidence, each with the name and the kind of its evidence */
   private $items = [];
+  /** @var array[] the items of a program by its pid, a script has thousands of rows */
+  private $byPid;
   private $firstExec;
   private $firstRecord;
 
@@ -64,12 +66,21 @@ class AuditEvidenceRows
    */
   public function command(array $c)
   {
+    if ($this->byPid === null) {
+      $this->byPid = [];
+      foreach ($this->items as $it) {
+        if ($it['pid'] !== null) {
+          $this->byPid[(string)$it['pid']][] = $it;
+        }
+      }
+    }
     $names = [];
     foreach ($c['members'] ?? [$c] as $m) {
-      $names = array_merge($names, $this->names(function ($it) use ($m) {
-        return $it['pid'] !== null && (string)$it['pid'] === (string)$m['pid'] && abs($it['offset'] - $m['offset']) < 0.0005
-          && (!isset($m['bundle']) || $m['bundle'] === $it['src']);
-      }));
+      foreach ($this->byPid[(string)$m['pid']] ?? [] as $it) {
+        if (abs($it['offset'] - $m['offset']) < 0.0005 && (!isset($m['bundle']) || $m['bundle'] === $it['src'])) {
+          $names[] = $it['name'];
+        }
+      }
     }
     return $names;
   }

@@ -1251,7 +1251,12 @@ class AuditBundle
     return $out;
   }
 
-  public static function execList($dir)
+  /**
+   * @param string $dir of a bundle
+   * @param array[] $scripts the rows of each run of a script, features.exec.script_rows of the analyzer:
+   *   [script, [first row, last row, first row, ...]]
+   */
+  public static function execList($dir, array $scripts = [])
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
     $pts = [];
@@ -1276,6 +1281,8 @@ class AuditBundle
       ksort($own);
       $rows[] = [
         't' => $r['t'] / self::NS,
+        // the exact time, the rows of the analyzer count in its order
+        'ns' => $r['t'],
         'uid' => $r['uid'] ?? null,
         'pid' => $r['pid'] ?? null,
         'tgid' => $r['tgid'] ?? $r['pid'] ?? null,
@@ -1296,18 +1303,27 @@ class AuditBundle
       ];
     }
     usort($rows, function ($a, $b) {
-      return $a['t'] <=> $b['t'];
+      return $a['ns'] <=> $b['ns'];
     });
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
     $healthcheck = self::healthcheckRows($rows, $input);
-    $pipelines = self::pipelineRows($rows, $healthcheck);
+    $script = [];
+    foreach ($scripts as list($name, $places)) {
+      foreach (array_chunk($places, 2) as list($from, $to)) {
+        for ($i = $from; $i <= $to && isset($rows[$i]); $i++) {
+          $script[$i] = ['run' => $places[0], 'name' => $name];
+        }
+      }
+    }
+    $pipelines = self::pipelineRows($rows, $healthcheck + $script);
     foreach ($rows as $i => $row) {
       $rows[$i]['chain'] = $pipelines[$i]['chain'] ?? null;
       $rows[$i]['exact'] = $pipelines[$i]['exact'] ?? false;
       $rows[$i]['stage'] = $pipelines[$i]['stage'] ?? 0;
-      $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : '';
-      $rows[$i]['run'] = $healthcheck[$i]['run'] ?? null;
+      $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : (isset($script[$i]) ? 'SCRIPT' : '');
+      $rows[$i]['run'] = $healthcheck[$i]['run'] ?? $script[$i]['run'] ?? null;
+      $rows[$i]['script'] = $script[$i]['name'] ?? null;
       $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
       $rows[$i]['root'] = $healthcheck[$i]['root'] ?? false;
       $rows[$i]['offset'] = $row['t'] - $first;

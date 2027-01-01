@@ -100,16 +100,21 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
           'contentOptions' => ['style' => 'overflow-wrap:anywhere'],
           'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
             . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+            . Html::activeCheckbox($commandSearch, 'hide_scripts', ['label' => 'Hide scripts', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'hide_ignored', ['label' => 'Hide ignored', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'hide_not_analyzed', ['label' => 'Hide not analyzed', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
             . Html::activeCheckbox($commandSearch, 'guess_pipelines', ['label' => 'Guess pipelines', 'uncheck' => '0', 'value' => '1']),
-          'value' => function ($c) {
+          'value' => function ($c) use ($commandSearch) {
             if (($c['group'] ?? '') === '') {
               return Html::encode($c['cmd']);
             }
             $lines = '';
-            foreach ($c['members'] as $m) {
+            // a script can have thousands
+            foreach (array_slice($c['members'], 0, $commandSearch::PAGE_SIZE) as $m) {
               $lines .= '<div>' . Html::encode('#' . $m['n'] . ' +' . number_format($m['offset'], 3) . ' pid ' . $m['pid'] . ' ppid ' . $m['ppid'] . '  ' . $m['cmd']) . '</div>';
+            }
+            if (count($c['members']) > $commandSearch::PAGE_SIZE) {
+              $lines .= '<div class="text-muted">The first ' . $commandSearch::PAGE_SIZE . ' of ' . count($c['members']) . ', use the filters to find the others.</div>';
             }
             return '<details><summary>' . Html::encode($c['cmd']) . '</summary>' . $lines . '</details>';
           },
