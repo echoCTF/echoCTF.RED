@@ -92,7 +92,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
 
   /**
    * The commands of a session that run many times, the candidates for the ignore list.
-   * @param array[] $rows rows of AuditBundle::execList(), the healthcheck rows are not counted
+   * @param array[] $rows rows of AuditBundle::execList()
    * @param string[] $ignored exact command lines the target already ignores
    * @param int $min a command is listed when it ran more than this many times
    * @return int[] command line => number of runs, the most repeated first
@@ -101,7 +101,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
   {
     $count = [];
     foreach ($rows as $r) {
-      if (($r['group'] ?? '') !== '' || (string)$r['cmd'] === '') {
+      if ((string)$r['cmd'] === '') {
         continue;
       }
       $count[$r['cmd']] = ($count[$r['cmd']] ?? 0) + 1;
@@ -185,7 +185,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
         }
         $cmd = (string)$r['cmd'];
         $hit = $rules ? $rule($r, $cmd) : null;
-        if (array_intersect($r['ancestors'], array_keys($marked)) || isset($tree[$cmd]) || $match($regexTree, $cmd) || $hit === 'tree') {
+        if (array_intersect_key(array_flip($r['ancestors']), $marked) || isset($tree[$cmd]) || $match($regexTree, $cmd) || $hit === 'tree') {
           $marked[$r['tgid']] = true;
           $hits[$r['n']] = true;
         } elseif (isset($exact[$cmd]) || $match($regex, $cmd) || $hit) {

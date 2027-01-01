@@ -903,337 +903,6 @@ class AuditBundle
     return $rows;
   }
 
-  /** Same rule as healthcheck_execs() in ctf-audit tools/analyze.py */
-  const HEALTHCHECK_RE = '#^(?:/bin/(?:ba)?sh (?:-c )?)?/usr/local/sbin/healthcheck\.sh$#';
-  const RUNC_INIT_CMD = 'runc init';
-  /** the pipeline of the healthcheck that checks the flag, in the order of its stages */
-  const HEALTHCHECK_PIPELINE = ['env', 'grep ETSCTF_FLAG', 'sha256sum', 'awk {print $1}'];
-  /** how the healthcheck tests that a port is open, the listener starts its service for it */
-  const HEALTHCHECK_PORT_CMD = 'nc -z ';
-  /** @var float seconds: a service the healthcheck starts, starts this close after the test of its port. EXEC_BURST_S of analyze.py */
-  const HEALTHCHECK_SERVICE_GAP = 0.5;
-  /** the io kinds of the input of a connection or of a terminal, sock_in before bundle version 3 */
-  const CONNECTION_IN = ['tcp_in', 'udp_in', 'tty_in', 'sock_in'];
-
-  /**
-   * The execs of the container healthchecks, grouped in runs:
-   * 1. every healthcheck.sh run and every exec below one of those: its ppid, or in bundles with a
-   *    parents chain (bundle_version 3) any of its ancestors, is the pid of one of those. Exact links
-   *    only. Mirrors healthcheck_execs() of ctf-audit tools/analyze.py.
-   * 2. the `runc init` that is directly followed (in time order) by the healthcheck.sh run. No pid links
-   *    them. A `runc init` followed by anything else is not part of a run.
-   * 3. the stages of the flag pipeline, `env | grep ETSCTF_FLAG | sha256sum | awk '{print $1}'`. They run
-   *    in a subshell whose exec was not recorded, so their ppid is a pid that is not in the data. With a
-   *    parents chain they are linked by 1. Without it, the
-   *    four execs that share such a ppid and are exactly those four commands are one pipeline. It belongs
-   *    to the last run that started before it, when its ppid is above the pid of that run and below the
-   *    pid of the next run.
-   * 4. the services that the port tests of the run start, with everything below them (healthcheckServices()).
-   * @param array $rows rows of execList() sorted by t, with pid, tgid, ppid, ancestors and cmd
-   * @param array $input tgid => 'connection' for the processes that got input from a connection or a terminal,
-   *   'unix' for the others that got input from a unix socket
-   * @return array row index => ['run' => row index of the first healthcheck.sh of the run,
-   *   'pipe' => ppid of the pipeline or null, 'root' => true for that first healthcheck.sh]
-   */
-  public static function healthcheckRows($rows, $input)
-  {
-    $marked = [];
-    $hits = [];
-    foreach ($rows as $i => $r) {
-      if ($r['cmd'] === self::RUNC_INIT_CMD) {
-        continue;
-      }
-      $up = null;
-      foreach ($r['ancestors'] ?? ($r['ppid'] === null ? [] : [$r['ppid']]) as $a) {
-        if (isset($marked[$a])) {
-          $up = $a;
-          break;
-        }
-      }
-      if ($up !== null) {
-        // a child, also a healthcheck.sh run started by the sh -c wrapper of the same healthcheck
-        $marked[$r['tgid']] = $marked[$up];
-        $hits[$i] = ['run' => $marked[$up], 'pipe' => null, 'root' => false];
-      } elseif (preg_match(self::HEALTHCHECK_RE, $r['cmd']) === 1) {
-        $marked[$r['tgid']] = $i;
-        $hits[$i] = ['run' => $i, 'pipe' => null, 'root' => true];
-      }
-    }
-    foreach ($rows as $i => $r) {
-      if ($r['cmd'] === self::RUNC_INIT_CMD && isset($hits[$i + 1]) && $hits[$i + 1]['root']) {
-        $hits[$i] = ['run' => $i + 1, 'pipe' => null, 'root' => false];
-      }
-    }
-
-    $start = [];
-    foreach ($hits as $i => $h) {
-      $start[$h['run']] = min($start[$h['run']] ?? $i, $i);
-    }
-    $runs = array_keys($start);
-    sort($runs);
-    $seen = [];
-    foreach ($rows as $r) {
-      $seen[$r['tgid']] = true;
-    }
-    $groups = [];
-    foreach ($rows as $i => $r) {
-      if (!isset($hits[$i]) && $r['ppid'] !== null && !isset($seen[$r['ppid']])) {
-        $groups[$r['ppid']][] = $i;
-      }
-    }
-    $expected = self::HEALTHCHECK_PIPELINE;
-    sort($expected);
-    foreach ($groups as $ppid => $idx) {
-      $cmds = array_map(function ($i) use ($rows) { return $rows[$i]['cmd']; }, $idx);
-      sort($cmds);
-      if ($cmds !== $expected) {
-        continue;
-      }
-      $first = min($idx);
-      $run = null;
-      $next = null;
-      foreach ($runs as $r) {
-        if ($start[$r] < $first) {
-          $run = $r;
-        } else {
-          $next = $r;
-          break;
-        }
-      }
-      if ($run === null || $rows[$run]['pid'] >= $ppid || ($next !== null && $ppid >= $rows[$next]['pid'])) {
-        continue;
-      }
-      foreach ($idx as $i) {
-        $hits[$i] = ['run' => $run, 'pipe' => $ppid, 'root' => false];
-      }
-    }
-    foreach (self::healthcheckServices($rows, $hits, $input) as $i => $run) {
-      $hits[$i] = ['run' => $run, 'pipe' => null, 'root' => false];
-    }
-    return $hits;
-  }
-
-  /**
-   * The services the healthcheck starts by testing their ports, with everything below them. The listener
-   * (e.g. socat) forks for the connection and the fork starts the service, so no pid links it to the
-   * healthcheck. A service is an exec
-   * 1. whose parent has no exec record and a pid above the one of an `nc -z` of the run
-   * 2. that starts at most HEALTHCHECK_SERVICE_GAP after that nc
-   * 3. whose connection got no input: not the service, not the processes above it and not the ones
-   *    below it, the forks without an exec record included when the data links them
-   * 4. whose command line is started like this after two or more runs, not once by a player at that moment
-   * Mirrors healthcheck_services() of ctf-audit tools/analyze.py.
-   * @param array $rows as for healthcheckRows()
-   * @param array $hits row index => ['run' => ...], the rows linked to a run
-   * @param array $input as for healthcheckRows()
-   * @return array row index => row index of the first healthcheck.sh of the run
-   */
-  private static function healthcheckServices($rows, $hits, $input)
-  {
-    $seen = [];
-    foreach ($rows as $r) {
-      $seen[$r['tgid']] = true;
-    }
-    $ports = [];
-    $below = [];
-    $members = [];
-    $runOf = [];
-    $silent = [];
-    foreach ($rows as $i => $r) {
-      if ($r['cmd'] === self::RUNC_INIT_CMD) {
-        continue;
-      }
-      if (isset($hits[$i])) {
-        if (strpos($r['cmd'], self::HEALTHCHECK_PORT_CMD) === 0) {
-          $ports[] = $i;
-        }
-        continue;
-      }
-      $s = null;
-      foreach ($r['ancestors'] as $a) {
-        if (isset($below[$a])) {
-          $s = $below[$a];
-          break;
-        }
-      }
-      if ($s === null) {
-        if ($r['ppid'] === null || isset($seen[$r['ppid']])) {
-          continue;
-        }
-        $port = null;
-        for ($n = count($ports) - 1; $n >= 0 && $r['t'] - $rows[$ports[$n]]['t'] <= self::HEALTHCHECK_SERVICE_GAP; $n--) {
-          if ($rows[$ports[$n]]['pid'] < $r['ppid']) {
-            $port = $ports[$n];
-            break;
-          }
-        }
-        if ($port === null) {
-          continue;
-        }
-        $s = $i;
-        $runOf[$s] = $hits[$port]['run'];
-        $silent[$s] = true;
-        $below[$r['ppid']] = $s;
-      }
-      $below[$r['tgid']] = $s;
-      $members[$s][] = $i;
-      if (($input[$r['tgid']] ?? '') === 'connection') {
-        $silent[$s] = false;
-      }
-      $forks = true;
-      foreach ($r['ancestors'] as $a) {
-        $forks = $forks && !isset($seen[$a]);
-        // a web server hands a request to a fork over a unix socket (php-fpm)
-        if (isset($input[$a]) && ($input[$a] === 'connection' || $forks)) {
-          $silent[$s] = false;
-        }
-      }
-    }
-    $runs = [];
-    foreach ($runOf as $s => $run) {
-      if ($silent[$s]) {
-        $runs[$rows[$s]['cmd']][$run] = true;
-      }
-    }
-    $out = [];
-    foreach ($members as $s => $idx) {
-      if ($silent[$s] && count($runs[$rows[$s]['cmd']]) > 1) {
-        foreach ($idx as $i) {
-          $out[$i] = $runOf[$s];
-        }
-      }
-    }
-    return $out;
-  }
-
-  /** @var float seconds: execs of one parent that start this close to each other are guessed to be one pipeline */
-  const PIPELINE_GUESS_GAP = 0.005;
-
-  /**
-   * The execs that are the stages of one pipeline.
-   * 1. When the bundle has pipe data (an exec with `in` or `out`, written by the sensor), the pipelines are exact:
-   *    the stages of one parent where the pipe on the stdout of one is the pipe on the stdin of another.
-   * 2. A bundle without any pipe data has no way to tell, so execs of one parent that each start within
-   *    PIPELINE_GUESS_GAP of the previous one are guessed to be a pipeline.
-   * The execs in $skip (the healthcheck) are left out.
-   * @param array $rows rows of execList() sorted by t, with ppid, t, in and out
-   * @param array $skip row index => anything, the rows to leave out
-   * @return array row index => ['chain' => row index of the first stage, 'exact' => bool, 'stage' => position]
-   */
-  public static function pipelineRows($rows, $skip = [])
-  {
-    $exact = false;
-    foreach ($rows as $r) {
-      if ($r['in'] !== null || $r['out'] !== null) {
-        $exact = true;
-        break;
-      }
-    }
-    return $exact ? self::exactPipelines($rows, $skip) : self::guessedPipelines($rows, $skip);
-  }
-
-  private static function exactPipelines($rows, $skip)
-  {
-    $writers = [];
-    foreach ($rows as $i => $r) {
-      if (!isset($skip[$i]) && $r['out'] !== null && $r['ppid'] !== null) {
-        $writers[$r['out']][] = $i;
-      }
-    }
-    $next = [];
-    $prev = [];
-    $parent = [];
-    $find = function ($i) use (&$parent, &$find) {
-      return ($parent[$i] ?? $i) === $i ? $i : ($parent[$i] = $find($parent[$i]));
-    };
-    foreach ($rows as $j => $r) {
-      if (isset($skip[$j]) || $r['in'] === null || $r['ppid'] === null) {
-        continue;
-      }
-      foreach ($writers[$r['in']] ?? [] as $i) {
-        if ($i !== $j && $rows[$i]['ppid'] === $r['ppid']) {
-          $next[$i][] = $j;
-          $prev[$j][] = $i;
-          $parent[$find($i)] = $find($j);
-        }
-      }
-    }
-    $members = [];
-    foreach (array_keys($next + $prev) as $i) {
-      $members[$find($i)][] = $i;
-    }
-    $out = [];
-    foreach ($members as $idx) {
-      sort($idx);
-      // the order of the pipeline: a stage comes after the stages that feed it, ties in order of time
-      $done = [];
-      $order = [];
-      while (count($order) < count($idx)) {
-        $added = false;
-        foreach ($idx as $i) {
-          if (isset($done[$i])) {
-            continue;
-          }
-          $ready = true;
-          foreach ($prev[$i] ?? [] as $p) {
-            if (!isset($done[$p])) {
-              $ready = false;
-            }
-          }
-          if ($ready) {
-            $done[$i] = true;
-            $order[] = $i;
-            $added = true;
-            break;
-          }
-        }
-        if (!$added) {
-          // a loop of pipes, keep the order of time
-          foreach ($idx as $i) {
-            if (!isset($done[$i])) {
-              $done[$i] = true;
-              $order[] = $i;
-            }
-          }
-        }
-      }
-      foreach ($order as $pos => $i) {
-        $out[$i] = ['chain' => $idx[0], 'exact' => true, 'stage' => $pos];
-      }
-    }
-    return $out;
-  }
-
-  private static function guessedPipelines($rows, $skip)
-  {
-    $last = [];
-    $start = [];
-    $members = [];
-    foreach ($rows as $i => $r) {
-      if (isset($skip[$i]) || $r['ppid'] === null) {
-        continue;
-      }
-      $p = $r['ppid'];
-      if (isset($last[$p]) && $r['t'] - $rows[$last[$p]]['t'] <= self::PIPELINE_GUESS_GAP) {
-        $members[$start[$p]][] = $i;
-      } else {
-        $start[$p] = $i;
-        $members[$i] = [$i];
-      }
-      $last[$p] = $i;
-    }
-    $out = [];
-    foreach ($members as $idx) {
-      if (count($idx) < 2) {
-        continue;
-      }
-      foreach ($idx as $pos => $i) {
-        $out[$i] = ['chain' => $idx[0], 'exact' => false, 'stage' => $pos];
-      }
-    }
-    return $out;
-  }
-
   /**
    * The tgids above an exec record, nearest first: its ppid, then the rest of its parents chain.
    * Mirrors ancestors() of ctf-audit tools/analyze.py.
@@ -1263,21 +932,13 @@ class AuditBundle
 
   /**
    * @param string $dir of a bundle
-   * @param array[] $scripts the rows of each run of a script, features.exec.script_rows of the analyzer:
-   *   [script, [first row, last row, first row, ...]]
+   * @return array[] the programs started, in time order
    */
-  public static function execList($dir, array $scripts = [])
+  public static function execList($dir)
   {
     // pts numbers a process did tty I/O on, from the io records (aux of tty_in and tty_out)
     $pts = [];
-    // the processes that got input from a connection, a terminal or a unix socket
-    $input = [];
     foreach (self::records($dir, 'io.jsonl') as $r) {
-      if (in_array($r['kind'] ?? '', self::CONNECTION_IN, true)) {
-        $input[$r['tgid'] ?? $r['pid'] ?? 0] = 'connection';
-      } elseif (($r['kind'] ?? '') === 'unix_in') {
-        $input[$r['tgid'] ?? $r['pid'] ?? 0] = $input[$r['tgid'] ?? $r['pid'] ?? 0] ?? 'unix';
-      }
       if (($r['kind'] ?? '') === 'tty_in' || ($r['kind'] ?? '') === 'tty_out') {
         $pts[$r['tgid'] ?? $r['pid'] ?? 0][(int)($r['aux'] ?? 0)] = true;
       }
@@ -1291,7 +952,7 @@ class AuditBundle
       ksort($own);
       $rows[] = [
         't' => $r['t'] / self::NS,
-        // the exact time, the rows of the analyzer count in its order
+        // the exact time
         'ns' => $r['t'],
         'uid' => $r['uid'] ?? null,
         'pid' => $r['pid'] ?? null,
@@ -1304,9 +965,6 @@ class AuditBundle
         'parents' => implode(' < ', array_map(function ($p) {
           return (string)($p['comm'] ?? '') . '(' . (int)($p['tgid'] ?? 0) . ')';
         }, isset($r['parents']) && is_array($r['parents']) ? $r['parents'] : [])),
-        // inode of the pipe on stdin and stdout, written by the sensor when that fd is a pipe
-        'in' => isset($r['in']) ? (int)$r['in'] : null,
-        'out' => isset($r['out']) ? (int)$r['out'] : null,
         'pts' => implode(',', array_keys($own)),
         'exe' => $r['exe'] ?? '',
         'cmd' => implode(' ', array_map('strval', isset($r['argv']) && is_array($r['argv']) ? $r['argv'] : [])),
@@ -1317,25 +975,7 @@ class AuditBundle
     });
     $first = $rows ? $rows[0]['t'] : 0;
     $prev = null;
-    $healthcheck = self::healthcheckRows($rows, $input);
-    $script = [];
-    foreach ($scripts as list($name, $places)) {
-      foreach (array_chunk($places, 2) as list($from, $to)) {
-        for ($i = $from; $i <= $to && isset($rows[$i]); $i++) {
-          $script[$i] = ['run' => $places[0], 'name' => $name];
-        }
-      }
-    }
-    $pipelines = self::pipelineRows($rows, $healthcheck + $script);
     foreach ($rows as $i => $row) {
-      $rows[$i]['chain'] = $pipelines[$i]['chain'] ?? null;
-      $rows[$i]['exact'] = $pipelines[$i]['exact'] ?? false;
-      $rows[$i]['stage'] = $pipelines[$i]['stage'] ?? 0;
-      $rows[$i]['group'] = isset($healthcheck[$i]) ? 'HEALTHCHECK' : (isset($script[$i]) ? 'SCRIPT' : '');
-      $rows[$i]['run'] = $healthcheck[$i]['run'] ?? $script[$i]['run'] ?? null;
-      $rows[$i]['script'] = $script[$i]['name'] ?? null;
-      $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
-      $rows[$i]['root'] = $healthcheck[$i]['root'] ?? false;
       $rows[$i]['start'] = $rows[0]['ns'];
       $rows[$i]['offset'] = $row['t'] - $first;
       $rows[$i]['gap'] = $prev === null ? null : $row['t'] - $prev;

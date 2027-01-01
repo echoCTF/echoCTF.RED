@@ -165,16 +165,9 @@ class AuditController extends \app\components\BaseController
   {
     $sessions = $model->mergedSessions;
     $commands = [];
-    $scripts = $model->featureData['exec']['script_rows'] ?? [];
     foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
+      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
         $c['bundle'] = $s->bundle;
-        // the ids of a pipeline, a healthcheck run or a run of a script are only unique inside a bundle
-        foreach (['run', 'pipe', 'chain'] as $k) {
-          if ($c[$k] !== null) {
-            $c[$k] = $s->bundle . ':' . $c[$k];
-          }
-        }
         $commands[] = $c;
       }
     }
@@ -186,20 +179,12 @@ class AuditController extends \app\components\BaseController
     foreach (array_unique(array_column($commands, 'bundle')) as $b) {
       $bundleFilter[$b] = substr($b, 0, 8);
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
-    return $this->tab('_commands_tab', [
+    return $this->commandList($model, $commands, [
       'model' => $sessions[0] ?? null,
       'merged' => true,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
       'tab' => $this->tabState('pair-tab', $model->id, ['tab' => 'commands']),
       'bundleFilter' => $bundleFilter,
-      'commands' => $commands,
-      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
-        return !$e['regex'];
-      }), 'command'),
-      'evidenceRows' => new AuditEvidenceRows($model),
-      'commandSearch' => $commandSearch,
-      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
   }
 
@@ -328,24 +313,43 @@ class AuditController extends \app\components\BaseController
     $model = $this->findModel($id);
     $dir = AuditBundle::bundleDir($model->bundle, true);
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
-    $commands = AuditBundle::execList($dir, $model->featureData['exec']['script_rows'][''] ?? []);
+    $commands = AuditBundle::execList($dir);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
-    return $this->tab('_commands_tab', [
+    return $this->commandList($model, $commands, [
       'model' => $model,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
       'tab' => $this->tabState('commands', $model->id),
-      'commands' => $commands,
+    ]);
+  }
+
+  /**
+   * The Commands tab of a session or of a pair. With row in the query, only the programs below that row.
+   * @param AuditSession|AuditPair $model
+   * @param array[] $commands rows of AuditBundle::execList(), each with the key n set to its position
+   */
+  private function commandList($model, array $commands, array $params)
+  {
+    $entries = AuditTargetIgnore::forTarget($model->target_id);
+    $search = new AuditCommandSearch(['ignoreEntries' => $entries, 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $query = Yii::$app->request->queryParams;
+    $row = Yii::$app->request->get('row');
+    $params += [
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
-      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+      'ignored' => array_column(array_filter($entries, function ($e) {
         return !$e['regex'];
       }), 'command'),
       'evidenceRows' => new AuditEvidenceRows($model),
-      'commandSearch' => $commandSearch,
-      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
-    ]);
+      'commandSearch' => $search,
+    ];
+    if ($row !== null) {
+      if (!is_string($row) || !preg_match('/^p?\d+$/D', $row)) {
+        throw new NotFoundHttpException('No such program.');
+      }
+      return $this->tab('_commands_grid', $params + ['row' => $row, 'commandProvider' => $search->children($commands, $query, $row)]);
+    }
+    return $this->tab('_commands_tab', $params + ['commands' => $commands, 'commandProvider' => $search->search($commands, $query)]);
   }
 
   /**
@@ -684,8 +688,9 @@ class AuditController extends \app\components\BaseController
   private function tabState($action, $id, array $extra = [])
   {
     $query = Yii::$app->request->queryParams;
-    unset($query['r'], $query['id'], $query['tab'], $query['_pjax']);
-    return ['action' => $action, 'id' => (int)$id, 'url' => \yii\helpers\Url::to(array_merge([$action, 'id' => (int)$id], $extra, $query))];
+    unset($query['r'], $query['id'], $query['tab'], $query['row'], $query['_pjax']);
+    $route = array_merge([$action, 'id' => (int)$id], $extra, $query);
+    return ['action' => $action, 'id' => (int)$id, 'route' => $route, 'url' => \yii\helpers\Url::to($route)];
   }
 
   /**
