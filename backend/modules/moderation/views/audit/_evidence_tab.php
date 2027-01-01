@@ -1,5 +1,6 @@
 <?php
 
+use app\components\AuditBundle;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditPair;
 use app\modules\frontend\models\Player;
@@ -102,6 +103,8 @@ foreach ($order as $i) {
 foreach ($heads as $g => $h) {
   $heads[$g] = $g . (isset($h['all']) ? ' (' . $h['n'] . ' of ' . $h['all'] . ' lines)' : '') . ' ' . sprintf('%+d', $h['sum']);
 }
+// the ns the offsets of each bundle count from
+$firstExec = (array)($model->featureData['first_exec'] ?? []);
 // the offset and the pid of a command, as on the Commands tab
 $place = function (array $p, $withSrc) {
   return trim(($withSrc ? $p['src'] : '') . ' +' . number_format($p['offset'], 3) . ($p['pid'] === null ? '' : ' pid ' . $p['pid']));
@@ -116,7 +119,7 @@ $place = function (array $p, $withSrc) {
       <tr><th>Time</th><th>Command</th><th>Author</th><th>Writeup</th></tr>
       <?php foreach ($matches as $m) : ?>
         <tr>
-          <td class="text-nowrap">+<?= Html::encode(number_format((float)($m['t'] ?? 0), 1)) ?>s <span class="text-muted"><?= Html::encode(substr((string)($m['src'] ?? ''), 0, 8)) ?></span></td>
+          <td class="text-nowrap"><?= Html::tag('span', '+' . Html::encode(number_format((float)($m['t'] ?? 0), 1)) . 's', AuditBundle::utcTitle($model->storyData['base_ns'] ?? null, $m['t'] ?? 0)) ?> <span class="text-muted"><?= Html::encode(substr((string)($m['src'] ?? ''), 0, 8)) ?></span></td>
           <td><code style="white-space:pre-wrap;word-break:break-all"><?= Html::encode($m['command']) ?></code></td>
           <td class="text-nowrap"><?= isset($authors[$m['writeup']]) ? ProfileLink::widget(['player_id' => $m['writeup'], 'username' => $authors[$m['writeup']], 'actions' => false]) : '-' ?></td>
           <td class="text-nowrap"><?= Html::a('View writeup', ['/activity/writeup/view', 'player_id' => $m['writeup'], 'target_id' => $model->target_id], ['title' => $m['line'] ?? '']) ?></td>
@@ -156,12 +159,12 @@ $place = function (array $p, $withSrc) {
             <table class="table table-sm table-bordered w-auto">
               <?php foreach ($rows as $it) : ?>
                 <tr>
-                  <td class="text-nowrap"><?= Html::encode(gmdate('H:i:s', intdiv((int)$it['t'], 1000000000))) ?></td>
+                  <?= Html::tag('td', Html::encode(gmdate('H:i:s', intdiv((int)$it['t'], 1000000000))), ['class' => 'text-nowrap'] + AuditBundle::utcTitle($it['t'])) ?>
                   <td class="text-nowrap"><?php
                     $places = [];
                     foreach ($it['places'] as $p) {
                       if ($p['offset'] !== null) {
-                        $places[] = Html::encode($place($p, count($it['src']) > 1));
+                        $places[] = Html::tag('span', Html::encode($place($p, count($it['src']) > 1)), AuditBundle::utcTitle($firstExec[$p['bundle'] ?? array_keys($firstExec)[0] ?? ''] ?? null, $p['offset']));
                       }
                     }
                     echo count($places) > 1 ? '<details><summary>' . $places[0] . '</summary>' . implode('<br>', array_slice($places, 1)) . '</details>' : ($places[0] ?? '-');

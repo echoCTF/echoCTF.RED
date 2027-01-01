@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\components\AuditBundle;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditSession */
@@ -69,6 +70,9 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
           'attribute' => 'offset',
           'label' => 'Offset',
           'headerOptions' => ['style' => 'width:100px'],
+          'contentOptions' => function ($c) {
+            return AuditBundle::utcTitle($c['start'], $c['offset']);
+          },
           'value' => function ($c) {
             return '+' . number_format($c['offset'], 3);
           },
@@ -111,7 +115,7 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
             $lines = '';
             // a script can have thousands
             foreach (array_slice($c['members'], 0, $commandSearch::PAGE_SIZE) as $m) {
-              $lines .= '<div>' . Html::encode('#' . $m['n'] . ' +' . number_format($m['offset'], 3) . ' pid ' . $m['pid'] . ' ppid ' . $m['ppid'] . '  ' . $m['cmd']) . '</div>';
+              $lines .= Html::tag('div', Html::encode('#' . $m['n'] . ' +' . number_format($m['offset'], 3) . ' pid ' . $m['pid'] . ' ppid ' . $m['ppid'] . '  ' . $m['cmd']), AuditBundle::utcTitle($m['start'], $m['offset']));
             }
             if (count($c['members']) > $commandSearch::PAGE_SIZE) {
               $lines .= '<div class="text-muted">The first ' . $commandSearch::PAGE_SIZE . ' of ' . count($c['members']) . ', use the filters to find the others.</div>';

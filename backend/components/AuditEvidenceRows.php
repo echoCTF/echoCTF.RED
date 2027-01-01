@@ -146,6 +146,15 @@ class AuditEvidenceRows
 
   /**
    * @param array $e a row of AuditBundle::timelineList()
+   * @return int|null the ns its time counts from, null when the analysis did not save it
+   */
+  public function eventStart(array $e)
+  {
+    return $this->firstRecord[$e['bundle'] ?? array_keys($this->firstRecord)[0] ?? ''] ?? null;
+  }
+
+  /**
+   * @param array $e a row of AuditBundle::timelineList()
    */
   public function event(array $e)
   {

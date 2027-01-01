@@ -207,7 +207,7 @@ class AuditSession extends \yii\db\ActiveRecord
   /**
    * @return array[] the items of an evidence line with identical texts as one row, in the order first seen:
    * ['t' => ns, 'text', 'note', 'src' => string[], 'uids' => int[], 'uid_of', 'n' => how many times,
-   * 'places' => array[] of ['src' => string, 'pid' => int|null, 'offset' => float|null], one per item].
+   * 'places' => array[] of ['bundle' => string|null, 'src' => string, 'pid' => int|null, 'offset' => float|null], one per item].
    * Notes must be the same too, except the gaps of the pacing lines, which become a range.
    */
   public static function groupItems(array $items)
@@ -227,7 +227,7 @@ class AuditSession extends \yii\db\ActiveRecord
       if ($gap !== null) {
         $rows[$key]['gaps'][] = $gap;
       }
-      $rows[$key]['places'][] = ['src' => substr((string)($it['src'] ?? ''), 0, 8), 'pid' => $it['pid'] ?? null, 'offset' => $it['offset'] ?? null];
+      $rows[$key]['places'][] = ['bundle' => $it['src'] ?? null, 'src' => substr((string)($it['src'] ?? ''), 0, 8), 'pid' => $it['pid'] ?? null, 'offset' => $it['offset'] ?? null];
       if (!empty($it['src'])) {
         $rows[$key]['src'][substr($it['src'], 0, 8)] = true;
       }

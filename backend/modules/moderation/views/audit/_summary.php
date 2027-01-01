@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\components\AuditBundle;
 use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
@@ -18,9 +19,12 @@ use app\modules\moderation\models\AuditSession;
 $fmt = function ($s) {
   return '+' . number_format((float)$s, 1) . 's';
 };
-$span = function ($a) use ($fmt) {
+$time = function ($s) use ($fmt, $summary) {
+  return Html::tag('span', Html::encode($fmt($s)), AuditBundle::utcTitle($summary['t0_ns'] ?? null, $s));
+};
+$span = function ($a) use ($time) {
   $last = $a['last_t'] ?? $a['t'];
-  return Html::encode($fmt($a['t']) . ((float)$last > (float)$a['t'] ? ' to ' . $fmt($last) : ''));
+  return $time($a['t']) . ((float)$last > (float)$a['t'] ? ' to ' . $time($last) : '');
 };
 $bySender = $summary['web_by_sender'] ?? [];
 $flags = $summary['flags'] ?? [];
@@ -65,7 +69,7 @@ foreach ($bySender as $who => $n) {
     <tbody>
       <?php foreach ($flags as $f) : ?>
         <tr>
-          <td><?= Html::encode($fmt($f['t'] ?? 0)) ?></td>
+          <td><?= $time($f['t'] ?? 0) ?></td>
           <td><?= Html::encode((string)($f['code'] ?? '')) ?></td>
           <td><?= Html::encode((string)($f['process'] ?? '')) ?></td>
           <td><?= Html::encode((string)($f['kind'] ?? '')) ?></td>

@@ -1252,6 +1252,16 @@ class AuditBundle
   }
 
   /**
+   * The options of a time in a list: its full date and time on hover, none when its start is not known.
+   * @param int|null $start the ns the time counts from
+   * @param float $seconds from that start
+   */
+  public static function utcTitle($start, $seconds = 0)
+  {
+    return $start ? ['title' => gmdate('Y-m-d H:i:s', intdiv((int)$start + (int)round((float)$seconds * self::NS), self::NS)) . ' UTC'] : [];
+  }
+
+  /**
    * @param string $dir of a bundle
    * @param array[] $scripts the rows of each run of a script, features.exec.script_rows of the analyzer:
    *   [script, [first row, last row, first row, ...]]
@@ -1326,6 +1336,7 @@ class AuditBundle
       $rows[$i]['script'] = $script[$i]['name'] ?? null;
       $rows[$i]['pipe'] = $healthcheck[$i]['pipe'] ?? null;
       $rows[$i]['root'] = $healthcheck[$i]['root'] ?? false;
+      $rows[$i]['start'] = $rows[0]['ns'];
       $rows[$i]['offset'] = $row['t'] - $first;
       $rows[$i]['gap'] = $prev === null ? null : $row['t'] - $prev;
       $prev = $row['t'];
