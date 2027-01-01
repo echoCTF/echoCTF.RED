@@ -19,8 +19,18 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string the bundle of a pair, its commands are listed one bundle after the other */
   public $bundle;
+  /** @var string '1' leaves the programs of the healthcheck out of the list, the default */
+  public $hide_healthcheck = '1';
+  /** @var string '1' leaves the programs of the scripts out of the list */
+  public $hide_scripts;
   /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis, the default */
   public $hide_ignored = '1';
+  /** @var string '1' leaves out the programs the analysis does not count, the default. One that started a program that
+   *   is listed stays, so that it is not without its parent */
+  public $hide_not_analyzed = '1';
+  /** @var array the time in ns from which the analysis counts the programs of each bundle ('' for a session),
+   *   features.exec.counted_from */
+  public $countedFrom = [];
   /** @var array[] the entries of AuditTargetIgnore::forTarget(), for hide_ignored */
   public $ignoreEntries = [];
   /** @var int AuditTargetIgnore::startMs(), the programs started before it are not listed */
@@ -35,7 +45,7 @@ class AuditCommandSearch extends Model
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_ignored'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_scripts', 'hide_ignored', 'hide_not_analyzed'], 'safe'],
     ];
   }
 
@@ -85,6 +95,7 @@ class AuditCommandSearch extends Model
     $ignored = AuditTargetIgnore::ignoredRows($rows, $this->hide_ignored === '1' ? $this->ignoreEntries : [], $this->ignoreStartMs);
     $recorded = [];
     $only = is_string($this->bundle) ? trim($this->bundle) : '';
+    $hidden = ['HEALTHCHECK' => $this->hide_healthcheck === '1', 'SCRIPT' => $this->hide_scripts === '1'];
     $this->rows = $this->children = [];
     $top = [];
     $shared = [];
@@ -92,7 +103,7 @@ class AuditCommandSearch extends Model
     $last = [];
     foreach ($rows as $r) {
       $recorded[$r['bundle'] ?? ''][$r['tgid']] = true;
-      if (isset($ignored[$r['n']]) || ($only !== '' && ($r['bundle'] ?? '') !== $only)) {
+      if (isset($ignored[$r['n']]) || !empty($hidden[$r['group']]) || ($only !== '' && ($r['bundle'] ?? '') !== $only)) {
         continue;
       }
       $id = $r['n'];
@@ -114,7 +125,28 @@ class AuditCommandSearch extends Model
       }
       $last[$bundle][$r['tgid']] = $id;
     }
-    foreach ($shared as $ids) {
+    if ($this->hide_not_analyzed === '1') {
+      // from the last program to the first: the ones below a program come after it
+      foreach (array_reverse(array_keys($this->rows)) as $id) {
+        $from = $this->countedFrom[$this->rows[$id]['bundle'] ?? ''] ?? null;
+        if (isset($this->children[$id])) {
+          $this->children[$id] = array_values(array_filter($this->children[$id], function ($c) {
+            return isset($this->rows[$c]);
+          }));
+        }
+        if ($from !== null && $this->rows[$id]['ns'] < $from && empty($this->children[$id])) {
+          unset($this->rows[$id], $this->children[$id]);
+        }
+      }
+      $listed = function ($id) {
+        return isset($this->rows[$id]);
+      };
+      $top = array_values(array_filter($top, $listed));
+      foreach ($shared as $k => $ids) {
+        $shared[$k] = array_values(array_filter($ids, $listed));
+      }
+    }
+    foreach (array_filter($shared) as $ids) {
       if (count($ids) === 1) {
         $top[] = $ids[0];
         continue;

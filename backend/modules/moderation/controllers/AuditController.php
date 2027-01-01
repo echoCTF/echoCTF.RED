@@ -165,8 +165,9 @@ class AuditController extends \app\components\BaseController
   {
     $sessions = $model->mergedSessions;
     $commands = [];
+    $scripts = $model->featureData['exec']['script_rows'] ?? [];
     foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
+      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
         $c['bundle'] = $s->bundle;
         $commands[] = $c;
       }
@@ -313,7 +314,7 @@ class AuditController extends \app\components\BaseController
     $model = $this->findModel($id);
     $dir = AuditBundle::bundleDir($model->bundle, true);
     // the position in the time ordered list, it stays the same when the grid is sorted or filtered
-    $commands = AuditBundle::execList($dir);
+    $commands = AuditBundle::execList($dir, $model->featureData['exec']['script_rows'][''] ?? []);
     foreach ($commands as $i => $c) {
       $commands[$i]['n'] = $i + 1;
     }
@@ -332,7 +333,7 @@ class AuditController extends \app\components\BaseController
   private function commandList($model, array $commands, array $params)
   {
     $entries = AuditTargetIgnore::forTarget($model->target_id);
-    $search = new AuditCommandSearch(['ignoreEntries' => $entries, 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id)]);
+    $search = new AuditCommandSearch(['ignoreEntries' => $entries, 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
     $query = Yii::$app->request->queryParams;
     $row = Yii::$app->request->get('row');
     $params += [

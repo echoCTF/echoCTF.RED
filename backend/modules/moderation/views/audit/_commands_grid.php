@@ -81,7 +81,10 @@ $isAdmin = Yii::$app->user->identity->isAdmin;
       'format' => 'raw',
       'contentOptions' => ['class' => 'audit-command', 'style' => 'overflow-wrap:anywhere'],
       'filter' => Html::activeTextInput($commandSearch, 'cmd', ['class' => 'form-control'])
-        . Html::activeCheckbox($commandSearch, 'hide_ignored', ['label' => 'Hide ignored', 'uncheck' => '0', 'value' => '1']),
+        . Html::activeCheckbox($commandSearch, 'hide_healthcheck', ['label' => 'Hide HEALTHCHECK', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+        . Html::activeCheckbox($commandSearch, 'hide_scripts', ['label' => 'Hide scripts', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+        . Html::activeCheckbox($commandSearch, 'hide_ignored', ['label' => 'Hide ignored', 'labelOptions' => ['class' => 'me-3'], 'uncheck' => '0', 'value' => '1'])
+        . Html::activeCheckbox($commandSearch, 'hide_not_analyzed', ['label' => 'Hide not analyzed', 'uncheck' => '0', 'value' => '1']),
       'value' => function ($c) use ($tab) {
         if ($c['below'] === 0) {
           return Html::encode($c['cmd']);
