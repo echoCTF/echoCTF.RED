@@ -77,6 +77,8 @@ JS);
     &middot; Waiting: <?= (int)$waiting ?>
   </p>
 
+  <?= $this->render('@app/modules/moderation/views/audit/_not_found', ['model' => $model, 'headshot' => $headshot]) ?>
+
   <?php if ($newSessions = $model->newSessions) : ?>
     <div class="alert alert-warning">
       Reviewed before. <?= count($newSessions) ?> bundle<?= count($newSessions) === 1 ? '' : 's' ?> added since:

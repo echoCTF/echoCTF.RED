@@ -2,6 +2,8 @@ The sessions of one player on one target, merged and analyzed as one by `audit/i
 
 Every part of the result can be traced to its bundle: the lines and rows say which bundle they come from, and the grid lists each bundle with its own score and verdict.
 
+Without the headshot, the findings and treasures of the target that the player has not found yet are listed under the header.
+
 The bundles recorded by an older sensor are listed in a warning at the top, each with what can be wrong in its result.
 
 Controls: they apply to all the sessions of the pair.

@@ -49,6 +49,8 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     <?php endif; ?>
   </p>
 
+  <?= $this->render('_not_found', ['model' => $model, 'headshot' => $headshot]) ?>
+
   <?= $this->render('_older_recordings', ['model' => $model]) ?>
 
   <?php if ($isAdmin) : ?>

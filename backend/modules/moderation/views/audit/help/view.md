@@ -1,6 +1,6 @@
 One session: the recording of one container run of one player on one target, with what the analyzer found.
 
-The header shows the verdict and the score, the player and the target, whether the player got the headshot, the writeups of the target and whether the player activated them, the time of the session, the bundle version and when it was analyzed. When the player has more sessions on the target, a link opens them merged as one, for admins only.
+The header shows the verdict and the score, the player and the target, whether the player got the headshot, the writeups of the target and whether the player activated them, the time of the session, the bundle version and when it was analyzed. When the player has more sessions on the target, a link opens them merged as one, for admins only. Without the headshot, the findings and treasures of the target that the player has not found yet are listed under the header.
 
 A session recorded by an older sensor has a warning under the header, with what can be wrong in the result of that session.
 

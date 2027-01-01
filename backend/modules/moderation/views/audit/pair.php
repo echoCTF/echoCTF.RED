@@ -56,6 +56,8 @@ $tab = function ($name) use ($model) {
     &middot; merged <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
   </p>
 
+  <?= $this->render('_not_found', ['model' => $model, 'headshot' => $headshot]) ?>
+
   <?php
   // review status, verdict and delete are for all the bundles of the pair, by the bulk action of the index
   $filters = function () use ($model) {
