@@ -2,6 +2,8 @@ The sessions of one player on one target, merged and analyzed as one by `audit/i
 
 Every part of the result can be traced to its bundle: the lines and rows say which bundle they come from, and the grid lists each bundle with its own score and verdict.
 
+The bundles recorded by an older sensor are listed in a warning at the top, each with what can be wrong in its result.
+
 Controls: they apply to all the sessions of the pair.
 1. `Save review status`: Reviewed, Confirmed agent, Confirmed human, Inconclusive, Unreviewed or Deleted. It is kept when the pair is merged again. A bundle that arrives after it sets the pair back to `Unreviewed` and is flagged at the top of the page until you set the review status again
 2. `Change verdict`: replaces the verdict. It is replaced by the analyzer when the pair is merged again, which happens when a session is added, restored or changed. Deleting a session does not merge the pair again
