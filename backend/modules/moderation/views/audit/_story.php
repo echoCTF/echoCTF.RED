@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\components\AuditBundle;
 use app\modules\moderation\models\AuditSession;
 
 /* @var $this yii\web\View */
@@ -56,6 +57,9 @@ $bundle = empty($story['sessions']) ? [] : [[
         'attribute' => 't',
         'label' => 'Time',
         'headerOptions' => ['style' => 'width:100px'],
+        'contentOptions' => function ($r) use ($story) {
+          return AuditBundle::utcTitle($story['base_ns'] ?? null, $r['c']['t'] ?? 0);
+        },
         'value' => function ($r) use ($fmt) {
           return $fmt($r['c']['t'] ?? 0);
         },

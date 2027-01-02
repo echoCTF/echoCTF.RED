@@ -4,10 +4,9 @@ namespace app\modules\moderation\models;
 
 use yii\base\Model;
 use yii\data\ArrayDataProvider;
-use app\components\AuditBundle;
 
 /**
- * Filter and sort of the commands list of an audit session.
+ * Filter and sort of the commands list of an audit session, the programs below the one that started them.
  * The commands are read from the bundle files, so the filtering is done on the array.
  */
 class AuditCommandSearch extends Model
@@ -20,42 +19,47 @@ class AuditCommandSearch extends Model
   public $pts;
   /** @var string the bundle of a pair, its commands are listed one bundle after the other */
   public $bundle;
-  /** @var string '1' leaves the healthcheck rows out of the list, the default */
+  /** @var string '1' leaves the programs of the healthcheck out of the list, the default */
   public $hide_healthcheck = '1';
+  /** @var string '1' leaves the programs of the scripts out of the list */
+  public $hide_scripts;
   /** @var string '1' leaves out the commands that the ignore list of the target leaves out of the analysis, the default */
   public $hide_ignored = '1';
-  /** @var string '1' leaves out the programs the analysis does not count, the default */
+  /** @var string '1' leaves out the programs the analysis does not count, the default. One that started a program that
+   *   is listed stays, so that it is not without its parent */
   public $hide_not_analyzed = '1';
   /** @var array the time in ns from which the analysis counts the programs of each bundle ('' for a session),
    *   features.exec.counted_from */
   public $countedFrom = [];
   /** @var array[] the entries of AuditTargetIgnore::forTarget(), for hide_ignored */
   public $ignoreEntries = [];
-  /** @var int AuditTargetIgnore::startMs(), for hide_ignored */
+  /** @var int AuditTargetIgnore::startMs(), the programs started before it are not listed */
   public $ignoreStartMs = 0;
-  /** @var string '1' guesses the pipelines of a bundle without pipe data, otherwise they are plain commands */
-  public $guess_pipelines;
   public $exe;
   public $cmd;
+  /** @var array[] the rows by their id, see tree() */
+  private $rows = [];
+  /** @var array[] id of a row => the ids of the rows below it */
+  private $children = [];
 
   public function rules()
   {
     return [
-      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_ignored', 'hide_not_analyzed', 'guess_pipelines'], 'safe'],
+      [['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd', 'hide_healthcheck', 'hide_scripts', 'hide_ignored', 'hide_not_analyzed'], 'safe'],
     ];
   }
 
   /**
-   * @return bool true when any filter is set
+   * @return bool true when a column of the programs is filtered
    */
   public function hasFilter()
   {
-    foreach (['uid', 'pid', 'ppid', 'pts', 'bundle', 'exe', 'cmd'] as $a) {
+    foreach (['uid', 'pid', 'ppid', 'pts', 'exe', 'cmd'] as $a) {
       if ($this->$a !== null && trim((string)$this->$a) !== '') {
         return true;
       }
     }
-    return $this->hide_healthcheck === '1' || $this->hide_ignored === '1' || $this->guess_pipelines === '1';
+    return false;
   }
 
   private function matches($r, $exact, $like)
@@ -80,157 +84,182 @@ class AuditCommandSearch extends Model
   }
 
   /**
-   * @param array $rows rows of AuditBundle::execList(), each with the key n set to its position.
-   *   The rows of one healthcheck run are returned as one row with the key members, the stages of the
-   *   flag pipeline as one member. The row shows the uid, pid, ppid, pts and exe of the healthcheck.sh.
+   * Put each program below its parent: the nearest program above it, by its ppid and its parents chain. The
+   * programs started before $ignoreStartMs are not listed. Programs that share a parent that has no command
+   * in the bundle so far (it was only forked, or started before the recording) are below one row for it.
+   * @param array $rows rows of AuditBundle::execList(), each with the key n set to its position
+   * @return int[]|string[] the ids of the rows without a parent in the list
+   */
+  private function tree($rows)
+  {
+    $ignored = AuditTargetIgnore::ignoredRows($rows, $this->hide_ignored === '1' ? $this->ignoreEntries : [], $this->ignoreStartMs);
+    $recorded = [];
+    $only = is_string($this->bundle) ? trim($this->bundle) : '';
+    $hidden = ['HEALTHCHECK' => $this->hide_healthcheck === '1', 'SCRIPT' => $this->hide_scripts === '1'];
+    $this->rows = $this->children = [];
+    $top = [];
+    $shared = [];
+    // the last program of each process so far, a pid can be used again
+    $last = [];
+    foreach ($rows as $r) {
+      $recorded[$r['bundle'] ?? ''][$r['tgid']] = true;
+      if (isset($ignored[$r['n']]) || !empty($hidden[$r['group']]) || ($only !== '' && ($r['bundle'] ?? '') !== $only)) {
+        continue;
+      }
+      $id = $r['n'];
+      $bundle = $r['bundle'] ?? '';
+      $this->rows[$id] = $r;
+      $parent = null;
+      foreach ($r['ancestors'] as $a) {
+        if ($a !== $r['tgid'] && isset($last[$bundle][$a])) {
+          $parent = $last[$bundle][$a];
+          break;
+        }
+      }
+      if ($parent !== null) {
+        $this->children[$parent][] = $id;
+      } elseif ($r['ppid'] !== null && !isset($recorded[$bundle][$r['ppid']])) {
+        $shared[$bundle . ':' . $r['ppid']][] = $id;
+      } else {
+        $top[] = $id;
+      }
+      $last[$bundle][$r['tgid']] = $id;
+    }
+    if ($this->hide_not_analyzed === '1') {
+      // from the last program to the first: the ones below a program come after it
+      foreach (array_reverse(array_keys($this->rows)) as $id) {
+        $from = $this->countedFrom[$this->rows[$id]['bundle'] ?? ''] ?? null;
+        if (isset($this->children[$id])) {
+          $this->children[$id] = array_values(array_filter($this->children[$id], function ($c) {
+            return isset($this->rows[$c]);
+          }));
+        }
+        if ($from !== null && $this->rows[$id]['ns'] < $from && empty($this->children[$id])) {
+          unset($this->rows[$id], $this->children[$id]);
+        }
+      }
+      $listed = function ($id) {
+        return isset($this->rows[$id]);
+      };
+      $top = array_values(array_filter($top, $listed));
+      foreach ($shared as $k => $ids) {
+        $shared[$k] = array_values(array_filter($ids, $listed));
+      }
+    }
+    foreach (array_filter($shared) as $ids) {
+      if (count($ids) === 1) {
+        $top[] = $ids[0];
+        continue;
+      }
+      $r = $this->rows[$ids[0]];
+      $id = 'p' . $ids[0];
+      // comm(tgid) of the parent, from the parents chain
+      $name = strpos($r['parents'], '(' . $r['ppid'] . ')') > 0 ? strstr($r['parents'], '(' . $r['ppid'] . ')', true) : '';
+      $this->rows[$id] = ['id' => $id, 'pid' => $r['ppid'], 'ppid' => $r['ancestors'][1] ?? '', 'parents' => '', 'uid' => '',
+        'pts' => '', 'exe' => '', 'cmd' => trim($name . ' (no command recorded)')] + $r;
+      $this->children[$id] = $ids;
+      $top[] = $id;
+    }
+    return $top;
+  }
+
+  /**
+   * @param int[]|string[] $ids
+   * @param array $config of the provider
+   * @return ArrayDataProvider the rows, the ones of the page each with the programs below it: how many (below)
+   *   and the rows with its own (members)
+   */
+  private function provider(array $ids, array $config)
+  {
+    $provider = new ArrayDataProvider($config + ['key' => function ($r) {
+      return $r['id'] ?? $r['n'];
+    }, 'allModels' => array_map(function ($id) {
+      return $this->rows[$id];
+    }, $ids)]);
+    $out = [];
+    foreach ($provider->getKeys() as $id) {
+      $members = $this->members($id);
+      $out[] = $this->rows[$id] + ['id' => $id, 'members' => $members, 'below' => count($members) - (is_int($id) ? 1 : 0)];
+    }
+    $provider->setModels($out);
+    return $provider;
+  }
+
+  /**
+   * @param int|string $id of a row
+   * @return array[] the row, when it is a program, and the programs below it
+   */
+  private function members($id)
+  {
+    $out = is_int($id) ? [$this->rows[$id]] : [];
+    $todo = $this->children[$id] ?? [];
+    while ($todo) {
+      $i = array_pop($todo);
+      $out[] = $this->rows[$i];
+      foreach ($this->children[$i] ?? [] as $c) {
+        $todo[] = $c;
+      }
+    }
+    return $out;
+  }
+
+  /**
+   * The programs without a parent in the list, or the ones that match the filters of the columns.
+   * @param array $rows rows of AuditBundle::execList(), each with the key n set to its position
    * @param array $params request parameters
    * @return ArrayDataProvider
    */
   public function search($rows, $params)
   {
     $this->load($params);
-    $exact = ['uid', 'pid', 'ppid', 'bundle'];
-    $like = ['exe', 'cmd'];
-    if ($this->hide_healthcheck === '1') {
-      $rows = array_values(array_filter($rows, function ($r) {
-        return $r['group'] === '';
-      }));
-    }
-    if ($this->hide_ignored === '1') {
-      $ignored = AuditTargetIgnore::ignoredRows($rows, $this->ignoreEntries, $this->ignoreStartMs);
-      $rows = array_values(array_filter($rows, function ($r) use ($ignored) {
-        return !isset($ignored[$r['n']]);
-      }));
-    }
-    // after the ignore list, which follows a process tree from its first program
-    if ($this->hide_not_analyzed === '1') {
-      $from = $this->countedFrom;
-      $rows = array_values(array_filter($rows, function ($r) use ($from) {
-        $t = $from[$r['bundle'] ?? ''] ?? null;
-        return $t === null || $r['t'] >= $t / 1e9;
-      }));
-    }
-    if ($this->guess_pipelines !== '1') {
-      // the guessed pipelines are plain commands
-      $rows = array_map(function ($r) {
-        if ($r['chain'] !== null && !$r['exact']) {
-          $r['chain'] = null;
-        }
-        return $r;
-      }, $rows);
-    }
-    $all = $rows;
-    $matching = [];
-    foreach ($all as $r) {
-      if ($this->matches($r, $exact, $like)) {
-        $matching[$r['n']] = true;
-      }
-    }
-    // the stages of a pipeline stay together, the pipeline is listed when one of them matches
-    $pipes = [];
-    $chains = [];
-    foreach ($all as $r) {
-      if ($r['pipe'] !== null && isset($matching[$r['n']])) {
-        $pipes[$r['pipe']] = true;
-      }
-      if ($r['chain'] !== null && isset($matching[$r['n']])) {
-        $chains[$r['chain']] = true;
-      }
-    }
-    $rows = array_values(array_filter($all, function ($r) use ($matching, $pipes, $chains) {
-      return isset($matching[$r['n']])
-        || ($r['pipe'] !== null && isset($pipes[$r['pipe']]))
-        || ($r['chain'] !== null && isset($chains[$r['chain']]));
-    }));
-
-    // the execs of one healthcheck run that match the filters become one row that expands to them
-    $runs = [];
-    $plain = [];
-    foreach ($rows as $r) {
-      if ($r['group'] === '') {
-        $plain[] = $r;
-      } else {
-        $runs[$r['run']][] = $r;
-      }
-    }
-    foreach ($runs as $members) {
-      $items = [];
-      $pipes = [];
-      foreach ($members as $m) {
-        if ($m['pipe'] === null) {
-          $items[] = $m;
-        } else {
-          $pipes[$m['pipe']][] = $m;
+    $ids = $this->tree($rows);
+    if ($this->hasFilter()) {
+      $ids = [];
+      foreach ($this->rows as $id => $r) {
+        if ($id === $r['n'] && $this->matches($r, ['uid', 'pid', 'ppid'], ['exe', 'cmd'])) {
+          $ids[] = $id;
         }
       }
-      foreach ($pipes as $stages) {
-        // one command: the stages in the order of the pipeline
-        usort($stages, function ($a, $b) {
-          return array_search($a['cmd'], AuditBundle::HEALTHCHECK_PIPELINE) <=> array_search($b['cmd'], AuditBundle::HEALTHCHECK_PIPELINE);
-        });
-        $line = $stages[0];
-        $line['cmd'] = implode(' | ', array_column($stages, 'cmd'));
-        $line['pid'] = implode(',', array_column($stages, 'pid'));
-        $line['n'] = min(array_column($stages, 'n'));
-        $line['offset'] = min(array_column($stages, 'offset'));
-        $items[] = $line;
-      }
-      usort($items, function ($a, $b) {
-        return $a['n'] <=> $b['n'];
-      });
-      // the row shows the healthcheck.sh when it is among the matches, its position is the first command
-      $row = $items[0];
-      foreach ($items as $m) {
-        if ($m['root']) {
-          $row = $m;
-          break;
-        }
-      }
-      $row['n'] = $items[0]['n'];
-      $row['offset'] = $items[0]['offset'];
-      $row['gap'] = $items[0]['gap'];
-      $row['cmd'] = 'HEALTHCHECK (' . count($items) . ' command' . (count($items) === 1 ? '' : 's') . ')';
-      $row['members'] = $items;
-      $plain[] = $row;
     }
-
-    // the stages of one pipeline become one row that expands to them
-    $stages = [];
-    $rows = [];
-    foreach ($plain as $r) {
-      if ($r['chain'] === null) {
-        $rows[] = $r;
-      } else {
-        $stages[$r['chain']][] = $r;
-      }
-    }
-    foreach ($stages as $members) {
-      usort($members, function ($a, $b) {
-        return $a['stage'] <=> $b['stage'];
-      });
-      $count = count($members);
-      $row = $members[0];
-      $row['group'] = $row['exact'] ? 'PIPELINE' : 'PIPELINE?';
-      $row['cmd'] = ($row['exact'] ? 'PIPELINE (' : 'PIPELINE? (5 ms rule, ') . $count . ' command' . ($count === 1 ? '' : 's') . '): '
-        . implode(' | ', array_column($members, 'cmd'));
-      $row['exe'] = implode(' | ', array_column($members, 'exe'));
-      $row['pid'] = implode(',', array_column($members, 'pid'));
-      $first = $members[array_search(min(array_column($members, 'n')), array_column($members, 'n'))];
-      $row['n'] = $first['n'];
-      $row['offset'] = $first['offset'];
-      $row['gap'] = $first['gap'];
-      $row['members'] = $members;
-      $rows[] = $row;
-    }
-
-    return new ArrayDataProvider([
-      'allModels' => $rows,
-      'key' => 'n',
+    return $this->provider($ids, [
       'pagination' => ['pageSize' => self::PAGE_SIZE],
       'sort' => [
         'defaultOrder' => ['n' => SORT_ASC],
         'attributes' => ['n', 'offset', 'gap', 'uid', 'pid', 'ppid', 'pts', 'exe', 'cmd'],
       ],
     ]);
+  }
+
+  /**
+   * The programs that a row of search() started, in time order.
+   * @param array $rows as for search()
+   * @param array $params request parameters
+   * @param string $id the id of the row
+   * @return ArrayDataProvider
+   */
+  public function children($rows, $params, $id)
+  {
+    $this->load($params);
+    $this->tree($rows);
+    return $this->provider($this->children[$id] ?? [], ['pagination' => ['pageSize' => self::PAGE_SIZE, 'page' => 0]]);
+  }
+
+  /**
+   * A row of search() or children() and the programs below it, in time order.
+   * @param array $rows as for search()
+   * @param array $params request parameters
+   * @param string $id the id of the row
+   * @return array[]
+   */
+  public function withChildren($rows, $params, $id)
+  {
+    $this->load($params);
+    $this->tree($rows);
+    $id = ctype_digit($id) ? (int)$id : $id;
+    $out = isset($this->rows[$id]) ? $this->members($id) : [];
+    usort($out, function ($a, $b) {
+      return $a['n'] <=> $b['n'];
+    });
+    return $out;
   }
 }

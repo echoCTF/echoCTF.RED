@@ -11,9 +11,11 @@ use app\modules\moderation\models\AuditSession;
 /* @var $newTab bool the links open in a new tab, the review page stays open */
 
 $newTab = empty($newTab) ? [] : ['target' => '_blank'];
+// the users that are not admins only look at the sessions
+$isAdmin = Yii::$app->user->identity->isAdmin;
 // the header buttons of the action column: an operation on all the sessions matching the filters
 $header = null;
-if ($searchModel !== null) {
+if ($isAdmin && $searchModel !== null) {
   $filters = [];
   foreach (['command', 'id', 'player_id', 'target_id', 'bundle', 'verdict', 'review_status', 'username', 'target_name', 'started_at', 'ended_at', 'bundle_version', 'lifetime', 'casts', 'score'] as $f) {
     $filters['AuditSessionSearch[' . $f . ']'] = (string)$searchModel->$f;
@@ -151,7 +153,7 @@ if ($searchModel !== null) {
         'controller' => 'audit',
         'buttonOptions' => $newTab,
         'header' => $header,
-        'template' => '{view} {repeated} {traffic} {set-deleted} {delete}',
+        'template' => $isAdmin ? '{view} {repeated} {traffic} {set-deleted} {delete}' : '{view} {traffic}',
         'buttons' => [
           'repeated' => function ($url, $m) use ($newTab) {
             if ($m->target_id === null) {

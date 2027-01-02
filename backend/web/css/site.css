@@ -99,6 +99,19 @@ a.desc:after {
   border: 1px solid orangered;
 }
 
+.btn-orange {
+  --bs-btn-color: #000;
+  --bs-btn-bg: var(--bs-orange);
+  --bs-btn-border-color: var(--bs-orange);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: #fd9137;
+  --bs-btn-hover-border-color: #fd8b2c;
+  --bs-btn-focus-shadow-rgb: 253, 126, 20;
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: #fd9843;
+  --bs-btn-active-border-color: #fd8b2c;
+}
+
 .wordwrap {
   white-space: pre;
   /* CSS 2.0 */

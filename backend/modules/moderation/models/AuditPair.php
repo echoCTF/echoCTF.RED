@@ -26,6 +26,7 @@ use app\components\AuditWriteups;
  * @property string $summary
  * @property int $stale
  * @property string $analyzed_at
+ * @property int|null $llm_provider_id the provider `backend audit/judge` asks about the pair, null when it is not queued
  * @property string|null $evidence_types the kinds of evidence of the score, comma separated
  * @property int|null $commands the commands the player submitted
  * @property string|null $writeup_matches the commands that are also in a writeup of the target, JSON; null when there are none
@@ -41,9 +42,6 @@ class AuditPair extends \yii\db\ActiveRecord
 
   /** @var int|null total seconds of the sessions of the pair, filled by AuditPairSearch */
   public $lifetime;
-
-  /** @var int|null 1 when the player got the headshot of the target, filled by AuditReviewSearch */
-  public $headshot;
 
   public function getPlayer()
   {

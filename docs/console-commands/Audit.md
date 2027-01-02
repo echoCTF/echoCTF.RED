@@ -60,11 +60,24 @@ Compare the merged sessions that are already imported with the writeups of their
 
 Usage: `./backend/yii audit/writeups`
 
-For each merged session whose player has the headshot of the target, did not activate its writeups and is not suspended or deleted, the commands of the session are compared with the approved writeups that other players wrote for the target. The matches are saved on the merged session, `writeup` is added to its evidence types and the entry is listed in Audit Review even with the verdict `OK`.
+For each merged session whose player has the headshot of the target, did not activate its writeups and is not suspended or deleted, the commands of the session are compared with the approved writeups that other players wrote for the target. The matches are saved on the merged session, and `writeup` is added to its evidence types.
 
 ```
 pair 12/3: 2 commands in a writeup
 checked=40 matched=1
+```
+
+## judge
+Ask the LLM providers to judge the sessions and merged sessions that were queued with `Judge` in the moderator interface. Runs every minute from cron on the moderator server, one run at a time.
+
+Usage: `./backend/yii audit/judge`
+
+The queued ones are asked one after the other, the sessions first. The command waits for each answer as long as the `Timeout` of the provider allows, `0` is with no limit. A session that is too long for the `Context tokens` of the provider is asked about in parts: one request for notes on each part, then one for the verdict from all the notes, each with its own `Timeout`. The answer or the error is saved with the time it took and shown on the `LLM judgement` tab, and a failed one is not asked again. All the judgements are listed in Moderation, Audit, LLM Judgements. What is queued for a disabled provider waits until the provider is enabled, and is no longer queued when the provider is deleted. Nothing is asked while `module_llm_enabled` is off.
+
+```
+session 12: agent by Local llama.cpp
+pair 7: HTTP 401 from OpenAI: Incorrect API key provided
+judged=1 failed=1
 ```
 
 ## import
@@ -83,7 +96,7 @@ For every new bundle it
 * converts the session into the replay files, saved in `.cache/<bundle>` next to the bundle
 * runs `summary.py` and saves `summary.json` next to the replay files: the player addresses, the web requests by sender, every command left after the healthcheck, docker exec, runc and the ignore list of the target, the lines typed on a terminal or sent to a shell over a socket, the ssh connections and logins, and where the flag codes of the target (plain, and encrypted for the player) were first seen. The replay lists only the captures of the processes the summary lists
 * gzips the files of `.cache/<bundle>`: each one becomes `<name>.gz`
-* for every player and target with a session, runs the analyzer, `story.py` and `summary.py` once more with `--merge` over all the sessions of the pair and saves the result in `audit_pair`, one row per player and target, with the kinds of evidence of the score in `evidence_types` for the list of Moderation, Audit Review. A target restart destroys and creates the target again, so one attempt is cut into several bundles. The merged result is shown on the merged sessions page, linked from each of the sessions. A pair is merged again by the next import when one of its sessions was added, analyzed again, restored or attached to another player or target. Deleting a session does not merge the pair again, its next merge leaves the session out. A pair whose sessions are all deleted keeps its row with the review status `deleted`, and goes back to `unreviewed` when one is restored
+* for every player and target with a session, runs the analyzer, `story.py` and `summary.py` once more with `--merge` over all the sessions of the pair and saves the result in `audit_pair`, one row per player and target, with the kinds of evidence of the score in `evidence_types` for the list of Moderation, Audit, Merged Sessions. A target restart destroys and creates the target again, so one attempt is cut into several bundles. The merged result is shown on the merged sessions page, linked from each of the sessions. A pair is merged again by the next import when one of its sessions was added, analyzed again, restored or attached to another player or target. Deleting a session does not merge the pair again, its next merge leaves the session out. A pair whose sessions are all deleted keeps its row with the review status `deleted`, and goes back to `unreviewed` when one is restored
 * compares each merged session with the writeups, as `audit/writeups` does
 * sets the pair of a newly imported session back to `unreviewed`, when that session on its own has a verdict other than `OK` and at least `audit_review_min_commands` commands
 

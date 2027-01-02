@@ -37,8 +37,8 @@ class AuditController extends \app\components\BaseController
     return ArrayHelper::merge(parent::behaviors(), [
       'access' => [
         'rules' => [
-          // BaseController lets any logged in user reach index and view, the audit data is admin only
-          'authActions' => ['allow' => false],
+          // any logged in user can look at a session, added to index and view of BaseController, the rest is admin only
+          'authActions' => ['actions' => ['evidence', 'features', 'story', 'summary', 'output', 'commands', 'timeline', 'traffic', 'replay', 'artifact', 'bundle']],
         ],
       ],
       'verbs' => [
@@ -56,6 +56,7 @@ class AuditController extends \app\components\BaseController
           'attach-player' => ['POST'],
           'verdict' => ['POST'],
           'ignore-add' => ['POST'],
+          'ignore-add-children' => ['POST'],
           'ignore-remove' => ['POST'],
           'repeated-add' => ['POST'],
         ],
@@ -83,6 +84,8 @@ class AuditController extends \app\components\BaseController
    */
   public function actionPairs()
   {
+    // the list starts the queue again, the skipped entries come back
+    Yii::$app->session->remove('audit-review-skipped');
     $searchModel = new AuditPairSearch();
     $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
     return $this->render('pairs', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
@@ -115,25 +118,34 @@ class AuditController extends \app\components\BaseController
 
   /**
    * The sessions of one player on one target, merged and analyzed as one by `audit/import` (AuditPair).
+   * With review=1 it is an entry of the review queue, a decision opens the next one. With abuser=1, after the
+   * Agent decision, the filled in abuser entry is on top.
    */
-  public function actionPair($id)
+  public function actionPair($id, $review = 0, $abuser = 0)
   {
-    $model = $this->findPair($id);
+    if (($model = AuditPair::findOne((int)$id)) === null) {
+      // the last session of the pair was deleted from its grid
+      return $this->redirect(['audit-review/next']);
+    }
     // the bundles of the pair in the grid of the index, oldest first
     $provider = (new AuditSessionSearch(['with_deleted' => true, 'with_suspended' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
-    return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
+    return $this->render('pair', $this->playerTarget($model) + [
+      'model' => $model,
+      'sessionProvider' => $provider,
+      'review' => (bool)$review,
+      'abuser' => (bool)$abuser,
+      'waiting' => AuditPairSearch::waiting(),
+    ]);
   }
 
   /**
-   * A tab of the view of a pair: evidence, features, story, summary or traffic.
+   * A tab of the view of a pair: features, story, summary or traffic.
    */
-  public function actionPairTab($id, $tab)
+  public function actionPairTab($id, $tab, $review = 0)
   {
     $model = $this->findPair($id);
     switch ($tab) {
-      case 'evidence':
-        return $this->tab('_evidence_tab', ['model' => $model]);
       case 'features':
         return $this->tab('_features_tab', ['model' => $model]);
       case 'story':
@@ -153,7 +165,7 @@ class AuditController extends \app\components\BaseController
         }
         return $this->tab('_pair_replay_tab', ['groups' => $groups]);
       case 'abuser':
-        return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $model])));
+        return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $model, 'review' => (bool)$review])));
     }
     throw new NotFoundHttpException('No such tab.');
   }
@@ -164,41 +176,18 @@ class AuditController extends \app\components\BaseController
   private function pairCommands(AuditPair $model)
   {
     $sessions = $model->mergedSessions;
-    $commands = [];
-    foreach ($sessions as $s) {
-      foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true)) as $c) {
-        $c['bundle'] = $s->bundle;
-        // the ids of a pipeline or a healthcheck run are only unique inside a bundle
-        foreach (['run', 'pipe', 'chain'] as $k) {
-          if ($c[$k] !== null) {
-            $c[$k] = $s->bundle . ':' . $c[$k];
-          }
-        }
-        $commands[] = $c;
-      }
-    }
-    foreach ($commands as $i => $c) {
-      $commands[$i]['n'] = $i + 1;
-    }
+    $commands = $this->commandRows($model);
     // the bundles that have commands, for the filter of the Bundle column
     $bundleFilter = [];
     foreach (array_unique(array_column($commands, 'bundle')) as $b) {
       $bundleFilter[$b] = substr($b, 0, 8);
     }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
-    return $this->tab('_commands_tab', [
+    return $this->commandList($model, $commands, [
       'model' => $sessions[0] ?? null,
       'merged' => true,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
       'tab' => $this->tabState('pair-tab', $model->id, ['tab' => 'commands']),
       'bundleFilter' => $bundleFilter,
-      'commands' => $commands,
-      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
-        return !$e['regex'];
-      }), 'command'),
-      'evidenceRows' => new AuditEvidenceRows($model),
-      'commandSearch' => $commandSearch,
-      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
     ]);
   }
 
@@ -325,26 +314,72 @@ class AuditController extends \app\components\BaseController
   public function actionCommands($id)
   {
     $model = $this->findModel($id);
-    $dir = AuditBundle::bundleDir($model->bundle, true);
-    // the position in the time ordered list, it stays the same when the grid is sorted or filtered
-    $commands = AuditBundle::execList($dir);
-    foreach ($commands as $i => $c) {
-      $commands[$i]['n'] = $i + 1;
-    }
-    $commandSearch = new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
-    return $this->tab('_commands_tab', [
+    return $this->commandList($model, $this->commandRows($model), [
       'model' => $model,
       'notice' => Yii::$app->session->getFlash('audit-commands-notice'),
       'tab' => $this->tabState('commands', $model->id),
-      'commands' => $commands,
+    ]);
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return array[] the rows of AuditBundle::execList(), of a pair one bundle after the other, each with the key n
+   *   set to its position: it stays the same when the grid is sorted or filtered
+   */
+  private function commandRows($model)
+  {
+    $commands = [];
+    $scripts = $model->featureData['exec']['script_rows'] ?? [];
+    if ($model instanceof AuditPair) {
+      foreach ($model->mergedSessions as $s) {
+        foreach (AuditBundle::execList(AuditBundle::bundleDir($s->bundle, true), $scripts[$s->bundle] ?? []) as $c) {
+          $c['bundle'] = $s->bundle;
+          $commands[] = $c;
+        }
+      }
+    } else {
+      $commands = AuditBundle::execList(AuditBundle::bundleDir($model->bundle, true), $scripts[''] ?? []);
+    }
+    foreach ($commands as $i => $c) {
+      $commands[$i]['n'] = $i + 1;
+    }
+    return $commands;
+  }
+
+  /**
+   * @param AuditSession|AuditPair $model
+   * @return AuditCommandSearch
+   */
+  private function commandSearch($model)
+  {
+    return new AuditCommandSearch(['ignoreEntries' => AuditTargetIgnore::forTarget($model->target_id), 'ignoreStartMs' => AuditTargetIgnore::startMs($model->target_id), 'countedFrom' => (array)($model->featureData['exec']['counted_from'] ?? [])]);
+  }
+
+  /**
+   * The Commands tab of a session or of a pair. With row in the query, only the programs below that row.
+   * @param AuditSession|AuditPair $model
+   * @param array[] $commands rows of AuditBundle::execList(), each with the key n set to its position
+   */
+  private function commandList($model, array $commands, array $params)
+  {
+    $search = $this->commandSearch($model);
+    $query = Yii::$app->request->queryParams;
+    $row = Yii::$app->request->get('row');
+    $params += [
       // the exact entries of the ignore list of the target, the commands of the grid are compared with them
-      'ignored' => array_column(array_filter(AuditTargetIgnore::forTarget($model->target_id), function ($e) {
+      'ignored' => array_column(array_filter($search->ignoreEntries, function ($e) {
         return !$e['regex'];
       }), 'command'),
       'evidenceRows' => new AuditEvidenceRows($model),
-      'commandSearch' => $commandSearch,
-      'commandProvider' => $commandSearch->search($commands, Yii::$app->request->queryParams),
-    ]);
+      'commandSearch' => $search,
+    ];
+    if ($row !== null) {
+      if (!is_string($row) || !preg_match('/^p?\d+$/D', $row)) {
+        throw new NotFoundHttpException('No such program.');
+      }
+      return $this->tab('_commands_grid', $params + ['row' => $row, 'commandProvider' => $search->children($commands, $query, $row)]);
+    }
+    return $this->tab('_commands_tab', $params + ['commands' => $commands, 'commandProvider' => $search->search($commands, $query)]);
   }
 
   /**
@@ -683,21 +718,21 @@ class AuditController extends \app\components\BaseController
   private function tabState($action, $id, array $extra = [])
   {
     $query = Yii::$app->request->queryParams;
-    unset($query['r'], $query['id'], $query['tab'], $query['_pjax']);
-    return ['action' => $action, 'id' => (int)$id, 'url' => \yii\helpers\Url::to(array_merge([$action, 'id' => (int)$id], $extra, $query))];
+    unset($query['r'], $query['id'], $query['tab'], $query['row'], $query['_pjax']);
+    $route = array_merge([$action, 'id' => (int)$id], $extra, $query);
+    return ['action' => $action, 'id' => (int)$id, 'route' => $route, 'url' => \yii\helpers\Url::to($route)];
   }
 
   /**
-   * The Commands tab of a session or of a pair again, after the pjax post of an ignore button: the
-   * grid keeps its filter, sort and page, they come from the url the tab was loaded from.
-   * @return string|null the html of the tab, null when the request is not pjax or does not say which tab
+   * The Commands tab that an ignore button was pressed on.
+   * @return array|null the action (commands or pair-tab), the id, the url and the query parameters of the tab
    */
-  private function commandsTab()
+  private function postedTab()
   {
     $req = Yii::$app->request;
     $action = (string)$req->post('tab_action');
     $id = (int)$req->post('tab_id');
-    if (!$req->isPjax || $id < 1 || !in_array($action, ['commands', 'pair-tab'], true)) {
+    if ($id < 1 || !in_array($action, ['commands', 'pair-tab'], true)) {
       return null;
     }
     // only the url of the tab itself, with any query
@@ -708,6 +743,21 @@ class AuditController extends \app\components\BaseController
     }
     parse_str((string)parse_url($return, PHP_URL_QUERY), $params);
     unset($params['_pjax']);
+    return [$action, $id, $return, $params];
+  }
+
+  /**
+   * The Commands tab of a session or of a pair again, after the pjax post of an ignore button: the
+   * grid keeps its filter, sort and page, they come from the url the tab was loaded from.
+   * @return string|null the html of the tab, null when the request is not pjax or does not say which tab
+   */
+  private function commandsTab()
+  {
+    $req = Yii::$app->request;
+    if (!$req->isPjax || ($tab = $this->postedTab()) === null) {
+      return null;
+    }
+    list($action, $id, $return, $params) = $tab;
     $req->setQueryParams($params);
     // the grid builds its filter form, sort and page links from the url and the route of the request:
     // they must be the ones of the tab, not of the ignore button
@@ -729,20 +779,87 @@ class AuditController extends \app\components\BaseController
     if ($entry !== null) {
       $this->notify('info', 'The target already ignores this command.');
     } else {
-      // the binary and the user of the command are posted with it, the entry matches only that exe and uid
-      $exe = trim((string)Yii::$app->request->post('exe'));
-      $uid = Yii::$app->request->post('uid');
-      $entry = new AuditTargetIgnore([
-        'target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0,
-        'exe' => $exe === '' ? null : $exe,
-        'uid' => ($uid === null || $uid === '') ? null : $uid,
-        'description' => 'Added from the commands of session ' . $model->id . ' by ' . (Yii::$app->user->identity->username ?? 'unknown'),
-      ]);
+      // the binary and the user of the command are posted with it
+      $entry = $this->ignoreEntry($model, $cmd, Yii::$app->request->post('exe'), Yii::$app->request->post('uid'));
       if ($entry->save()) {
         $this->notify('success', 'Added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
       } else {
         $this->notify('error', 'Not added: ' . implode(' ', $entry->getErrorSummary(true)));
       }
+    }
+    return $this->commandsTab() ?? $this->redirect($this->backToView($model));
+  }
+
+  /**
+   * An unsaved exact entry for a command of the session, it matches only that exe and uid.
+   */
+  private function ignoreEntry($model, $cmd, $exe, $uid)
+  {
+    $exe = trim((string)$exe);
+    return new AuditTargetIgnore([
+      'target_id' => $model->target_id, 'command' => $cmd, 'tree' => 0, 'regex' => 0,
+      'exe' => $exe === '' ? null : $exe,
+      'uid' => ($uid === null || $uid === '') ? null : $uid,
+      'description' => 'Added from the commands of session ' . $model->id . ' by ' . (Yii::$app->user->identity->username ?? 'unknown'),
+    ]);
+  }
+
+  /**
+   * Add the command line of a row of the Commands tab and the ones of every program below it to the ignore list of the
+   * target, each as its own exact entry. The commands are taken from the bundle, not from the post.
+   */
+  public function actionIgnoreAddChildren($id)
+  {
+    $model = $this->findModel($id);
+    $row = Yii::$app->request->post('row');
+    $tab = $this->postedTab();
+    if ($model->target_id === null || $tab === null || !is_string($row) || !preg_match('/^p?\d+$/D', $row)) {
+      throw new \yii\web\BadRequestHttpException('The session has no target or the row is not in the list.');
+    }
+    $listed = $tab[0] === 'commands' ? $this->findModel($tab[1]) : $this->findPair($tab[1]);
+    if ((int)$listed->target_id !== (int)$model->target_id) {
+      throw new \yii\web\BadRequestHttpException('The session is not of the target of the list.');
+    }
+    $search = $this->commandSearch($listed);
+    $commands = $search->withChildren($this->commandRows($listed), $tab[3], $row);
+    // the list can have changed since the tab was loaded
+    if (!$commands || (string)$commands[0]['ns'] !== Yii::$app->request->post('ns')) {
+      throw new \yii\web\BadRequestHttpException('The row is not in the list any more, load the tab again.');
+    }
+    $known = array_flip(array_column($search->ignoreEntries, 'command'));
+    // the target has one entry for a command: an exe or a uid that is not the same for all its programs stays empty
+    $new = [];
+    foreach ($commands as $c) {
+      if ($c['cmd'] === '' || isset($known[$c['cmd']])) {
+        continue;
+      }
+      $entry = $new[$c['cmd']] ?? $c;
+      foreach (['exe', 'uid'] as $k) {
+        $new[$c['cmd']][$k] = $entry[$k] === $c[$k] ? $c[$k] : null;
+      }
+    }
+    $added = 0;
+    $errors = [];
+    $trans = AuditTargetIgnore::getDb()->beginTransaction();
+    try {
+      foreach ($new as $cmd => $c) {
+        $entry = $this->ignoreEntry($model, (string)$cmd, $c['exe'], $c['uid']);
+        if ($entry->save()) {
+          $added++;
+        } else {
+          $errors[] = implode(' ', $entry->getErrorSummary(true));
+        }
+      }
+      $trans->commit();
+    } catch (\Throwable $e) {
+      $trans->rollBack();
+      throw $e;
+    }
+    if ($added) {
+      $this->notify('success', $added . ' command(s) added to the ignore list of the target, the sessions of the target change when they are imported again with --force=1.');
+    }
+    if ($errors) {
+      $this->notify('error', count($errors) . ' not added: ' . implode(' ', array_unique($errors)));
     }
     return $this->commandsTab() ?? $this->redirect($this->backToView($model));
   }
@@ -874,7 +991,7 @@ class AuditController extends \app\components\BaseController
     $filters = is_array($filters) ? $filters : [];
     // posted by the page of a pair: the operation is also for the pair, and the page comes back
     $pair = AuditPair::findOne((int)$req->post('pair'));
-    $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id];
+    $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id, 'review' => $req->post('review') ? 1 : null];
     $op = (string)$req->post('op');
     list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
     if (!(($name === 'set-deleted' || $name === 'delete' || $name === 'reanalyze') && $value === null)
@@ -910,8 +1027,6 @@ class AuditController extends \app\components\BaseController
       }
       if ($pair !== null && $name === 'verdict') {
         $pair->updateAttributes(['verdict' => $value]);
-      } elseif ($pair !== null && $name === 'status') {
-        $pair->markReviewed($value);
       } elseif ($pair !== null && $name === 'set-deleted') {
         $pair->markReviewed('deleted');
       } elseif ($pair !== null && $name === 'delete') {
@@ -944,7 +1059,7 @@ class AuditController extends \app\components\BaseController
     $back = ['pairs', 'AuditPairSearch' => $filters];
     $row = (int)$req->post('row');
     if ($row > 0) {
-      $filters = ['id' => $row, 'review_status' => ''];
+      $filters = ['id' => $row, 'verdict' => '', 'review_status' => ''];
       $back = $req->referrer ?: ['pairs'];
     }
     list($name, $value) = array_pad(explode(':', (string)$req->post('op'), 2), 2, null);
@@ -1024,17 +1139,20 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
-   * Record the merged sessions of a pair as an abuser entry of a player.
+   * Record the merged sessions of a pair as an abuser entry of a player. With review=1 the next entry of the
+   * review queue opens when it is saved, with abuser=1 the entry on top of the page comes back when it is not.
    */
-  public function actionAttachPair($id)
+  public function actionAttachPair($id, $review = 0, $abuser = 0)
   {
-    return $this->attachAbuser($this->findPair($id), 'audit_pair', ['pair', 'id' => $id]);
+    return $this->attachAbuser($this->findPair($id), 'audit_pair', ['pair', 'id' => $id, 'review' => $review ? 1 : null, 'abuser' => $abuser ? 1 : null], $review ? ['audit-review/next'] : ['pair', 'id' => $id]);
   }
 
   /**
    * @param AuditSession|AuditPair $model
+   * @param array $back the page to return to
+   * @param array|null $saved the page to open when the entry is saved, null for $back
    */
-  private function attachAbuser($model, $kind, array $back)
+  private function attachAbuser($model, $kind, array $back, $saved = null)
   {
     $req = Yii::$app->request;
     $who = trim((string)$req->post('player'));
@@ -1046,9 +1164,9 @@ class AuditController extends \app\components\BaseController
     $abuser = Abuser::fromAudit($model, $kind, $player->id, (string)$req->post('title'), (string)$req->post('body'));
     if ($abuser->save()) {
       Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
-    } else {
-      Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
+      return $this->redirect($saved ?? $back);
     }
+    Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
     return $this->redirect($back);
   }
 

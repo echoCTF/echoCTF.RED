@@ -4,6 +4,7 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\models\AuditPairSearch;
 
 /* @var $this yii\web\View */
 /* @var $searchModel app\modules\moderation\models\AuditPairSearch */
@@ -22,7 +23,7 @@ yii\bootstrap5\Modal::end();
 
 // the header buttons of the action column: an operation on all the pairs matching the filters
 $filters = [];
-foreach (['command', 'id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
+foreach (['command', 'id', 'player_id', 'target_id', 'username', 'target_name', 'sessions', 'score', 'verdict', 'evidence_types', 'review_status', 'started_at', 'ended_at', 'analyzed_at', 'lifetime'] as $f) {
   $filters['AuditPairSearch[' . $f . ']'] = (string)$searchModel->$f;
 }
 $total = (int)$dataProvider->getTotalCount();
@@ -62,6 +63,7 @@ $massDelete = function ($icon, $title, $op, $confirm) use ($filters, $total) {
 <div class="audit-pairs">
   <h1><?= Html::encode($this->title) ?></h1>
   <p class="text-muted">The sessions of one player on one target, merged and analyzed as one by <code>audit/import</code>.</p>
+  <p><?= Html::a('<i class="bi bi-play-fill"></i> Start review', ['audit-review/next'], ['class' => 'btn btn-primary']) ?></p>
 
   <div class="input-group mb-2 w-auto">
     <?= Html::activeTextInput($searchModel, 'command', ['id' => 'audit-command-search', 'class' => 'form-control flex-grow-0 w-auto', 'size' => 40, 'placeholder' => 'Command contains', 'aria-label' => 'Command contains']) ?>
@@ -94,6 +96,16 @@ $massDelete = function ($icon, $title, $op, $confirm) use ($filters, $total) {
         },
       ],
       ['class' => 'app\components\columns\TargetColumn'],
+      [
+        'attribute' => 'score',
+        'format' => 'raw',
+        'value' => function ($m) {
+          $n = $m->evidenceTypes;
+          return $n === null ? Html::encode($m->score) : Html::tag('abbr', Html::encode($m->score), ['title' => $n . ' type' . ($n === 1 ? '' : 's') . ' of evidence']);
+        },
+      ],
+      ['attribute' => 'verdict', 'filter' => [AuditPairSearch::NOT_OK => 'Not OK'] + AuditSession::VERDICTS],
+      'evidence_types',
       ['attribute' => 'sessions', 'label' => 'Bundles', 'headerOptions' => ['style' => 'width:6em']],
       [
         'attribute' => 'lifetime',
@@ -104,15 +116,6 @@ $massDelete = function ($icon, $title, $op, $confirm) use ($filters, $total) {
           return $s === null ? '' : Html::tag('abbr', (int)$s, ['title' => Yii::$app->formatter->asDuration((int)$s)]);
         },
       ],
-      [
-        'attribute' => 'score',
-        'format' => 'raw',
-        'value' => function ($m) {
-          $n = $m->evidenceTypes;
-          return $n === null ? Html::encode($m->score) : Html::tag('abbr', Html::encode($m->score), ['title' => $n . ' type' . ($n === 1 ? '' : 's') . ' of evidence']);
-        },
-      ],
-      ['attribute' => 'verdict', 'filter' => AuditSession::VERDICTS],
       [
         'attribute' => 'review_status',
         'filter' => AuditSession::REVIEW_STATUSES,

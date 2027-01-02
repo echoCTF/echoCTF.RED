@@ -8,6 +8,8 @@ use yii\console\ExitCode;
 use yii\db\Expression;
 use yii\db\Query;
 use app\components\AuditBundle;
+use app\modules\llm\models\AuditSessionJudgement;
+use app\modules\llm\models\LlmProvider;
 use app\modules\moderation\models\AuditMatch;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditSession;
@@ -20,7 +22,8 @@ use app\modules\moderation\models\AuditTargetIgnore;
  * ones that have no audit_session row yet, analyzes them and converts them for the
  * replay in the moderator interface. The sessions of one player on one target are then
  * merged and analyzed as one (audit_pair). audit/compare looks at all of them together
- * (audit_match). Meant to run from cron.
+ * (audit_match). audit/judge asks an LLM about the ones that a moderator queued.
+ * Meant to run from cron.
  */
 class AuditController extends Controller
 {
@@ -239,6 +242,47 @@ class AuditController extends Controller
     }
     $this->stdout("checked=$checked matched=$matched\n");
     return ExitCode::OK;
+  }
+
+  /**
+   * Ask the LLM providers to judge the sessions and merged sessions queued in the moderator interface, one after the other.
+   * It waits for each answer as long as the timeout of the provider allows, and saves the answer or the error.
+   * A session that is too long for one request is sent in parts, one request for each and one for the verdict.
+   * What is queued for a disabled provider waits until the provider is enabled. Nothing is asked while the LLM module is off.
+   */
+  public function actionJudge()
+  {
+    $judged = $failed = 0;
+    foreach (['session' => AuditSession::class, 'pair' => AuditPair::class] as $name => $class) {
+      foreach ($class::find()->select('id')->where(['llm_provider_id' => array_keys(LlmProvider::options())])->orderBy(['id' => SORT_ASC])->column() as $id) {
+        $model = $class::findOne($id);
+        $provider = $model === null ? null : LlmProvider::find()->enabled()->andWhere(['id' => $model->llm_provider_id])->one();
+        if ($provider === null) {
+          continue;
+        }
+        try {
+          $judgement = AuditSessionJudgement::judge($model, $provider);
+        } catch (\Throwable $e) {
+          $failed++;
+          $this->stderr("$name $id: " . $e->getMessage() . "\n");
+          $judgement = null;
+        }
+        // queued for another provider meanwhile, it stays queued
+        $class::updateAll(['llm_provider_id' => null], ['id' => $id, 'llm_provider_id' => $provider->id]);
+        if ($judgement === null) {
+          continue;
+        }
+        if ($judgement->error === null) {
+          $judged++;
+          $this->stdout("$name $id: {$judgement->verdict} by {$provider->name}\n");
+        } else {
+          $failed++;
+          $this->stderr("$name $id: {$judgement->error}\n");
+        }
+      }
+    }
+    $this->stdout("judged=$judged failed=$failed\n");
+    return $failed ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
   }
 
   /**

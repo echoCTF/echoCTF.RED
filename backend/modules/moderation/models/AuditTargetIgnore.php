@@ -175,7 +175,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
     $hits = [];
     foreach ($bundles as $list) {
       usort($list, function ($a, $b) {
-        return $a['t'] <=> $b['t'];
+        return $a['ns'] <=> $b['ns'];
       });
       $marked = [];
       foreach ($list as $r) {
@@ -185,7 +185,7 @@ class AuditTargetIgnore extends \yii\db\ActiveRecord
         }
         $cmd = (string)$r['cmd'];
         $hit = $rules ? $rule($r, $cmd) : null;
-        if (array_intersect($r['ancestors'], array_keys($marked)) || isset($tree[$cmd]) || $match($regexTree, $cmd) || $hit === 'tree') {
+        if (array_intersect_key(array_flip($r['ancestors']), $marked) || isset($tree[$cmd]) || $match($regexTree, $cmd) || $hit === 'tree') {
           $marked[$r['tgid']] = true;
           $hits[$r['n']] = true;
         } elseif (isset($exact[$cmd]) || $match($regex, $cmd) || $hit) {

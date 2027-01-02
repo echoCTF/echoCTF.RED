@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
+use app\modules\llm\models\LlmProvider;
 use app\modules\moderation\models\AuditSession;
 use app\components\tabsx\TabsX;
 
@@ -26,6 +27,8 @@ yii\bootstrap5\Modal::end();
 
 // the replay player: the Replay tab is loaded later, so the script is always on the page
 \app\assets\AuditAsset::register($this);
+// the users that are not admins only look at the session and ask an LLM to judge it
+$isAdmin = Yii::$app->user->identity->isAdmin;
 $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model->verdict, 'REVIEW') === 0 ? 'warning text-dark' : 'success');
 ?>
 <div class="audit-view">
@@ -41,11 +44,16 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
     &middot; bundle version <?= Html::encode($model->bundle_version) ?>
     &middot; analyzed <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
-    <?php if ($pair !== null) : ?>
+    <?php if ($isAdmin && $pair !== null) : ?>
       &middot; <?= Html::a('Merged with its ' . ((int)$pair->sessions - 1) . ' other session(s)', ['pair', 'id' => $pair->id]) ?>
     <?php endif; ?>
   </p>
 
+  <?= $this->render('_not_found', ['model' => $model, 'headshot' => $headshot]) ?>
+
+  <?= $this->render('_older_recordings', ['model' => $model]) ?>
+
+  <?php if ($isAdmin) : ?>
   <div class="row">
     <div class="col-auto">
       <?= Html::beginForm(['review', 'id' => $model->id], 'post', ['class' => 'row g-2 mb-3']) ?>
@@ -66,6 +74,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
       <?= Html::endForm() ?>
     </div>
   </div>
+  <?php endif; ?>
   <?= TabsX::widget([
     'position' => TabsX::POS_ABOVE,
     'align' => TabsX::ALIGN_LEFT,
@@ -102,7 +111,7 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         'active' => false,
       ],
       // only a session that has no player or no target needs to be attached
-      $model->player_id !== null && $model->target_id !== null ? null : [
+      !$isAdmin || ($model->player_id !== null && $model->target_id !== null) ? null : [
         'label' => 'Attach session',
         'linkOptions' => ['data-url' => Url::to(['attach-player-tab', 'id' => $model->id])],
         'options' => ['id' => 'attach-player-tab'],
@@ -132,7 +141,14 @@ $badge = $model->verdict === 'LIKELY-AGENT' ? 'danger' : (strpos((string)$model-
         'options' => ['id' => 'replay-tab'],
         'active' => false,
       ],
-      [
+      // only when there is a provider to ask
+      !LlmProvider::options() ? null : [
+        'label' => 'LLM judgement',
+        'linkOptions' => ['data-url' => Url::to(['/llm/audit-judgement/index', 'id' => $model->id])],
+        'options' => ['id' => 'llm-judgement-tab'],
+        'active' => false,
+      ],
+      !$isAdmin ? null : [
         'label' => 'Add abuser entry',
         'linkOptions' => ['data-url' => Url::to(['abuser', 'id' => $model->id])],
         'options' => ['id' => 'abuser-tab'],

@@ -182,7 +182,7 @@ if (!Yii::$app->user->isGuest) {
               <h2>Audit</h2>
               <p>
               <ul>
-                <li><?= Html::a('Audit Review &raquo;', ['/moderation/audit-review/index']) ?>: <abbr title="Merged sessions waiting for a review"><?= \app\modules\moderation\models\AuditReviewSearch::waiting() ?></abbr>
+                <li><?= Html::a('Waiting for Review &raquo;', ['/moderation/audit/pairs']) ?>: <abbr title="Merged sessions waiting for a review"><?= \app\modules\moderation\models\AuditPairSearch::waiting() ?></abbr>
                 <li><?= Html::a('Merged Sessions &raquo;', ['/moderation/audit/pairs']) ?>: <?= $auditCounts($auditBy('audit_pair', 'review_status'), $statuses) ?>
                 <li><?= Html::a('Sessions &raquo;', ['/moderation/audit/index']) ?>: <?= $auditCounts($auditBy('audit_session', 'review_status'), $statuses) ?>
                 <li><?= Html::a('Verdicts &raquo;', ['/moderation/audit/pairs']) ?>: <?= $auditCounts($auditBy('audit_pair', 'verdict'), \app\modules\moderation\models\AuditSession::VERDICTS) ?>

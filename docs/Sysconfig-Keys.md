@@ -48,6 +48,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `player_request_delete_allow`: Whether or not to allow players to request deletion of their own account
 * `module_smartcity_disabled`: Whether or not the smartcity module is disabled (hides the menu from backend)
 * `module_speedprogramming_enabled`: Whether or not the Speed Programming module is enabled (hides the menu from backend also)
+* `module_llm_enabled`: Whether or not the LLM module is enabled in the backend. When it is off or not set, everything that asks an LLM is hidden and refused. The saved providers and the queued sessions are kept. The LLM Providers and LLM Judgements menu items stay visible, disable them in Settings, MUI Menu
 * `stream_player_target_help`: Whether or not to produce stream entries for players who activate writeups on a target. Applies to all activations, free and paid. Paid activations are charged through this stream entry, so `writeup_cost_percent` only takes effect while this is on.
 * `writeups_use_require_xp`: Require the player score to be at least the target `required_xp` before activating writeups. See [Writeup Activations](Writeup-Activations.md)
 * `log_failed_claims`: Log failed claim attempts? Wrong flags whose owner lookup exceeds `failed_claim_lookup_timeout`, or is skipped because the player had a lookup in the last 2 seconds, are only queued for the background scan when this is on. See [Failed Claims](Failed%20claim%20algorithm.md)
@@ -126,7 +127,7 @@ These are the system configuration keys used by the platform applications. Any k
 * `audit_chroot_path`: The same directory as seen from inside the chroot the moderator interface runs in (default `/ctf-audit`)
 * `audit_tools_path`: Directory with the audit tools used by `audit/import`. Required for the import
 * `audit_python`: Python command used to run the audit tools (default `python3`)
-* `audit_review_min_commands`: Merged sessions with fewer commands are not part of the Audit Review queue, and a new session with fewer does not reopen a reviewed one. Not set: no minimum
+* `audit_review_min_commands`: Merged sessions with fewer commands are not part of the review queue (`Start review` on the merged sessions page), and a new session with fewer does not reopen a reviewed one. Not set: no minimum
 * `pflog_min`/`pflog_max`: min/max number of pflog interfaces to use for the match findings. Allows for splitting the findings load into multiple processes.
 
 * `player_delete_inactive_after`: Delete players with status=9 (inactive) after X days. Can use SQL interval values eg. `10 DAY`.

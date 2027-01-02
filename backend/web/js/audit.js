@@ -61,3 +61,30 @@ $(document).on('click', '.audit-output', function () {
     btn.prop('disabled', false);
   });
 });
+
+// The arrow of a program in the Commands tab: a click loads the programs it started below its row, the
+// next one hides them again. Only their command is indented, one step for each level.
+$(document).on('click', '.audit-children', function () {
+  var btn = $(this);
+  var row = btn.closest('tr');
+  function swap() {
+    var open = btn.children('i').toggleClass('bi-chevron-right bi-chevron-down').hasClass('bi-chevron-down');
+    btn.removeClass('text-danger').attr('title', open ? 'Hide what it started' : 'Show what it started');
+    row.next('.audit-children-row').toggle(open);
+  }
+  if (row.next('.audit-children-row').length) {
+    swap();
+    return;
+  }
+  btn.prop('disabled', true);
+  $.get(btn.attr('data-url'), null, null, 'json').done(function (html) {
+    var below = $('<tr class="audit-children-row"><td class="p-0 border-0"></td></tr>').insertAfter(row);
+    below.children().attr('colspan', row.children().length).html(html);
+    below.find('.audit-command').css('padding-left', (below.parents('.audit-children-row').length + 1) * 1.5 + 'rem');
+    swap();
+  }).fail(function () {
+    btn.addClass('text-danger').attr('title', 'The programs could not be loaded');
+  }).always(function () {
+    btn.prop('disabled', false);
+  });
+});

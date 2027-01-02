@@ -3,6 +3,7 @@
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\Pjax;
+use app\components\AuditBundle;
 
 /* @var $this yii\web\View */
 /* @var $timeline string|null timeline.txt */
@@ -45,6 +46,9 @@ $bundleFilter = $bundleFilter ?? [];
         [
           'attribute' => 't',
           'label' => 'Time',
+          'contentOptions' => function ($e) use ($evidenceRows) {
+            return AuditBundle::utcTitle($evidenceRows->eventStart($e), $e['t']);
+          },
           'value' => function ($e) {
             return '+' . sprintf('%010.6f', $e['t']);
           },

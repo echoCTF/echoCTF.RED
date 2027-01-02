@@ -213,6 +213,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="row form-group">
       <div class="col-sm-3"><?= $form->field($model, 'module_smartcity_disabled')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'module_speedprogramming_enabled')->checkbox()->hint(false) ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'module_llm_enabled')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_graph_visible')->checkbox()->hint(false) ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_news_total_pages')->textInput(['maxlength' => true])->hint('Total pages to return for dashboard news') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'dashboard_news_records_per_page')->textInput(['maxlength' => true])->hint('Records per page for dashboard news') ?></div>
@@ -253,7 +254,7 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-3"><?= $form->field($model, 'audit_chroot_path')->textInput(['maxlength' => true])->hint('The same directory as seen from inside the chroot (default <code>/ctf-audit</code>)') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'audit_tools_path')->textInput(['maxlength' => true])->hint('Directory with the audit tools used by <code>audit/import</code>') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'audit_python')->textInput(['maxlength' => true])->hint('Python command (default <code>python3</code>)') ?></div>
-      <div class="col-sm-3"><?= $form->field($model, 'audit_review_min_commands')->textInput(['maxlength' => true])->hint('Fewest commands for a merged session to be in Audit Review, and for a new session to reopen it. Empty: no minimum') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'audit_review_min_commands')->textInput(['maxlength' => true])->hint('Fewest commands for a merged session to be in the review queue, and for a new session to reopen it. Empty: no minimum') ?></div>
     </div>
     <hr />
 

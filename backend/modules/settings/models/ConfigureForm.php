@@ -152,6 +152,7 @@ class ConfigureForm extends Model
   public $avatar_robohash_set;
   public $disable_mail_validation;
   public $module_speedprogramming_enabled;
+  public $module_llm_enabled;
   public $force_https_urls;
   public $stream_record_limit;
   public $bannedIPS;
@@ -342,6 +343,7 @@ class ConfigureForm extends Model
     'avatar_robohash_set',
     'disable_mail_validation',
     'module_speedprogramming_enabled',
+    'module_llm_enabled',
     'force_https_urls',
     'stream_record_limit',
     'bannedIPS',
@@ -697,6 +699,7 @@ class ConfigureForm extends Model
         'force_findings_to_claim',
         'disable_mail_validation',
         'module_speedprogramming_enabled',
+        'module_llm_enabled',
         'force_https_urls',
         'signup_ValidatemailValidator',
         'signup_StopForumSpamValidator',
@@ -787,6 +790,7 @@ class ConfigureForm extends Model
       'proxy_ip_header' => 'Proxy client IP header',
       'team_encrypted_claims_allowed' => 'Team claims',
       'module_smartcity_disabled' => 'Disable SmartCity module',
+      'module_llm_enabled' => 'Enable LLM module',
       'api_bearer_enable' => 'Enable Bearer authorizations API operations',
       'api_claim_timeout' => 'API Claim timeout',
       'api_target_instances_timeout' => 'API Target Instance timeout',

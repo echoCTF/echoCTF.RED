@@ -11,4 +11,4 @@ Columns:
 6. `Regex`: `Exact` matches the whole command line. `Regular expression` is searched in the command line
 7. `Tree`: `With tree` also leaves out the programs started by the match, through their parent. `Match only` leaves out the match alone
 
-`Add an entry` creates one. The Repeated commands page of a session and the plus button of its Commands tab add exact entries for you.
+`Add an entry` creates one. The Repeated commands page of a session and the plus buttons of its Commands tab add exact entries for you.
