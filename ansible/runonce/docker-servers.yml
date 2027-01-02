@@ -286,6 +286,18 @@
       key: "{{ lookup('file', item.key) }}"
     with_items: "{{ETSCTF_authorized_keys}}"
 
+  - name: Disable SSH password authentication
+    ansible.builtin.copy:
+      dest: /etc/ssh/sshd_config.d/00-echoctf.conf
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        PasswordAuthentication no
+    register: sshd_conf
+    tags:
+      - ssh
+
   - name: Adding existing user sysadmin to group docker
     user: name=sysadmin
           groups=docker
@@ -627,3 +639,63 @@
       state: started
     tags:
       - cleanup
+
+  - name: Deploy systemd service for disabling module autoloading
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/no-autoload.service
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        [Unit]
+        Description=Disable kernel module autoloading
+
+        [Service]
+        Type=oneshot
+        ExecStart=/bin/sh -c 'echo > /proc/sys/kernel/modprobe'
+    register: autoload_service
+    tags:
+      - autoload
+
+  - name: Deploy systemd timer for disabling module autoloading
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/no-autoload.timer
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        [Unit]
+        Description=Boot trigger for disabling kernel module autoloading
+
+        [Timer]
+        OnBootSec=5min
+        Unit=no-autoload.service
+
+        [Install]
+        WantedBy=timers.target
+    register: autoload_timer
+    tags:
+      - autoload
+
+  - name: Reload systemd to pick up new autoload units
+    ansible.builtin.systemd:
+      daemon_reload: true
+    when: autoload_service.changed or autoload_timer.changed
+    tags:
+      - autoload
+
+  - name: Enable and start autoload timer
+    ansible.builtin.systemd:
+      name: no-autoload.timer
+      enabled: true
+      state: started
+    tags:
+      - autoload
+
+  - name: Reload SSH to pick up the new configuration
+    ansible.builtin.systemd:
+      name: ssh
+      state: reloaded
+    when: sshd_conf.changed
+    tags:
+      - ssh

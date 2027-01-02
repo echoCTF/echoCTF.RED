@@ -77,6 +77,9 @@ ansible-playbook -K -k -i inventories/servers --limit dockers runonce/docker-ser
 `su` password for `root`. For more information on the ansible options `-K` and
 `-k`, take a look at the following page https://docs.ansible.com/ansible/2.3/become.html#command-line-options
 
+The playbook disables SSH password authentication, so log in with an SSH key
+from then on and run the playbook without `-k`.
+
 Once this the playbook is complete without failures, you will have to restart
 your docker server (`docker100`) for all the changes to activate.
 
