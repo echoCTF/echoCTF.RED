@@ -286,6 +286,18 @@
       key: "{{ lookup('file', item.key) }}"
     with_items: "{{ETSCTF_authorized_keys}}"
 
+  - name: Disable SSH password authentication
+    ansible.builtin.copy:
+      dest: /etc/ssh/sshd_config.d/00-echoctf.conf
+      owner: root
+      group: root
+      mode: '0644'
+      content: |
+        PasswordAuthentication no
+    register: sshd_conf
+    tags:
+      - ssh
+
   - name: Adding existing user sysadmin to group docker
     user: name=sysadmin
           groups=docker
@@ -679,3 +691,11 @@
       state: started
     tags:
       - autoload
+
+  - name: Reload SSH to pick up the new configuration
+    ansible.builtin.systemd:
+      name: ssh
+      state: reloaded
+    when: sshd_conf.changed
+    tags:
+      - ssh
