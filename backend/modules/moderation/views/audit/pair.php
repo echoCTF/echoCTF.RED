@@ -5,6 +5,7 @@ use yii\helpers\Url;
 use app\components\tabsx\TabsX;
 use app\modules\llm\models\LlmProvider;
 use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\controllers\AuditReviewController;
 
 /* @var $this yii\web\View */
 /* @var $model app\modules\moderation\models\AuditPair */
@@ -12,6 +13,9 @@ use app\modules\moderation\models\AuditSession;
 /* @var $headshot app\modules\activity\models\Headshot|null the headshot of the player on the target */
 /* @var $writeups int writeups of the target */
 /* @var $activated app\modules\activity\models\PlayerTargetHelp|null the player activated the writeups of the target */
+/* @var $review bool opened from the review queue, a decision opens the next entry */
+/* @var $abuser bool the Agent decision was made, show the abuser entry */
+/* @var $waiting int entries that wait for a review */
 
 // the replay player: the Replay tab is loaded later, so the script is always on the page
 \app\assets\AuditAsset::register($this);
@@ -31,6 +35,20 @@ $restarts = $model->featureData['restarts'] ?? [];
 $tab = function ($name) use ($model) {
   return Url::to(['pair-tab', 'id' => $model->id, 'tab' => $name]);
 };
+
+// h, a, i decide, s skips (or goes on without an abuser entry); not while typing or in a dialog
+$this->registerJs(<<<'JS'
+document.addEventListener('keydown', function (ev) {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal.show')) {
+    return;
+  }
+  var el = document.querySelector('[data-review-key="' + ev.key.toLowerCase() + '"]');
+  if (el) {
+    ev.preventDefault();
+    el.click();
+  }
+});
+JS);
 ?>
 <div class="audit-pair">
   <h1><?= Html::encode($this->title) ?>
@@ -40,43 +58,60 @@ $tab = function ($name) use ($model) {
     <?php endif; ?>
   </h1>
 
-  <?php if ($newSessions = $model->newSessions) : ?>
-    <div class="alert alert-warning">
-      <?= count($newSessions) ?> bundle<?= count($newSessions) === 1 ? '' : 's' ?> added after the review status of the pair was set:
-      <?= implode(', ', array_map(function ($s) {
-        return Html::encode(substr($s->bundle, 0, 8)) . ' (' . Html::encode($s->started_at ?? '?') . ')';
-      }, $newSessions)) ?>.
-      Set the review status again when you have looked at <?= count($newSessions) === 1 ? 'it' : 'them' ?>.
-    </div>
-  <?php endif; ?>
-  <?= $this->render('_older_recordings', ['model' => $model]) ?>
   <p>
     <?= $this->render('_player_target', ['model' => $model, 'headshot' => $headshot, 'writeups' => $writeups, 'activated' => $activated]) ?>
     &middot; <?= Html::encode($model->started_at ?? '?') ?> to <?= Html::encode($model->ended_at ?? '?') ?>
     &middot; merged <?= Html::encode($model->analyzed_at ?? 'not yet') ?>
+    &middot; Bundles: <?= (int)$model->sessions ?>
+    <?php if ($review) : ?>
+      &middot; <?= Html::a('Merged page', ['pair', 'id' => $model->id]) ?>
+    <?php endif; ?>
+    &middot; Waiting: <?= (int)$waiting ?>
   </p>
 
   <?= $this->render('_not_found', ['model' => $model, 'headshot' => $headshot]) ?>
 
+  <?php if ($newSessions = $model->newSessions) : ?>
+    <div class="alert alert-warning">
+      Reviewed before. <?= count($newSessions) ?> bundle<?= count($newSessions) === 1 ? '' : 's' ?> added since:
+      <?= implode(', ', array_map(function ($s) {
+        return Html::encode(substr($s->bundle, 0, 8)) . ' (' . Html::encode($s->started_at ?? '?') . ')';
+      }, $newSessions)) ?>.
+    </div>
+  <?php endif; ?>
+
+  <?= $this->render('_older_recordings', ['model' => $model]) ?>
+
+  <?php if ($abuser) : ?>
+    <div class="alert alert-danger">Saved as <?= Html::encode(AuditSession::REVIEW_STATUSES['agent']) ?>.</div>
+    <?= $this->render('_abuser', ['model' => $model, 'review' => $review, 'abuser' => true]) ?>
+  <?php endif; ?>
+  <?php if ($abuser && $review) : ?>
+    <p><?= Html::a('Next without an abuser entry <kbd>s</kbd>', ['audit-review/next'], ['class' => 'btn btn-outline-secondary', 'data-review-key' => 's']) ?></p>
+  <?php else : ?>
+    <div class="d-flex gap-2 mb-3">
+      <?php foreach (AuditReviewController::DECISIONS as $status => [$label, $key, $color]) : ?>
+        <?= Html::beginForm(['audit-review/decide', 'id' => $model->id, 'review' => $review ? 1 : null], 'post') ?>
+        <?= Html::hiddenInput('status', $status) ?>
+        <?= Html::hiddenInput('merged', $model->merged_session_id) ?>
+        <?= Html::submitButton($label . ' <kbd>' . $key . '</kbd>', ['class' => 'btn btn-lg btn-' . $color, 'data-review-key' => $key]) ?>
+        <?= Html::endForm() ?>
+      <?php endforeach; ?>
+      <?= Html::a('Skip <kbd>s</kbd>', ['audit-review/skip', 'id' => $model->id], ['class' => 'btn btn-lg btn-outline-secondary', 'data-review-key' => 's']) ?>
+    </div>
+  <?php endif; ?>
+
   <?php
-  // review status, verdict and delete are for all the bundles of the pair, by the bulk action of the index
-  $filters = function () use ($model) {
+  // verdict and delete are for all the bundles of the pair, by the bulk action of the index
+  $filters = function () use ($model, $review) {
     return Html::hiddenInput('pair', $model->id)
+      . ($review ? Html::hiddenInput('review', 1) : '')
       . Html::hiddenInput('AuditSessionSearch[player_id]', $model->player_id)
       . Html::hiddenInput('AuditSessionSearch[target_id]', $model->target_id)
       . Html::hiddenInput('AuditSessionSearch[review_status]', '');
   };
   ?>
   <div class="row">
-    <div class="col-auto">
-      <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
-      <?= $filters() ?>
-      <div class="col-auto"><?= Html::dropDownList('op', 'status:' . $model->review_status, array_combine(array_map(function ($k) {
-                              return 'status:' . $k;
-                            }, array_keys(AuditSession::REVIEW_STATUSES)), array_values(AuditSession::REVIEW_STATUSES)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
-      <div class="col-auto"><?= Html::submitButton('Save review status', ['class' => 'btn btn-primary']) ?></div>
-      <?= Html::endForm() ?>
-    </div>
     <div class="col-auto">
       <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
       <?= $filters() ?>
@@ -95,7 +130,7 @@ $tab = function ($name) use ($model) {
     </div>
   </div>
 
-  <?= $this->render('_sessions_grid', ['dataProvider' => $sessionProvider, 'searchModel' => null]) ?>
+  <?= $this->render('_sessions_grid', ['dataProvider' => $sessionProvider, 'searchModel' => null, 'newTab' => true]) ?>
   <?php if ($restarts) : ?>
     <p class="text-muted">Restarts:
       <?= implode(', ', array_map(function ($r) {
@@ -103,6 +138,8 @@ $tab = function ($name) use ($model) {
       }, $restarts)) ?>
     </p>
   <?php endif; ?>
+
+  <?= $this->render('_evidence_tab', ['model' => $model, 'strongest' => true]) ?>
 
   <?= TabsX::widget([
     'position' => TabsX::POS_ABOVE,
@@ -113,13 +150,6 @@ $tab = function ($name) use ($model) {
       'cacheTimeout' => 10000
     ],
     'items' => array_values(array_filter([
-      [
-        'label' => 'Evidence',
-        'linkOptions' => ['data-url' => $tab('evidence')],
-        'options' => ['id' => 'evidence-tab'],
-        'content' => $this->render('_evidence_tab', ['model' => $model]),
-        'active' => true,
-      ],
       [
         'label' => 'Analyzer features',
         'linkOptions' => ['data-url' => $tab('features')],
@@ -171,7 +201,7 @@ $tab = function ($name) use ($model) {
       ],
       [
         'label' => 'Add abuser entry',
-        'linkOptions' => ['data-url' => $tab('abuser')],
+        'linkOptions' => ['data-url' => Url::to(['pair-tab', 'id' => $model->id, 'tab' => 'abuser', 'review' => $review ? 1 : null])],
         'options' => ['id' => 'abuser-tab'],
         'active' => false,
       ],

@@ -1,6 +1,7 @@
 <?php
 
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\grid\GridView;
 use app\widgets\ProfileLink;
 use app\modules\moderation\models\AuditSession;
@@ -84,6 +85,9 @@ $total = (int)$dataProvider->getTotalCount();
       [
         'class' => 'yii\grid\ActionColumn',
         'template' => '{view}',
+        'urlCreator' => function ($action, $model, $key, $index) {
+          return Url::to(['audit/pair', 'id' => $model->id, 'review' => 1]);
+        },
         'header' => Html::a('<i class="bi bi-trash-fill"></i>', ['delete-filtered'], [
           'title' => 'Mass Delete from the database',
           'aria-label' => 'Mass Delete from the database',

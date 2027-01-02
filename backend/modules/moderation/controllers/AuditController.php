@@ -20,6 +20,7 @@ use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditPairSearch;
+use app\modules\moderation\models\AuditReviewSearch;
 use app\modules\moderation\models\AuditRowSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
@@ -116,25 +117,34 @@ class AuditController extends \app\components\BaseController
 
   /**
    * The sessions of one player on one target, merged and analyzed as one by `audit/import` (AuditPair).
+   * With review=1 it is an entry of the review queue, a decision opens the next one. With abuser=1, after the
+   * Agent decision, the filled in abuser entry is on top.
    */
-  public function actionPair($id)
+  public function actionPair($id, $review = 0, $abuser = 0)
   {
-    $model = $this->findPair($id);
+    if (($model = AuditPair::findOne((int)$id)) === null) {
+      // the last session of the pair was deleted from its grid
+      return $this->redirect(['audit-review/next']);
+    }
     // the bundles of the pair in the grid of the index, oldest first
     $provider = (new AuditSessionSearch(['with_deleted' => true, 'with_suspended' => true]))->search(['AuditSessionSearch' => ['player_id' => $model->player_id, 'target_id' => $model->target_id, 'review_status' => '']]);
     $provider->sort->defaultOrder = ['started_at' => SORT_ASC];
-    return $this->render('pair', $this->playerTarget($model) + ['model' => $model, 'sessionProvider' => $provider]);
+    return $this->render('pair', $this->playerTarget($model) + [
+      'model' => $model,
+      'sessionProvider' => $provider,
+      'review' => (bool)$review,
+      'abuser' => (bool)$abuser,
+      'waiting' => AuditReviewSearch::waiting(),
+    ]);
   }
 
   /**
-   * A tab of the view of a pair: evidence, features, story, summary or traffic.
+   * A tab of the view of a pair: features, story, summary or traffic.
    */
-  public function actionPairTab($id, $tab)
+  public function actionPairTab($id, $tab, $review = 0)
   {
     $model = $this->findPair($id);
     switch ($tab) {
-      case 'evidence':
-        return $this->tab('_evidence_tab', ['model' => $model]);
       case 'features':
         return $this->tab('_features_tab', ['model' => $model]);
       case 'story':
@@ -154,7 +164,7 @@ class AuditController extends \app\components\BaseController
         }
         return $this->tab('_pair_replay_tab', ['groups' => $groups]);
       case 'abuser':
-        return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $model])));
+        return Json::encode(trim($this->renderAjax('_abuser_tab', ['model' => $model, 'review' => (bool)$review])));
     }
     throw new NotFoundHttpException('No such tab.');
   }
@@ -980,7 +990,7 @@ class AuditController extends \app\components\BaseController
     $filters = is_array($filters) ? $filters : [];
     // posted by the page of a pair: the operation is also for the pair, and the page comes back
     $pair = AuditPair::findOne((int)$req->post('pair'));
-    $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id];
+    $back = $pair === null ? ['index', 'AuditSessionSearch' => $filters] : ['pair', 'id' => $pair->id, 'review' => $req->post('review') ? 1 : null];
     $op = (string)$req->post('op');
     list($name, $value) = array_pad(explode(':', $op, 2), 2, null);
     if (!(($name === 'set-deleted' || $name === 'delete' || $name === 'reanalyze') && $value === null)
@@ -1016,8 +1026,6 @@ class AuditController extends \app\components\BaseController
       }
       if ($pair !== null && $name === 'verdict') {
         $pair->updateAttributes(['verdict' => $value]);
-      } elseif ($pair !== null && $name === 'status') {
-        $pair->markReviewed($value);
       } elseif ($pair !== null && $name === 'set-deleted') {
         $pair->markReviewed('deleted');
       } elseif ($pair !== null && $name === 'delete') {
@@ -1130,17 +1138,20 @@ class AuditController extends \app\components\BaseController
   }
 
   /**
-   * Record the merged sessions of a pair as an abuser entry of a player.
+   * Record the merged sessions of a pair as an abuser entry of a player. With review=1 the next entry of the
+   * review queue opens when it is saved, with abuser=1 the entry on top of the page comes back when it is not.
    */
-  public function actionAttachPair($id)
+  public function actionAttachPair($id, $review = 0, $abuser = 0)
   {
-    return $this->attachAbuser($this->findPair($id), 'audit_pair', ['pair', 'id' => $id]);
+    return $this->attachAbuser($this->findPair($id), 'audit_pair', ['pair', 'id' => $id, 'review' => $review ? 1 : null, 'abuser' => $abuser ? 1 : null], $review ? ['audit-review/next'] : ['pair', 'id' => $id]);
   }
 
   /**
    * @param AuditSession|AuditPair $model
+   * @param array $back the page to return to
+   * @param array|null $saved the page to open when the entry is saved, null for $back
    */
-  private function attachAbuser($model, $kind, array $back)
+  private function attachAbuser($model, $kind, array $back, $saved = null)
   {
     $req = Yii::$app->request;
     $who = trim((string)$req->post('player'));
@@ -1152,9 +1163,9 @@ class AuditController extends \app\components\BaseController
     $abuser = Abuser::fromAudit($model, $kind, $player->id, (string)$req->post('title'), (string)$req->post('body'));
     if ($abuser->save()) {
       Yii::$app->session->setFlash('success', 'Added abuser entry #' . $abuser->id . ' for ' . $player->username . '.');
-    } else {
-      Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
+      return $this->redirect($saved ?? $back);
     }
+    Yii::$app->session->setFlash('error', implode(' ', $abuser->getErrorSummary(true)));
     return $this->redirect($back);
   }
 
