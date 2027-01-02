@@ -7,8 +7,7 @@ use yii\helpers\ArrayHelper;
 use yii\web\BadRequestHttpException;
 use yii\web\NotFoundHttpException;
 use app\modules\moderation\models\AuditPair;
-use app\modules\moderation\models\AuditReviewSearch;
-use app\modules\moderation\models\AuditSession;
+use app\modules\moderation\models\AuditPairSearch;
 
 /**
  * The review queue of the audit: one merged session (AuditPair) after the other, decided with one click.
@@ -21,16 +20,9 @@ class AuditReviewController extends \app\components\BaseController
   public function behaviors()
   {
     return ArrayHelper::merge(parent::behaviors(), [
-      'access' => [
-        'rules' => [
-          // BaseController lets any logged in user reach index, the audit data is admin only
-          'authActions' => ['allow' => false],
-        ],
-      ],
       'verbs' => [
         'actions' => [
           'decide' => ['POST'],
-          'delete-filtered' => ['POST'],
         ],
       ],
     ]);
@@ -44,26 +36,17 @@ class AuditReviewController extends \app\components\BaseController
     return $model;
   }
 
-  public function actionIndex()
-  {
-    // the list starts the queue again, the skipped entries come back
-    Yii::$app->session->remove('audit-review-skipped');
-    $searchModel = new AuditReviewSearch();
-    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-    return $this->render('index', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
-  }
-
   /**
    * Open the first entry of the queue that is not skipped.
    */
   public function actionNext()
   {
     $skip = (array)Yii::$app->session->get('audit-review-skipped', []);
-    if (($pair = AuditReviewSearch::nextInQueue($skip)) !== null) {
+    if (($pair = AuditPairSearch::nextInQueue($skip)) !== null) {
       return $this->redirect(['audit/pair', 'id' => $pair->id, 'review' => 1]);
     }
     Yii::$app->session->setFlash('info', 'The queue has no more entries for you.');
-    return $this->redirect(['index']);
+    return $this->redirect(['audit/pairs']);
   }
 
   public function actionSkip($id)
@@ -105,33 +88,5 @@ class AuditReviewController extends \app\components\BaseController
     }
     Yii::$app->session->setFlash('success', 'Merged session ' . $model->id . ': ' . self::DECISIONS[$status][0] . '.');
     return $this->redirect($review ? ['next'] : $back);
-  }
-
-  /**
-   * Delete from the database the merged sessions that match the filters of the list, on all its pages.
-   * Their sessions are kept. Refused when the filters match all the merged sessions.
-   */
-  public function actionDeleteFiltered()
-  {
-    $filters = Yii::$app->request->post('AuditReviewSearch', []);
-    $filters = is_array($filters) ? $filters : [];
-    $back = ['index', 'AuditReviewSearch' => $filters];
-    $pairs = (new AuditReviewSearch())->matching(['AuditReviewSearch' => $filters])->all();
-    if (count($pairs) === (int)AuditSession::leaveOutSuspended(AuditPair::find())->count()) {
-      Yii::$app->session->setFlash('error', 'The filters match all the merged sessions, they cannot all be deleted.');
-      return $this->redirect($back);
-    }
-    $trans = AuditPair::getDb()->beginTransaction();
-    try {
-      foreach ($pairs as $pair) {
-        $pair->delete();
-      }
-      $trans->commit();
-      Yii::$app->session->setFlash('success', count($pairs) . ' merged session(s) deleted.');
-    } catch (\Throwable $e) {
-      $trans->rollBack();
-      Yii::$app->session->setFlash('error', 'The operation failed, nothing was changed.');
-    }
-    return $this->redirect($back);
   }
 }

@@ -6,12 +6,12 @@ Without the headshot, the findings and treasures of the target that the player h
 
 The bundles recorded by an older sensor are listed in a warning above the buttons, each with what can be wrong in its result.
 
-The page opens from the Audit Review list, as an entry of the queue, or from the merged sessions list. `Waiting` is how many entries are in the queue. Opened from Audit Review, `Merged page` opens the same page outside the queue.
+The page opens with `Start review` of the merged sessions list, as an entry of the review queue, or from a row of the list. `Waiting` is how many entries are in the queue. Opened with `Start review`, `Merged page` opens the same page outside the queue.
 
 Controls: they apply to all the sessions of the pair.
-1. `Human` (`h`), `Agent` (`a`) and `Inconclusive` (`i`): set the review status of the pair and of its sessions that are not deleted. Opened from Audit Review, `Human` and `Inconclusive` open the next entry, else the page stays. `Agent` opens the abuser entry, filled in, at the top of the page. Nothing is saved when the sessions of the pair changed while you were looking at it. The status is kept when the pair is merged again. A bundle that arrives after it sets the pair back to `Unreviewed`, if it has a verdict other than `OK` and at least the minimum number of commands (sysconfig `audit_review_min_commands`), and is flagged at the top of the page until you decide again
+1. `Human` (`h`), `Agent` (`a`) and `Inconclusive` (`i`): set the review status of the pair and of its sessions that are not deleted. Opened with `Start review`, `Human` and `Inconclusive` open the next entry, else the page stays. `Agent` opens the abuser entry, filled in, at the top of the page. Nothing is saved when the sessions of the pair changed while you were looking at it. The status is kept when the pair is merged again. A bundle that arrives after it sets the pair back to `Unreviewed`, if it has a verdict other than `OK` and at least the minimum number of commands (sysconfig `audit_review_min_commands`), and is flagged at the top of the page until you decide again
 2. `Skip` (`s`): opens the next entry of the queue and saves nothing
-3. `Next without an abuser entry` (`s`): after `Agent`, when the page was opened from Audit Review, goes on without one
+3. `Next without an abuser entry` (`s`): after `Agent`, when the page was opened with `Start review`, goes on without one
 4. The blue button with the current verdict: choosing a verdict replaces the current one and saves it right away. It is replaced by the analyzer when the pair is merged again, which happens when a session is added, restored or changed. Deleting a session does not merge the pair again
 5. `Delete`: removes the sessions and the pair, and adds the bundles to the Purged Audit Sessions. The bundle files are kept
 
@@ -28,4 +28,4 @@ Tabs:
 6. `Traffic`: the packets and bytes between the player and the target, which are totals and not per session
 7. `Replay`: the terminal captures of each bundle
 8. `LLM judgement`: asks an LLM if the merged session was played by a person or by an agent, as on the page of a session. It is asked about the pair as one session, the judgements of its sessions are on their own pages
-9. `Add abuser entry`: records the pair as an abuser entry of a player. When the page was opened from Audit Review, saving it opens the next entry, else the page stays
+9. `Add abuser entry`: records the pair as an abuser entry of a player. When the page was opened with `Start review`, saving it opens the next entry, else the page stays

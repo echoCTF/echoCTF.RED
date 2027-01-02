@@ -20,7 +20,6 @@ use app\modules\moderation\models\Abuser;
 use app\modules\moderation\models\AuditCommandSearch;
 use app\modules\moderation\models\AuditPair;
 use app\modules\moderation\models\AuditPairSearch;
-use app\modules\moderation\models\AuditReviewSearch;
 use app\modules\moderation\models\AuditRowSearch;
 use app\modules\moderation\models\AuditSession;
 use app\modules\moderation\models\AuditSessionSearch;
@@ -85,6 +84,8 @@ class AuditController extends \app\components\BaseController
    */
   public function actionPairs()
   {
+    // the list starts the queue again, the skipped entries come back
+    Yii::$app->session->remove('audit-review-skipped');
     $searchModel = new AuditPairSearch();
     $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
     return $this->render('pairs', ['searchModel' => $searchModel, 'dataProvider' => $dataProvider]);
@@ -134,7 +135,7 @@ class AuditController extends \app\components\BaseController
       'sessionProvider' => $provider,
       'review' => (bool)$review,
       'abuser' => (bool)$abuser,
-      'waiting' => AuditReviewSearch::waiting(),
+      'waiting' => AuditPairSearch::waiting(),
     ]);
   }
 
@@ -1058,7 +1059,7 @@ class AuditController extends \app\components\BaseController
     $back = ['pairs', 'AuditPairSearch' => $filters];
     $row = (int)$req->post('row');
     if ($row > 0) {
-      $filters = ['id' => $row, 'review_status' => ''];
+      $filters = ['id' => $row, 'verdict' => '', 'review_status' => ''];
       $back = $req->referrer ?: ['pairs'];
     }
     list($name, $value) = array_pad(explode(':', (string)$req->post('op'), 2), 2, null);

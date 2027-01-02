@@ -43,9 +43,6 @@ class AuditPair extends \yii\db\ActiveRecord
   /** @var int|null total seconds of the sessions of the pair, filled by AuditPairSearch */
   public $lifetime;
 
-  /** @var int|null 1 when the player got the headshot of the target, filled by AuditReviewSearch */
-  public $headshot;
-
   public function getPlayer()
   {
     return $this->hasOne(\app\modules\frontend\models\Player::class, ['id' => 'player_id']);

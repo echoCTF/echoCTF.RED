@@ -254,7 +254,7 @@ $this->params['breadcrumbs'][] = $this->title;
       <div class="col-sm-3"><?= $form->field($model, 'audit_chroot_path')->textInput(['maxlength' => true])->hint('The same directory as seen from inside the chroot (default <code>/ctf-audit</code>)') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'audit_tools_path')->textInput(['maxlength' => true])->hint('Directory with the audit tools used by <code>audit/import</code>') ?></div>
       <div class="col-sm-3"><?= $form->field($model, 'audit_python')->textInput(['maxlength' => true])->hint('Python command (default <code>python3</code>)') ?></div>
-      <div class="col-sm-3"><?= $form->field($model, 'audit_review_min_commands')->textInput(['maxlength' => true])->hint('Fewest commands for a merged session to be in Audit Review, and for a new session to reopen it. Empty: no minimum') ?></div>
+      <div class="col-sm-3"><?= $form->field($model, 'audit_review_min_commands')->textInput(['maxlength' => true])->hint('Fewest commands for a merged session to be in the review queue, and for a new session to reopen it. Empty: no minimum') ?></div>
     </div>
     <hr />
 
