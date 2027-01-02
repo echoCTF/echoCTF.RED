@@ -12,8 +12,8 @@ Controls: they apply to all the sessions of the pair.
 1. `Human` (`h`), `Agent` (`a`) and `Inconclusive` (`i`): set the review status of the pair and of its sessions that are not deleted. Opened from Audit Review, `Human` and `Inconclusive` open the next entry, else the page stays. `Agent` opens the abuser entry, filled in, at the top of the page. Nothing is saved when the sessions of the pair changed while you were looking at it. The status is kept when the pair is merged again. A bundle that arrives after it sets the pair back to `Unreviewed`, if it has a verdict other than `OK` and at least the minimum number of commands (sysconfig `audit_review_min_commands`), and is flagged at the top of the page until you decide again
 2. `Skip` (`s`): opens the next entry of the queue and saves nothing
 3. `Next without an abuser entry` (`s`): after `Agent`, when the page was opened from Audit Review, goes on without one
-4. `Change verdict`: replaces the verdict. It is replaced by the analyzer when the pair is merged again, which happens when a session is added, restored or changed. Deleting a session does not merge the pair again
-5. `Delete from the database`: removes the sessions and the pair, and adds the bundles to the Purged Audit Sessions. The bundle files are kept
+4. The blue button with the current verdict: choosing a verdict replaces the current one and saves it right away. It is replaced by the analyzer when the pair is merged again, which happens when a session is added, restored or changed. Deleting a session does not merge the pair again
+5. `Delete`: removes the sessions and the pair, and adds the bundles to the Purged Audit Sessions. The bundle files are kept
 
 The grid is the one of the Audit Sessions list, for the sessions of the pair. Deleted sessions are listed too, in light red. Its links open in a new tab. Deleting the last session of the pair opens the next entry of the queue. `Restarts` lists for each restart the bundle before, the bundle after and how long the target was down.
 

@@ -36,10 +36,10 @@ $tab = function ($name) use ($model) {
   return Url::to(['pair-tab', 'id' => $model->id, 'tab' => $name]);
 };
 
-// h, a, i decide, s skips (or goes on without an abuser entry); not while typing or in a dialog
+// h, a, i decide, s skips (or goes on without an abuser entry); not while typing, in a dialog or with a menu open
 $this->registerJs(<<<'JS'
 document.addEventListener('keydown', function (ev) {
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal.show')) {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal.show,.dropdown-menu.show')) {
     return;
   }
   var el = document.querySelector('[data-review-key="' + ev.key.toLowerCase() + '"]');
@@ -86,10 +86,15 @@ JS);
     <div class="alert alert-danger">Saved as <?= Html::encode(AuditSession::REVIEW_STATUSES['agent']) ?>.</div>
     <?= $this->render('_abuser', ['model' => $model, 'review' => $review, 'abuser' => true]) ?>
   <?php endif; ?>
-  <?php if ($abuser && $review) : ?>
-    <p><?= Html::a('Next without an abuser entry <kbd>s</kbd>', ['audit-review/next'], ['class' => 'btn btn-outline-secondary', 'data-review-key' => 's']) ?></p>
-  <?php else : ?>
-    <div class="d-flex gap-2 mb-3">
+
+  <?php
+  // verdict and delete are for all the bundles of the pair, by the bulk action of the index
+  $filters = ['pair' => $model->id, 'review' => $review ? 1 : 0, 'AuditSessionSearch[player_id]' => $model->player_id, 'AuditSessionSearch[target_id]' => $model->target_id, 'AuditSessionSearch[review_status]' => ''];
+  ?>
+  <div class="d-flex gap-2 mb-3">
+    <?php if ($abuser && $review) : ?>
+      <?= Html::a('Next without an abuser entry <kbd>s</kbd>', ['audit-review/next'], ['class' => 'btn btn-lg btn-outline-secondary', 'data-review-key' => 's']) ?>
+    <?php else : ?>
       <?php foreach (AuditReviewController::DECISIONS as $status => [$label, $key, $color]) : ?>
         <?= Html::beginForm(['audit-review/decide', 'id' => $model->id, 'review' => $review ? 1 : null], 'post') ?>
         <?= Html::hiddenInput('status', $status) ?>
@@ -98,36 +103,24 @@ JS);
         <?= Html::endForm() ?>
       <?php endforeach; ?>
       <?= Html::a('Skip <kbd>s</kbd>', ['audit-review/skip', 'id' => $model->id], ['class' => 'btn btn-lg btn-outline-secondary', 'data-review-key' => 's']) ?>
+    <?php endif; ?>
+    <div class="dropdown">
+      <?= Html::button(Html::encode($model->verdict ?? '-'), ['class' => 'btn btn-lg btn-primary dropdown-toggle', 'data-bs-toggle' => 'dropdown']) ?>
+      <ul class="dropdown-menu">
+        <?php foreach (AuditSession::VERDICTS as $k => $v) : ?>
+          <li><?= Html::a(Html::encode($v), ['bulk'], ['class' => 'dropdown-item', 'data' => ['method' => 'post', 'params' => $filters + ['op' => 'verdict:' . $k]]]) ?></li>
+        <?php endforeach; ?>
+      </ul>
     </div>
-  <?php endif; ?>
-
-  <?php
-  // verdict and delete are for all the bundles of the pair, by the bulk action of the index
-  $filters = function () use ($model, $review) {
-    return Html::hiddenInput('pair', $model->id)
-      . ($review ? Html::hiddenInput('review', 1) : '')
-      . Html::hiddenInput('AuditSessionSearch[player_id]', $model->player_id)
-      . Html::hiddenInput('AuditSessionSearch[target_id]', $model->target_id)
-      . Html::hiddenInput('AuditSessionSearch[review_status]', '');
-  };
-  ?>
-  <div class="row">
-    <div class="col-auto">
-      <?= Html::beginForm(['bulk'], 'post', ['class' => 'row g-2 mb-3']) ?>
-      <?= $filters() ?>
-      <div class="col-auto"><?= Html::dropDownList('op', $model->verdict === null ? null : 'verdict:' . $model->verdict, array_combine(array_map(function ($k) {
-                              return 'verdict:' . $k;
-                            }, array_keys(AuditSession::VERDICTS)), array_values(AuditSession::VERDICTS)), ['class' => 'form-select', 'prompt' => '-']) ?></div>
-      <div class="col-auto"><?= Html::submitButton('Change verdict', ['class' => 'btn btn-primary']) ?></div>
-      <?= Html::endForm() ?>
-    </div>
-    <div class="col-auto">
-      <?= Html::beginForm(['bulk'], 'post', ['class' => 'mb-3']) ?>
-      <?= $filters() ?>
-      <?= Html::hiddenInput('op', 'delete') ?>
-      <?= Html::submitButton('Delete from the database', ['class' => 'btn btn-danger', 'data-confirm' => 'Delete all the sessions of the pair from the database? The bundle files are kept and they will not be imported again.']) ?>
-      <?= Html::endForm() ?>
-    </div>
+    <?= Html::a('Delete', ['bulk'], [
+      'class' => 'btn btn-lg btn-danger',
+      'title' => 'Delete from the database',
+      'data' => [
+        'method' => 'post',
+        'params' => $filters + ['op' => 'delete'],
+        'confirm' => 'Delete all the sessions of the pair from the database? The bundle files are kept and they will not be imported again.',
+      ],
+    ]) ?>
   </div>
 
   <?= $this->render('_sessions_grid', ['dataProvider' => $sessionProvider, 'searchModel' => null, 'newTab' => true]) ?>

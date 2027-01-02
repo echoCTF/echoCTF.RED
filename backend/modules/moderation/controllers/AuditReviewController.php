@@ -16,7 +16,7 @@ use app\modules\moderation\models\AuditSession;
 class AuditReviewController extends \app\components\BaseController
 {
   /** the decisions of the entry page, with their keys */
-  const DECISIONS = ['human' => ['Human', 'h', 'success'], 'agent' => ['Agent', 'a', 'danger'], 'inconclusive' => ['Inconclusive', 'i', 'secondary']];
+  const DECISIONS = ['human' => ['Human', 'h', 'success'], 'agent' => ['Agent', 'a', 'orange'], 'inconclusive' => ['Inconclusive', 'i', 'secondary']];
 
   public function behaviors()
   {
